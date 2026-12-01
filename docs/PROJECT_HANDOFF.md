@@ -1,5 +1,8 @@
 # FOLKOOP — current handoff
 
+> **Dated continuity checkpoint, 1 December 2026:** [Public chat handoff](history/CHAT_PUBLIC_HANDOFF_20261201.md) reconciles the October work with the November implementation and open gates. Use it together with the Foundation Charter, the current code and [working wiki](wiki/index.md); the October snapshot below is retained for history, not as the present Auth/runtime state.
+
+
 > **Current continuation:** see `docs/HANDOFF_20261003.md`. The material below is retained as a historical pre-pilot snapshot and is not the current execution state.
 
 > Chat-continuity snapshot: see `docs/CHAT_HANDOFF_20260930.md` for the 30 September UX/product decisions, completed releases, open PR stack, cooperation-value research conclusions and exact continuation order.
