@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "id": "FK-RESILIENCE-001",
+  "updated": "2026-12-01",
+  "phase": "plan_review",
+  "spec": "docs/workflow/tasks/FK-RESILIENCE-001.md",
+  "authorization": {
+    "status": "accepted",
+    "date": "2026-12-01",
+    "scope": "Public-safe documentation preservation of endorsed resilience direction; no runtime, service, licence, membership, payment or deployment activation."
+  },
+  "requirements": [
+    {
+      "id": "FK-RESILIENCE-001-R01",
+      "checks": [
+        "C01"
+      ]
+    },
+    {
+      "id": "FK-RESILIENCE-001-R02",
+      "checks": [
+        "C02"
+      ]
+    },
+    {
+      "id": "FK-RESILIENCE-001-R03",
+      "checks": [
+        "C03"
+      ]
+    },
+    {
+      "id": "FK-RESILIENCE-001-R04",
+      "checks": [
+        "C04"
+      ]
+    },
+    {
+      "id": "FK-RESILIENCE-001-R05",
+      "checks": [
+        "C05"
+      ]
+    },
+    {
+      "id": "FK-RESILIENCE-001-R06",
+      "checks": [
+        "C06"
+      ]
+    },
+    {
+      "id": "FK-RESILIENCE-001-R07",
+      "checks": [
+        "C07"
+      ]
+    },
+    {
+      "id": "FK-RESILIENCE-001-R08",
+      "checks": [
+        "C08"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "FK-RESILIENCE-001-T01",
+      "status": "pending",
+      "requirements": [
+        "FK-RESILIENCE-001-R01"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "FK-RESILIENCE-001-T02",
+      "status": "pending",
+      "requirements": [
+        "FK-RESILIENCE-001-R02",
+        "FK-RESILIENCE-001-R03",
+        "FK-RESILIENCE-001-R04"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "FK-RESILIENCE-001-T03",
+      "status": "pending",
+      "requirements": [
+        "FK-RESILIENCE-001-R05",
+        "FK-RESILIENCE-001-R06"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "FK-RESILIENCE-001-T04",
+      "status": "pending",
+      "requirements": [
+        "FK-RESILIENCE-001-R07"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "FK-RESILIENCE-001-T05",
+      "status": "pending",
+      "requirements": [
+        "FK-RESILIENCE-001-R08"
+      ],
+      "evidence": []
+    }
+  ],
+  "evidence": [],
+  "open_questions": [
+    "Current live availability and independent failure domains have not been tested.",
+    "Free-plan recovery limits, scoped acceptance targets and operating permissions need verification.",
+    "Formal cooperative structure and member governance parameters remain unresolved; separate legal workstream."
+  ],
+  "next_action": "T01: read-only audit of actual implementation, existing deployment evidence, constraints and safe test approach before proposing a minimal scoped change."
+}

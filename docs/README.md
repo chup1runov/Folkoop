@@ -33,6 +33,12 @@ Research and old release notes do not silently override current product policy. 
 
 These documents are subordinate to the Foundation Charter and the ranked MASTER_PLAN_20261004; neither replaces the current five-space IA, the three equal human entry paths, or preserved no-loss scope.
 
+## International cooperative direction and resilience — 1 December 2026
+
+- [Public organizational direction](strategy/INTERNATIONAL_COOPERATIVE_DIRECTION_20261201.md) — cross-border participation, governance options and legal gates; no adopted entity or contribution terms.
+- [ADR-004](architecture/adr/ADR-004-international-access-resilience.md) — accepted long-term access resilience and portability, with no universal-access guarantee.
+- [FK-RESILIENCE-001](workflow/tasks/FK-RESILIENCE-001.md) — phased implementation criteria and next read-only audit. Existing master-plan ordering, zero-cost policy, licence and pilot gates remain in force.
+
 ## Current product and pilot
 
 Start with:
