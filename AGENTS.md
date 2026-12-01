@@ -38,6 +38,12 @@ A locale is **linguistically approved** only when three evidence gates are docum
 
 The normative protocol, per-locale pending/approved records and verification command are in `docs/i18n/RELEASE_READINESS.md` and `docs/i18n/locale-acceptance.json`. Keep approvals **pending** unless genuine review evidence exists; invalidate approvals when reviewed copy or scope changes. Do not claim all 11 languages are fully translated, native-reviewed or ready solely from passing automation. A pending human-review gate does not by itself block ordinary pilot deployment; it blocks the **certified-language claim**.
 
+## International access resilience and cooperative direction
+
+Preserve the accepted long-term access-resilience and portability requirement in `docs/architecture/adr/ADR-004-international-access-resilience.md`. Distinguish frontend availability, authenticated services, data recovery and federation; never claim universal reachability from one test. Follow `docs/workflow/tasks/FK-RESILIENCE-001.md` before implementation. Maintain existing licence, 0 SEK policy, auth/privacy and pilot gates; no alternate deployment or independent operator is authorized merely by the direction.
+
+The international cooperative direction is recorded in `docs/strategy/INTERNATIONAL_COOPERATIVE_DIRECTION_20261201.md`. It does not adopt a legal form, share/vote formula, investment solicitation or new membership/payment rights. Keep detailed ownership, compensation and negotiation material private.
+
 ## Boundaries
 
 Do not copy private conversation archives, founder negotiation positions, credentials, personal identifiers or participant/forum data into this public repository. Integration is not authorisation to rename the external forum or import its members/messages. Existing licensing and source attribution remain in force. Do not activate Google Auth or change infrastructure spending without the required owner/provider readiness decision.
