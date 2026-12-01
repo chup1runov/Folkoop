@@ -2,6 +2,11 @@
 
 This directory separates current product decisions from pilot operations, engineering architecture, research and historical records.
 
+## Public continuity checkpoint — 1 December 2026
+
+[Public chat handoff: October decisions and December repository reconciliation (RU)](history/CHAT_PUBLIC_HANDOFF_20261201.md) preserves the full product concept, first-contact A/B/C, October reliability work, and the actual later implementation. In particular, the old draft PRs #284/#285 must be compared with the November 0.41.0 release rather than merged blindly: R1 migration history and exact-message read receipts already have newer implementations. This dated synthesis does not supersede the charter, change runtime or certify real-user pilot acceptance. Private archives and participant-level records are excluded.
+
+
 ## Start here — foundation decision, 4 October 2026
 
 For current execution order, use **`MASTER_PLAN_20261004.md`**. It consolidates the active pilot, first-contact, connected-product, cooperative-economy, engineering, organisation and long-term Web3/Web4 tracks without reducing the full Foundation scope.
