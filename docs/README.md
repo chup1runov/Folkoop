@@ -4,7 +4,7 @@ This directory separates current product decisions from pilot operations, engine
 
 ## Public continuity checkpoint — 1 December 2026
 
-[Public chat handoff: October decisions and December repository reconciliation (RU)](history/CHAT_PUBLIC_HANDOFF_20261201.md) preserves the full product concept, first-contact A/B/C, October reliability work, and the actual later implementation. In particular, the old draft PRs #284/#285 must be compared with the November 0.41.0 release rather than merged blindly: R1 migration history and exact-message read receipts already have newer implementations. This dated synthesis does not supersede the charter, change runtime or certify real-user pilot acceptance. Private archives and participant-level records are excluded.
+[Public chat handoff: October decisions and December repository reconciliation (RU)](history/CHAT_PUBLIC_HANDOFF_20261201.md) preserves the full product concept, first-contact A/B/C, October reliability work, and the actual later implementation. The old draft PRs #284/#285 must be compared with the November 0.41.0 release rather than merged blindly: R1 migration history and exact-message read receipts already have newer implementations. This dated synthesis does not supersede the charter, change runtime or certify real-user pilot acceptance. Private archives and participant-level records are excluded.
 
 
 ## Start here — foundation decision, 4 October 2026
@@ -59,6 +59,7 @@ Start with:
 ## Architecture and data
 
 - `ARCHITECTURE.md` — architecture that exists in the current pilot line.
+- [Engine modernization: public-safe continuity and review gates (RU)](architecture/ENGINE_MODERNIZATION_20261110.md) — approved incremental approach, three draft refactors, historical CI evidence and current integration blocker; checked 2026-12-01, not a released runtime.
 - `architecture/UNIFIED_DOMAIN_MAP.md` / `unified-domain-map-v1.json` — current operational objects, runtime/local models, variants, target domain objects and cross-cutting SDCF semantics in one map.
 - `architecture/COOPERATIVE_ECONOMY_V1_SCOPE.md` / `cooperative-economy-v1-scope.json` — staged expansion from Shared Purchase into production/sales/logistics/agreement coordination while keeping payments/accounting/KYC/legal voting in specialist systems.
 - `architecture/ECONOMIC_FLOW_V0_DESIGN.md` — hosted Economic Flow / role graph backend v0; migration `20261004194921_folkoop_economic_flow_v0` is applied, while participant-facing UI and Outcome/Evidence remain later slices.
