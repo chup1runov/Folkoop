@@ -54,6 +54,7 @@ Start with:
 ## Architecture and data
 
 - `ARCHITECTURE.md` — architecture that exists in the current pilot line.
+- [Engine modernization: public-safe continuity and review gates (RU)](architecture/ENGINE_MODERNIZATION_20261110.md) — approved incremental approach, three draft refactors, historical CI evidence and current integration blocker; checked 2026-12-01, not a released runtime.
 - `architecture/UNIFIED_DOMAIN_MAP.md` / `unified-domain-map-v1.json` — current operational objects, runtime/local models, variants, target domain objects and cross-cutting SDCF semantics in one map.
 - `architecture/COOPERATIVE_ECONOMY_V1_SCOPE.md` / `cooperative-economy-v1-scope.json` — staged expansion from Shared Purchase into production/sales/logistics/agreement coordination while keeping payments/accounting/KYC/legal voting in specialist systems.
 - `architecture/ECONOMIC_FLOW_V0_DESIGN.md` — hosted Economic Flow / role graph backend v0; migration `20261004194921_folkoop_economic_flow_v0` is applied, while participant-facing UI and Outcome/Evidence remain later slices.
