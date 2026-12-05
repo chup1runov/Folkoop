@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "id": "FK-TG-004",
+  "updated": "2026-12-05",
+  "phase": "verification",
+  "spec": "docs/workflow/tasks/FK-TG-004.md",
+  "authorization": {
+    "status": "accepted",
+    "date": "2026-12-05",
+    "scope": "Free production connection of owner-created @folkoopbot alongside website; token entered privately by owner"
+  },
+  "requirements": [
+    {
+      "id": "FK-TG-004-R01",
+      "checks": [
+        "C01"
+      ]
+    },
+    {
+      "id": "FK-TG-004-R02",
+      "checks": [
+        "C02"
+      ]
+    },
+    {
+      "id": "FK-TG-004-R03",
+      "checks": [
+        "C03"
+      ]
+    },
+    {
+      "id": "FK-TG-004-R04",
+      "checks": [
+        "C04"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "FK-TG-004-T01",
+      "status": "done",
+      "requirements": [
+        "FK-TG-004-R01",
+        "FK-TG-004-R02",
+        "FK-TG-004-R03",
+        "FK-TG-004-R04"
+      ],
+      "evidence": [
+        "FK-TG-004-E01"
+      ]
+    },
+    {
+      "id": "FK-TG-004-T02",
+      "status": "pending",
+      "requirements": [
+        "FK-TG-004-R01",
+        "FK-TG-004-R02",
+        "FK-TG-004-R03",
+        "FK-TG-004-R04"
+      ],
+      "evidence": []
+    }
+  ],
+  "evidence": [
+    {
+      "id": "FK-TG-004-E01",
+      "kind": "deterministic",
+      "result": "passed",
+      "checks": [
+        "C01",
+        "C02",
+        "C03",
+        "C04"
+      ],
+      "path": "docs/workflow/evidence/FK-TG-004/results.json"
+    }
+  ],
+  "open_questions": [
+    "Token must be saved by owner as production Cloudflare secret",
+    "Deployment, configuration and real Telegram response pending"
+  ],
+  "next_action": "Publish narrow patch, confirm endpoint, have owner save TELEGRAM_BOT_TOKEN in Cloudflare production; redeploy; temporarily append setup command, verify config and restore normal build command. Verify actual Telegram /start."
+}

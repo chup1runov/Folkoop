@@ -1,0 +1,23 @@
+✔ private entry offers same site in app and browser without copying payload (0.632542ms)
+✔ ignores group, bot, edited message, arbitrary text and invalid chat (0.088917ms)
+✔ help and language fallback (0.436292ms)
+✔ rejects unsafe app URLs (0.147ms)
+✔ webhook fails closed and responds without outbound network (15.308709ms)
+(node:25850) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/paup/Documents/FOLKOOP_REVIEW_2026-10-12/telegram-bot-20261205/functions/api/telegram/webhook.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/paup/Documents/FOLKOOP_REVIEW_2026-10-12/telegram-bot-20261205/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ Pages health is public, bot updates fail closed without credentials (18.194292ms)
+✔ derived secret is stable, separate from token, and changes on rotation (1.35825ms)
+✔ production setup checks bot, live route and secret before settings; preserves queue (2.09325ms)
+✔ setup rejects preview environment, other bot, occupied webhook and undeployed route (0.806458ms)
+✔ setup errors redact upstream messages containing token (0.346ms)
+✔ Pages webhook returns welcome only with matching derived secret (0.506417ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 69.186

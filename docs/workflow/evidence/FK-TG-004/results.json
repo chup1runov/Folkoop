@@ -1,0 +1,42 @@
+{
+  "date": "2026-12-05",
+  "baseline": "518585565f675aa9ed7ba8658d04aa7ffe00ff6e",
+  "checks": [
+    {
+      "command": "node --test tests/unit/telegram-*.test.mjs",
+      "exit": 0,
+      "passed": 11
+    },
+    {
+      "command": "node --test tests/unit/*.test.mjs tests/integration/*.test.mjs",
+      "exit": 0,
+      "passed": 583
+    },
+    {
+      "command": "node scripts/build/build-site.mjs --shell-only",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/ci/audit-built-assets.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/knowledge/workflow.mjs check docs/workflow/tasks/FK-TG-004.state.json",
+      "exit": 1,
+      "result": "Existing global source registry is stale: SRC-MURA-JS, SRC-NETWORK-UI, SRC-MURA-CSS, SRC-CI-PAGES, SRC-NETWORK-CLIENT, SRC-STORIES. Fingerprints not refreshed without source reassessment."
+    }
+  ],
+  "review": "self-review; no independent agent",
+  "limits": [
+    "No real Telegram bot response tested",
+    "No production deployment yet",
+    "No new browser UI; existing site unchanged",
+    "No Telegram account linking or subscriptions"
+  ],
+  "fingerprints": {
+    "scripts/telegram/configure.mjs": "1a3238f51c61460bfa9c558b0bc316abc558aba444ba7351d27c5600a6aa6b54",
+    "scripts/telegram/secret.mjs": "2f6cb03508be800095141564f77c75f54638c56e2915785382f425f2390d98a8",
+    "scripts/telegram/bot.mjs": "96d870897bce8d5369ec2473b2a53797273871d9fbb4e9758a5f1efaeef3a727",
+    "functions/api/telegram/webhook.js": "d88dfa92e7ebe6900b79f79d2b8141ffb83609951b6c3520fa883c8e5dfbb588"
+  }
+}
