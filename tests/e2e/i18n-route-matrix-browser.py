@@ -14,6 +14,13 @@ OUT=Path(os.getenv('QA_OUTPUT','qa-output'));OUT.mkdir(parents=True,exist_ok=Tru
 LANGS=['sv','en','ar','so','fa','fi','bs','ku','es','ru','uk']
 EXTRA={'ar','so','fa','fi','bs','ku','es','uk'}
 RTL={'ar','fa'}
+# Together now opens the mixed list. Its heading is separate from the create menu.
+NEARBY_TITLES={
+ 'ru':'Возможности рядом','sv':'I närheten','en':'Opportunities nearby',
+ 'uk':'Можливості поруч','ar':'فرص قريبة','fa':'فرصت‌های نزدیک',
+ 'fi':'Lähelläsi','bs':'U blizini','ku':'Derfetên nêzîk',
+ 'so':'Fursado dhow','es':'Cerca de ti',
+}
 ROUTES=['home','together','projects','messages','people','communities','city','center','me','settings','about']
 NETWORK={'home','together','projects','messages','people','communities','me'}
 
@@ -40,7 +47,6 @@ EXPECTED_JS="""({lang,route}) => {
  if(!p||!g||!h)return null;
  const map={
   home:p.shell?.together,
-  together:g.coop?.togetherTitle,
   projects:g.coop?.projectsTitle,
   messages:g.chat?.messagesTitle,
   people:g.base?.directory,
@@ -135,8 +141,14 @@ async def main():
 
       text=await navigate(page,route)
       marker=None
-      if lang in EXTRA:
+      if route=='together':
+       marker=NEARBY_TITLES[lang]
+       heading=page.locator('#networkPanel .near-head h2')
+       await expect(heading).to_be_visible()
+       await expect(heading).to_have_text(marker)
+      elif lang in EXTRA:
        marker=await page.evaluate(EXPECTED_JS,{'lang':lang,'route':route})
+      if lang in EXTRA:
        assert marker and marker.strip(),f'{lang}/{route}: missing expected localized marker in language pack'
        assert marker.casefold() in text.casefold(),f'{lang}/{route}: expected localized marker not visible: {marker!r}'
        lowered=text.casefold()
