@@ -156,7 +156,11 @@ async def main():
      result=[x for x in state['economic_flows'] if target is None or x['cooperation_id']==target]
     elif '/fk_economic_flow_roles?' in url:
      result=state['economic_roles']
-    await route.fulfill(body=json.dumps(result),content_type='application/json');return
+    # Match PostgREST for complete synthetic lists. Missing totals must keep real writes disabled.
+    headers={'access-control-expose-headers':'content-range'}
+    if isinstance(result,list) and route.request.method=='GET':
+     headers['content-range']=f'0-{len(result)-1}/{len(result)}' if result else '*/0'
+    await route.fulfill(body=json.dumps(result),content_type='application/json',headers=headers);return
    await route.continue_()
   await context.route('**/*',routing)
   page=await context.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
@@ -266,6 +270,7 @@ async def main():
   await page.locator('#language').evaluate("(el)=>{el.value='ru';el.dispatchEvent(new Event('change',{bubbles:true}))}")
   await page.evaluate("location.hash='#/together'")
   await expect(page.locator('#networkPanel')).to_contain_text('Кооперация')
+  await page.locator('.near-create > summary').click()
   await page.click('[data-home="createCoop"][data-kind="purchase"]')
   await expect(page.locator('#netCoopCreate')).to_be_visible()
   await expect(page.locator('#netCoopCreate [name=kind]')).to_have_value('purchase')
@@ -309,6 +314,7 @@ async def main():
   back_reads=sum(1 for url,_ in state['requests'] if '/fk_cooperations?' in url)
   await page.click('[data-coop=back]')
   await wait_request_contains(state,'/fk_cooperations?',back_reads)
+  await page.locator('.near-create > summary').click()
   await expect(page.locator('[data-home="createCoop"][data-kind="purchase"]')).to_be_visible(timeout=15000)
   project_reads=sum(1 for url,_ in state['requests'] if '/fk_cooperations?' in url)
   await page.evaluate("location.hash='#/projects'")

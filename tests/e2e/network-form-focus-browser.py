@@ -113,6 +113,7 @@ async def scenario(browser, kind, partial):
         }""")
         await page.evaluate("location.hash='#/projects'" if kind == 'project' else "location.hash='#/together'")
         if kind != 'project':
+            await page.locator('.near-create > summary').click()
             action = page.locator(f'[data-home="createCoop"][data-kind="{kind}"]').first
             await expect(action).to_be_visible()
             await action.click()

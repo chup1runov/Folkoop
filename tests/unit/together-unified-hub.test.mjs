@@ -33,7 +33,7 @@ test('all languages have conventional flags with an explicit Kurdish native-sele
 test('Together lists all five cooperation kinds in one production discovery surface',()=>{
   assert.match(ui,/allowed=projectMode\?\['project'\]:\['need','offer','purchase','resource','project'\]/);
   assert.match(ui,/data-together-card data-kind=/);
-  assert.match(ui,/\['need','offer','resource','project','purchase'\]\.map\(k=>/);
+  assert.match(ui,/\['purchase','resource','project','need','offer'\]\.map\(k=>/);
   assert.match(ui,/data-together-kind="\$\{k\}"/);
 });
 

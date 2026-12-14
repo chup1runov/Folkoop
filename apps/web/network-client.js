@@ -80,6 +80,9 @@ function client(value,{transport=globalThis.fetch?.bind(globalThis),clock=Date.n
     }
     if(version!==epoch)throw fail('STALE');
     if(path.split('?')[0]==='/auth/v1/otp'&&response.status===429)throw fail('EMAIL_RATE_LIMIT');
+    if(detail?.code==='42703'&&method==='GET'&&/^\/rest\/v1\/fk_purchase_(process|confirmations)\?/.test(path)&&path.includes('round_token'))throw fail('ROUND_COLUMNS_MISSING');
+    if(response.status===400&&detail?.code==='42703'&&method==='GET'&&/^\/rest\/v1\/fk_purchase_(offers|rounds)\?/.test(path)&&path.includes('price_tiers'))throw fail('TIER_COLUMNS_MISSING');
+    if(response.status===404&&method==='GET'&&path.startsWith('/rest/v1/fk_purchase_price_watches?')&&['PGRST205','42P01'].includes(detail?.code))throw fail('WATCHES_UNAVAILABLE');
     if(response.status===401){if(auth)clear('expired');throw fail('AUTH_REQUIRED');}
     if(response.status===403&&detail?.message==='PILOT_INVITE_REQUIRED')throw fail('INVITE_REQUIRED');
     if(response.status===403&&['PILOT_TERMS_REQUIRED','PILOT_PRIVACY_REQUIRED'].includes(detail?.message))throw fail('POLICY_REQUIRED');
@@ -152,7 +155,7 @@ function client(value,{transport=globalThis.fetch?.bind(globalThis),clock=Date.n
  const rpc=(name,args={})=>request('/rest/v1/rpc/'+name,{method:'POST',body:args});
  async function trackedRpc(name,args,event,properties){const result=await rpc(name,args);track(event,properties);return result;}
  async function rpcRows(name,args={}){const data=await rpc(name,args);if(!Array.isArray(data))throw fail('INVALID_RESPONSE');return data;}
- const primaryKeys={"fk_stories":["id"],"fk_story_reports":["id"],"fk_blocks":["user_id","target_id"],"fk_communities":["id"],"fk_contribution_notices":["event_id","recipient_id"],"fk_conversation_invites":["conversation_id","user_id"],"fk_conversation_members":["conversation_id","user_id"],"fk_conversations":["id"],"fk_cooperation_activity":["id"],"fk_cooperation_chats":["cooperation_id"],"fk_cooperation_members":["cooperation_id","user_id"],"fk_cooperation_reads":["cooperation_id","user_id"],"fk_cooperation_updates":["id"],"fk_cooperations":["id"],"fk_decision_objections":["id"],"fk_economic_flow_roles":["flow_id","user_id","role"],"fk_economic_flows":["id"],"fk_meeting_budget_changes":["cooperation_id","version"],"fk_meeting_budget_notices":["cooperation_id","version","recipient_id"],"fk_meeting_budget_policies":["cooperation_id","version"],"fk_meeting_history":["id"],"fk_meeting_outcomes":["cooperation_id","version","user_id"],"fk_meeting_reminders":["cooperation_id","recipient_id","role"],"fk_meeting_repeats":["cooperation_id","version"],"fk_meeting_responses":["cooperation_id","version","user_id","role"],"fk_meeting_rooms":["cooperation_id","version"],"fk_meeting_terms":["cooperation_id","version"],"fk_memberships":["community_id","user_id"],"fk_message_reads":["message_id","user_id"],"fk_message_reports":["id"],"fk_messages":["id"],"fk_need_projects":["need_id"],"fk_need_responses":["cooperation_id","user_id"],"fk_posts":["id"],"fk_profiles":["id"],"fk_project_budget_events":["id"],"fk_project_budget_needs":["id"],"fk_project_contributions":["id"],"fk_project_decision_responses":["decision_id","user_id"],"fk_project_decisions":["id"],"fk_project_document_consents":["document_id","revision","user_id"],"fk_project_document_versions":["document_id","revision"],"fk_project_expenses":["id"],"fk_project_tasks":["id"],"fk_project_welcome":["cooperation_id"],"fk_purchase_commitments":["cooperation_id","user_id"],"fk_purchase_confirmations":["cooperation_id","user_id"],"fk_purchase_offer_choice":["cooperation_id"],"fk_purchase_offer_reports":["id"],"fk_purchase_offers":["id"],"fk_purchase_process":["cooperation_id"],"fk_reports":["id"],"fk_room_notification_reads":["request_id","user_id"],"fk_room_request_versions":["request_id","revision"],"fk_room_requests":["id"],"fk_task_bases":["task_id","revision"],"fk_task_basis_signers":["id"],"fk_task_work_events":["task_id","revision"],"fk_resource_handoff_events":["request_id","revision"],"fk_resource_booking_policies":["resource_id","revision"],"fk_contribution_terms":["need_id","revision"]};
+ const primaryKeys={"fk_purchase_price_watches":["cooperation_id","user_id"],"fk_purchase_rounds":["cooperation_id","round_number"],"fk_stories":["id"],"fk_story_reports":["id"],"fk_blocks":["user_id","target_id"],"fk_communities":["id"],"fk_contribution_notices":["event_id","recipient_id"],"fk_conversation_invites":["conversation_id","user_id"],"fk_conversation_members":["conversation_id","user_id"],"fk_conversations":["id"],"fk_cooperation_activity":["id"],"fk_cooperation_chats":["cooperation_id"],"fk_cooperation_members":["cooperation_id","user_id"],"fk_cooperation_reads":["cooperation_id","user_id"],"fk_cooperation_updates":["id"],"fk_cooperations":["id"],"fk_decision_objections":["id"],"fk_economic_flow_roles":["flow_id","user_id","role"],"fk_economic_flows":["id"],"fk_meeting_budget_changes":["cooperation_id","version"],"fk_meeting_budget_notices":["cooperation_id","version","recipient_id"],"fk_meeting_budget_policies":["cooperation_id","version"],"fk_meeting_history":["id"],"fk_meeting_outcomes":["cooperation_id","version","user_id"],"fk_meeting_reminders":["cooperation_id","recipient_id","role"],"fk_meeting_repeats":["cooperation_id","version"],"fk_meeting_responses":["cooperation_id","version","user_id","role"],"fk_meeting_rooms":["cooperation_id","version"],"fk_meeting_terms":["cooperation_id","version"],"fk_memberships":["community_id","user_id"],"fk_message_reads":["message_id","user_id"],"fk_message_reports":["id"],"fk_messages":["id"],"fk_need_projects":["need_id"],"fk_need_responses":["cooperation_id","user_id"],"fk_posts":["id"],"fk_profiles":["id"],"fk_project_budget_events":["id"],"fk_project_budget_needs":["id"],"fk_project_contributions":["id"],"fk_project_decision_responses":["decision_id","user_id"],"fk_project_decisions":["id"],"fk_project_document_consents":["document_id","revision","user_id"],"fk_project_document_versions":["document_id","revision"],"fk_project_expenses":["id"],"fk_project_tasks":["id"],"fk_project_welcome":["cooperation_id"],"fk_purchase_commitments":["cooperation_id","user_id"],"fk_purchase_confirmations":["cooperation_id","user_id"],"fk_purchase_offer_choice":["cooperation_id"],"fk_purchase_offer_reports":["id"],"fk_purchase_offers":["id"],"fk_purchase_process":["cooperation_id"],"fk_reports":["id"],"fk_room_notification_reads":["request_id","user_id"],"fk_room_request_versions":["request_id","revision"],"fk_room_requests":["id"],"fk_task_bases":["task_id","revision"],"fk_task_basis_signers":["id"],"fk_task_work_events":["task_id","revision"],"fk_resource_handoff_events":["request_id","revision"],"fk_resource_booking_policies":["resource_id","revision"],"fk_contribution_terms":["need_id","revision"]};
  async function pagedRows(path,cap=10000){
   const pagingUser=user()?.id,pagingEpoch=epoch;
   const [table,query='']=path.split('?'),params=new URL('https://pagination.invalid/?'+query).searchParams,keys=primaryKeys[table];
@@ -181,6 +184,27 @@ function client(value,{transport=globalThis.fetch?.bind(globalThis),clock=Date.n
   }
   if(coverage!=='visible-query-complete')coverageWarnings.add(table);
   Object.defineProperty(result,'coverage',{value:{collection:table,returned:result.length,requestedLimit:limit,visibleTotal:total,coverage,pages},enumerable:false});
+  return result;
+ }
+ // Only an explicit missing column allows reading a legacy server.
+ // Never retry a rejected write against an unversioned endpoint.
+ async function roundRows(table,cid,fields,extra,limit){
+  const read=columns=>rows(table+'?select='+columns+'&cooperation_id=eq.'+id(cid)+'&limit='+limit);
+  try{return await read(fields+',round_token'+extra);}
+  catch(error){if(error.code!=='ROUND_COLUMNS_MISSING')throw error;return read(fields);}
+ }
+ async function tierRows(table,cid,fields,filters){
+  const read=columns=>rows(table+'?select='+columns+'&cooperation_id=eq.'+id(cid)+filters);
+  const added=table==='fk_purchase_rounds'?',price_tiers,effective_unit_price':',price_tiers';
+  let result,supported=true;
+  try{result=await read(fields+added);}
+  catch(error){
+   if(error.code!=='TIER_COLUMNS_MISSING')throw error;
+   supported=false;
+   result=await read(fields);
+  }
+  // An empty legacy result must still keep the tier editor disabled.
+  Object.defineProperty(result,'tierSupport',{value:supported,enumerable:false});
   return result;
  }
  async function rows(path){
@@ -384,9 +408,27 @@ function client(value,{transport=globalThis.fetch?.bind(globalThis),clock=Date.n
   assignProjectTask(tid,uid){return rpc('fk_assign_project_task',{p_task:id(tid),p_assignee:uid?id(uid):null});},
   deleteProjectTask(tid){return rpc('fk_delete_project_task',{p_task:id(tid)});},
   setPurchaseCommitment(cid,value,note=''){return rpc('fk_set_purchase_commitment',{p_cooperation:id(cid),p_quantity:quantity(value,{allowZero:true}),p_note:text(note,500)});},
-  purchaseOffers(cid){return rows('fk_purchase_offers?select=id,cooperation_id,provider_id,unit_price,currency,min_quantity,available_quantity,delivery_mode,delivery_fee,lead_time_days,valid_until,note,created_at,updated_at&cooperation_id=eq.'+id(cid)+'&withdrawn_at=is.null&order=unit_price.asc&limit=100');},
+  purchaseOffers(cid){return tierRows('fk_purchase_offers',cid,'id,cooperation_id,provider_id,unit_price,currency,min_quantity,available_quantity,delivery_mode,delivery_fee,lead_time_days,valid_until,note,created_at,updated_at','&withdrawn_at=is.null&order=unit_price.asc&limit=100');},
   purchaseChoice(cid){return rows('fk_purchase_offer_choice?select=cooperation_id,offer_id,selected_by,selected_at&cooperation_id=eq.'+id(cid)+'&limit=1');},
-  savePurchaseOffer(cid,v){const mode=deliveryMode(v.deliveryMode);const fee=mode==='pickup'?0:quantity(v.deliveryFee??0,{allowZero:true});return rpc('fk_save_purchase_offer',{p_cooperation:id(cid),p_unit_price:quantity(v.unitPrice),p_currency:currency(v.currency),p_min_quantity:quantity(v.minQuantity),p_available_quantity:(v.availableQuantity===null||v.availableQuantity===undefined||v.availableQuantity==='')?null:quantity(v.availableQuantity),p_delivery_mode:mode,p_delivery_fee:fee,p_lead_time_days:integer(v.leadTimeDays??0,0,365),p_valid_until:optionalDate(v.validUntil),p_note:text(v.note||'',1000)});},
+  savePurchaseOffer(cid,v){
+   const mode=deliveryMode(v.deliveryMode),fee=mode==='pickup'?0:quantity(v.deliveryFee??0,{allowZero:true});
+   const args={
+    p_cooperation:id(cid),p_unit_price:quantity(v.unitPrice),p_currency:currency(v.currency),p_min_quantity:quantity(v.minQuantity),
+    p_available_quantity:(v.availableQuantity===null||v.availableQuantity===undefined||v.availableQuantity==='')?null:quantity(v.availableQuantity),
+    p_delivery_mode:mode,p_delivery_fee:fee,p_lead_time_days:integer(v.leadTimeDays??0,0,365),
+    p_valid_until:optionalDate(v.validUntil),p_note:text(v.note||'',1000)
+   };
+   // Omitted tiers mean a legacy save. Only an explicit [] can clear a schedule.
+   if(v.priceTiers===undefined)return rpc('fk_save_purchase_offer',args);
+   if(Math.round(fee*100)/100!==fee||!globalThis.FolkoopVolumePrices?.valid?.({
+    unit_price:args.p_unit_price,min_quantity:args.p_min_quantity,available_quantity:args.p_available_quantity,price_tiers:v.priceTiers
+   }))throw fail('INVALID_INPUT');
+   const tiers=v.priceTiers.map(({min_quantity,unit_price})=>({min_quantity,unit_price}));
+   // Preserve the server's microseconds. Date.toISOString would truncate the version.
+   const expected=v.expectedUpdatedAt??null;
+   if(expected!==null&&(typeof expected!=='string'||expected.length>50||!Number.isFinite(Date.parse(expected))))throw fail('INVALID_INPUT');
+   return rpc('fk_save_purchase_offer_tiers',{...args,p_price_tiers:tiers,p_expected_updated_at:expected});
+  },
   withdrawPurchaseOffer(cid){return rpc('fk_withdraw_purchase_offer',{p_cooperation:id(cid)});},
   choosePurchaseOffer(cid,offerId){return rpc('fk_choose_purchase_offer',{p_cooperation:id(cid),p_offer:offerId?id(offerId):null});},
   reportPurchaseOffer(offerId,reason){return rpc('fk_report_purchase_offer',{p_offer:id(offerId),p_reason:text(reason,1000,2)});},
@@ -434,17 +476,56 @@ function client(value,{transport=globalThis.fetch?.bind(globalThis),clock=Date.n
   assignedTasks(){const uid=id(user()?.id);return rows('fk_project_tasks?select=id,cooperation_id,creator_id,assignee_id,title,details,status,created_at,updated_at&assignee_id=eq.'+uid+'&status=neq.done&order=updated_at.desc&limit=100');},
   myPurchaseConfirmations(){const uid=id(user()?.id);return rows('fk_purchase_confirmations?select=cooperation_id,user_id,quantity,decision,note,decided_at,collected_at,collected_note,updated_at&user_id=eq.'+uid+'&limit=200');},
   purchaseProcesses(){return rows('fk_purchase_process?select=cooperation_id,stage,confirmation_deadline,external_order_reference,ordered_at,expected_delivery_at,delivery_note,delivered_at,pickup_place,pickup_start,pickup_end,result_note,finished_at,updated_at&limit=200');},
-  purchaseProcess(cid){return rows('fk_purchase_process?select=cooperation_id,stage,confirmation_deadline,external_order_reference,ordered_at,expected_delivery_at,delivery_note,delivered_at,pickup_place,pickup_start,pickup_end,result_note,finished_at,updated_at&cooperation_id=eq.'+id(cid)+'&limit=1');},
-  purchaseConfirmations(cid){return rows('fk_purchase_confirmations?select=cooperation_id,user_id,quantity,decision,note,decided_at,collected_at,collected_note,updated_at&cooperation_id=eq.'+id(cid)+'&limit=200');},
-  startPurchaseConfirmation(cid,deadline){return rpc('fk_start_purchase_confirmation',{p_cooperation:id(cid),p_deadline:timestamp(deadline,{required:true})});},
-  confirmPurchaseParticipation(cid,confirmed,note=''){const decision=bool(confirmed),args={p_cooperation:id(cid),p_confirm:decision,p_note:text(note,500)};return decision?trackedRpc('fk_confirm_purchase_participation',args,'purchase_participation_confirmed'):rpc('fk_confirm_purchase_participation',args);},
-  resetPurchaseConfirmation(cid){return rpc('fk_reset_purchase_confirmation',{p_cooperation:id(cid)});},
-  markPurchaseOrdered(cid,v={}){const [start,end]=pickupWindow(v.pickupStart,v.pickupEnd);return rpc('fk_mark_purchase_ordered',{p_cooperation:id(cid),p_reference:text(v.reference||'',120),p_expected_delivery:timestamp(v.expectedDelivery),p_note:text(v.note||'',1000),p_pickup_place:text(v.pickupPlace||'',200),p_pickup_start:start,p_pickup_end:end});},
+  purchaseProcess(cid){return roundRows('fk_purchase_process',cid,'cooperation_id,stage,confirmation_deadline,external_order_reference,ordered_at,expected_delivery_at,delivery_note,delivered_at,pickup_place,pickup_start,pickup_end,result_note,finished_at,updated_at',',selection_reason,proposal_token,round_number,round_started_at,round_size,round_subset',1);},
+  purchaseConfirmations(cid){return roundRows('fk_purchase_confirmations',cid,'cooperation_id,user_id,quantity,decision,note,decided_at,collected_at,collected_note,updated_at','',200);},
+  myPurchaseSavings(){return rpcRows('fk_my_purchase_savings');},
+  purchaseOpportunities(){return rpcRows('fk_purchase_opportunities');},
+  async myPriceWatches(){
+   try{
+    const list=await rows('fk_purchase_price_watches?user_id=eq.'+id(user()?.id)+'&order=created_at.desc&limit=100');
+    // A partial personal inbox cannot safely supply a watch version. It does
+    // not invalidate unrelated supplier prices or participation data.
+    if(list.coverage.coverage!=='visible-query-complete'){
+     coverageWarnings.delete('fk_purchase_price_watches');
+     throw fail('DATA_CHANGED');
+    }
+    return list;
+   }
+   catch(error){if(error.code==='WATCHES_UNAVAILABLE')return null;throw error;}
+  },
+  setPriceWatch(cid,offer,unit,target,expected){
+   if(target!==null&&(!Number.isFinite(target)||target<=0||target>1e9||Math.round(target*100)/100!==target||
+      typeof offer?.updated_at!=='string'||!Number.isFinite(Date.parse(offer.updated_at))))throw fail('INVALID_INPUT');
+   return rpc('fk_set_purchase_price_watch',{
+    p_cooperation:id(cid),p_offer:target===null?null:id(offer.id),p_offer_updated_at:target===null?null:offer.updated_at,
+    p_unit:target===null?null:text(unit,100,1),p_target:target,p_expected_watch:expected==null?null:id(expected)
+   });
+  },
+  purchaseRounds(cid){return tierRows('fk_purchase_rounds',cid,'cooperation_id,round_number,started_at,confirmation_deadline,closed_at,reason,selection_reason,unit,unit_price,currency,delivery_fee,delivery_mode,min_quantity,available_quantity,valid_until,lead_time_days,confirmed_quantity,pledged_quantity,confirmed_count,pending_count,declined_count,round_size','&order=round_number.desc&limit=100');},
+  reopenPurchaseRound(cid,round,deadline,reason){return rpc('fk_reopen_purchase_round',{p_cooperation:id(cid),...(reason?{p_reason:reason}:{}),p_round:id(round),p_deadline:timestamp(deadline,{required:true})});},
+  startPurchaseConfirmation(cid,deadline,process,offer,reason){
+   const args={p_cooperation:id(cid),p_deadline:timestamp(deadline,{required:true})};
+   if(process?.round_number===undefined)return rpc('fk_start_purchase_confirmation',args);
+   return rpc('fk_begin_purchase_round',{...args,...(reason?{p_reason:reason}:{}),p_proposal:id(process.proposal_token),p_offer:id(offer)});
+  },
+  confirmPurchaseParticipation(cid,confirmed,note='',round){
+   const decision=bool(confirmed),args={p_cooperation:id(cid),p_confirm:decision,p_note:text(note,500)};
+   if(round!==undefined)args.p_round=id(round);
+   const name=round===undefined?'fk_confirm_purchase_participation':'fk_reply_purchase_round';
+   return decision?trackedRpc(name,args,'purchase_participation_confirmed'):rpc(name,args);
+  },
+  resetPurchaseConfirmation(cid,round){return round===undefined?rpc('fk_reset_purchase_confirmation',{p_cooperation:id(cid)}):rpc('fk_reset_purchase_round',{p_cooperation:id(cid),p_round:id(round)});},
+  markPurchaseOrdered(cid,v={},round){const [start,end]=pickupWindow(v.pickupStart,v.pickupEnd);return rpc(round===undefined?'fk_mark_purchase_ordered':'fk_order_purchase_round',{p_cooperation:id(cid),...(round===undefined?{}:{p_round:id(round)}),p_reference:text(v.reference||'',120),p_expected_delivery:timestamp(v.expectedDelivery),p_note:text(v.note||'',1000),p_pickup_place:text(v.pickupPlace||'',200),p_pickup_start:start,p_pickup_end:end});},
   setPurchaseDeliveryPlan(cid,v={}){const [start,end]=pickupWindow(v.pickupStart,v.pickupEnd);return rpc('fk_set_purchase_delivery_plan',{p_cooperation:id(cid),p_expected_delivery:timestamp(v.expectedDelivery),p_note:text(v.note||'',1000),p_pickup_place:text(v.pickupPlace||'',200),p_pickup_start:start,p_pickup_end:end});},
   markPurchaseDelivered(cid,note=''){return rpc('fk_mark_purchase_delivered',{p_cooperation:id(cid),p_note:text(note,1000)});},
   markPurchaseCollected(cid,collected,note=''){return rpc('fk_mark_purchase_collected',{p_cooperation:id(cid),p_collected:bool(collected),p_note:text(note,500)});},
   finishPurchase(cid,note=''){return trackedRpc('fk_finish_purchase',{p_cooperation:id(cid),p_result_note:text(note,2000)},'purchase_completed');},
-  cancelPurchase(cid,reason){return rpc('fk_cancel_purchase_process',{p_cooperation:id(cid),p_reason:text(reason,2000,3)});},
+  cancelPurchase(cid,reason,process){
+   const args={p_cooperation:id(cid),p_reason:text(reason,2000,3)};
+   if(process?.round_number===undefined)return rpc('fk_cancel_purchase_process',args);
+   return rpc('fk_cancel_purchase_round',{...args,p_number:integer(process.round_number,0,2147483647),
+    p_stage:text(process.stage,25,1),p_round:process.round_token===null?null:id(process.round_token)});
+  },
   deleteProfile(){return rpc('fk_delete_profile');},
   async exportOwn(){
    const uid=id(user()?.id),exportEpoch=epoch,startedAt=new Date(clock()).toISOString(),sections=[];
@@ -496,6 +577,10 @@ function client(value,{transport=globalThis.fetch?.bind(globalThis),clock=Date.n
     response.terms=Object.fromEntries(termFields.map(key=>[key,terms[key]]));linkedResponses++;
    }
    const meetingTermsContext={scope:'Conditions for returned personal responses only; not a full historical agreement package',linkedResponses,missing:[...missingTerms.values()],fields:termFields};
+   const priceWatches=await rows('fk_purchase_price_watches?user_id=eq.'+uid+'&order=created_at.desc&limit=500').catch(error=>{
+    if(error.code==='WATCHES_UNAVAILABLE')return null;
+    throw error;
+   });
    const resourceHandoffEvents=await rows('fk_resource_handoff_events?actor_id=eq.'+uid+'&order=created_at.desc&limit=1000');
    const bookingFields=['resource_id','revision','owner_id','unit','capacity','available_from','available_until','conditions','created_at'];
    const bookingPolicies=await rows('fk_resource_booking_policies?owner_id=eq.'+uid+'&order=resource_id.asc,revision.desc&limit=1000&select='+bookingFields.join(','));
@@ -562,7 +647,7 @@ function client(value,{transport=globalThis.fetch?.bind(globalThis),clock=Date.n
     completeAccountExport:false,atomicSnapshot:false,bookingPolicyContext,meetingTermsContext,documentConsentContext,contributionTermsContext,sections:sections.sort((a,b)=>a.collection.localeCompare(b.collection)),
     excluded:['Auth identity and sessions','Private pilot admission and policy records','Local device drafts','Records outside the listed queries or current access permissions','Provider logs'],
     fullCopyContact:'Chup1runov@gmail.com'};
-   return {stories,storyReports,publicPage,profile,memberships,posts,blocks,reports,chatMemberships,messages,messageReads,messageReports,chatInvites,cooperationMemberships,cooperationUpdates,tasks,commitments,purchaseOffers,purchaseOfferReports,purchaseConfirmations,economicFlows,economicFlowRoles,meetingResponses,meetingOutcomes,projectDecisions,decisionResponses,taskWorkEvents,needResponses,roomRequests,roomRequestVersions,roomNotificationReads,meetingReminders,meetingHistory,projectDocumentVersions,documentConsents,taskBases,taskBasisSigners,projectWelcomes,decisionObjections,budgetNeeds,contributions,contributionTerms,projectExpenses,budgetEvents,contributionNotices,meetingBudgetPolicies,meetingBudgetNotices,bookingPolicies,resourceHandoffEvents,manifest,scope:'Paginated visible records; see manifest coverage and exclusions. Request provider/private records from the operator.'};
+   return {priceWatches,stories,storyReports,publicPage,profile,memberships,posts,blocks,reports,chatMemberships,messages,messageReads,messageReports,chatInvites,cooperationMemberships,cooperationUpdates,tasks,commitments,purchaseOffers,purchaseOfferReports,purchaseConfirmations,economicFlows,economicFlowRoles,meetingResponses,meetingOutcomes,projectDecisions,decisionResponses,taskWorkEvents,needResponses,roomRequests,roomRequestVersions,roomNotificationReads,meetingReminders,meetingHistory,projectDocumentVersions,documentConsents,taskBases,taskBasisSigners,projectWelcomes,decisionObjections,budgetNeeds,contributions,contributionTerms,projectExpenses,budgetEvents,contributionNotices,meetingBudgetPolicies,meetingBudgetNotices,bookingPolicies,resourceHandoffEvents,manifest,scope:'Paginated visible records; see manifest coverage and exclusions. Request provider/private records from the operator.'};
   }
  });
 }

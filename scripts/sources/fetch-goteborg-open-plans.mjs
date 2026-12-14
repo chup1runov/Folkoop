@@ -1,7 +1,10 @@
+import '../../apps/web/civic-core.js';
 import { fetchBounded } from './http.mjs';
 import { pathToFileURL } from 'node:url';
 import {recoverPublishedPlans} from './published-plans-fallback.mjs';
 const SOURCE_URL = 'https://goteborg.se/planochbyggprojekt';
+const PROJECT_PATH = '/wps/portal/start/goteborg-vaxer/sa-planeras-staden/plan-och-byggprojekt';
+const FILTERED_URL = 'https://goteborg.se' + PROJECT_PATH + '?openForComments=true';
 const SOURCE_FETCH_URLS = [
   SOURCE_URL,
   'https://goteborg.se/wps/portal?uri=gbglnk%3Agbg.page.bb7386fd-1152-47cb-9da4-d06bd7780a77'
@@ -46,8 +49,8 @@ function stockholmDate() {
 function toAbsoluteUrl(href) {
   try {
     const url = new URL(decodeEntities(href), SOURCE_URL);
-    if (url.protocol !== 'https:') return null;
-    if (url.hostname !== 'goteborg.se' && !url.hostname.endsWith('.goteborg.se')) return null;
+    if (url.protocol !== 'https:' || url.username || url.password || url.port) return null;
+    if (!['goteborg.se', 'www.goteborg.se'].includes(url.hostname)) return null;
     return url.href;
   } catch {
     return null;
@@ -135,21 +138,81 @@ export function parsePlans(sectionHtml, today = stockholmDate()) {
   }).sort((a, b) => a.deadline.localeCompare(b.deadline));
 }
 
-async function fetchOpenPlansSection() {
+async function fetchPage(url, send) {
+  const response = await send(url, {
+    headers: {
+      accept: 'text/html,application/xhtml+xml',
+      'accept-language': 'sv-SE,sv;q=0.9',
+      'cache-control': 'no-cache',
+      'user-agent': 'FOLKOOP/0.7 (+https://github.com/chup1runov/Folkoop)'
+    },
+    redirect: url.startsWith('https://goteborg.se' + PROJECT_PATH) ? 'error' : 'follow'
+  });
+  if (!response.ok) throw new Error('Göteborgs Stad returned ' + response.status);
+  if (response.url && !toAbsoluteUrl(response.url)) throw new Error('Unexpected Göteborg source URL');
+  return response.text();
+}
+
+function requirePlan(condition) {
+  if (!condition) throw new Error('OPEN_PLANS_PARSE_MISMATCH');
+}
+
+function openProjects(html) {
+  // The unfiltered SSR grid is truncated. Never infer completeness from the order of its cards.
+  const summary = html.match(/<output\b[^>]*>\s*(\d+)\s+plan- och byggprojekt\s*<\/output>/i);
+  const grid = html.slice(summary?.index).match(/<section\b[^>]*>([\s\S]*?)<\/section>/i)?.[1];
+  requirePlan(summary && grid && Number(summary[1]) > 0);
+  const cards = grid.split(/<div\b[^>]*\sclass=["']c-card["'][^>]*>/i).slice(1);
+  requirePlan(cards.length === Number(summary[1]));
+  const seen = new Set();
+  return cards.map(card => {
+    const links = [...card.matchAll(/<a\b[^>]*\shref=(["'])(.*?)\1[^>]*>([\s\S]*?)<\/a>/gi)];
+    requirePlan(links.length === 1 && /<span\b[^>]*>\s*Öppen för synpunkter\s*<\/span>/i.test(decodeEntities(card)));
+    const title = textFromHtml(links[0][3]);
+    const sourceUrl = toAbsoluteUrl(links[0][2]);
+    requirePlan(title && sourceUrl);
+    const url = new URL(sourceUrl);
+    requirePlan(url.pathname === PROJECT_PATH && !url.hash &&
+      /^\?projectId=[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(url.search) && !seen.has(url.search));
+    seen.add(url.search);
+    const fields = [...card.matchAll(/<dt\b[^>]*>(.*?)<\/dt>\s*<dd\b[^>]*>(.*?)<\/dd>/gis)];
+    const field = label => fields.find(m => textFromHtml(m[1]) === label)?.[2] ?? '';
+    const stage = textFromHtml(field('Aktuell status'));
+    requirePlan(/^(?:samråd|granskning(?: II)?|utställning)$/i.test(stage));
+    return {id: sourceUrl, kind: 'public_consultation', title, area: textFromHtml(field('Stadsområden')),
+      stage, sourceId: SOURCE_ID, sourceName: SOURCE_NAME, sourceUrl};
+  });
+}
+
+const months = 'januari februari mars april maj juni juli augusti september oktober november december'.split(' ');
+
+function projectDeadline(html, title) {
+  requirePlan(textFromHtml(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ?? '') === title);
+  const blocks = decodeEntities(html).split(/<h2\b[^>]*>\s*Öppen för synpunkter\s*<\/h2>/i);
+  requirePlan(blocks.length === 2);
+  // Only the written-comment period counts. Exhibitions and meetings have separate dates.
+  const text = textFromHtml(blocks[1].split(/<h[12]\b/i)[0]);
+  const periods = text.split(/lämna skriftliga synpunkter på förslaget från (?:den )?/i).slice(1);
+  const deadlines = new Set(periods.map(period => {
+    const match = period.match(/^\d{1,2} [a-zåäö]+(?: \d{4})?\s*(?:till och med (?:den )?|[–—-]\s*)(\d{1,2}) ([a-zåäö]+) -?(\d{4})\b/i);
+    requirePlan(match);
+    const [, day, month, year] = match;
+    const iso = [year, String(months.indexOf(month.toLowerCase()) + 1).padStart(2, '0'), day.padStart(2, '0')].join('-');
+    requirePlan(globalThis.FolkoopCityCore.dateOnly(iso));
+    return iso;
+  }));
+  requirePlan(deadlines.size === 1);
+  return [...deadlines][0];
+}
+
+async function fetchOpenPlansSection(send) {
   let lastError;
   for (const url of SOURCE_FETCH_URLS) {
     for (let attempt = 0; attempt < 2; attempt += 1) {
       try {
-        const response = await fetchBounded(url, {
-          headers: {
-            accept: 'text/html,application/xhtml+xml',
-            'accept-language': 'sv-SE,sv;q=0.9',
-            'cache-control': 'no-cache',
-            'user-agent': 'FOLKOOP/0.7 (+https://github.com/chup1runov/Folkoop)'
-          }
-        });
-        if (!response.ok) throw new Error(`Göteborgs Stad returned ${response.status}`);
-        return extractSection(await response.text());
+        const html = await fetchPage(url, send);
+        if (/<input\b[^>]*\sname=["']openForComments["']/i.test(html)) return null;
+        return extractSection(html);
       } catch (error) {
         lastError = error;
         if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 750));
@@ -159,9 +222,30 @@ async function fetchOpenPlansSection() {
   throw lastError || new Error('Göteborg open-plans source unavailable');
 }
 
+export async function fetchOpenPlans(send = fetchBounded, today = stockholmDate()) {
+  const section = await fetchOpenPlansSection(send);
+  if (section !== null) {
+    if (!/samråd|granskning/i.test(textFromHtml(section))) {
+      throw new Error('Göteborg open-plans section no longer contains expected consultation terminology');
+    }
+    return parsePlans(section, today);
+  }
+
+  const projects = openProjects(await fetchPage(FILTERED_URL, send));
+  const items = [];
+  for (let i = 0; i < projects.length; i += 4) {
+    const batch = await Promise.all(projects.slice(i, i + 4).map(async project => ({
+      ...project, deadline: projectDeadline(await fetchPage(project.sourceUrl, send), project.title)
+    })));
+    items.push(...batch);
+  }
+  return items.filter(item => item.deadline >= today).sort((a, b) => a.deadline.localeCompare(b.deadline));
+}
+
 async function main() {
-  let section;
-  try { section = await fetchOpenPlansSection(); }
+  const today = stockholmDate();
+  let items;
+  try { items = await fetchOpenPlans(fetchBounded, today); }
   catch (error) {
     const cached = await recoverPublishedPlans(error);
     const {mkdir,writeFile} = await import('node:fs/promises');
@@ -170,22 +254,14 @@ async function main() {
     console.warn(`Official host temporarily unavailable; retained validated published plans from ${cached.fetchedAt} (under 24 hours).`);
     return;
   }
-  const sectionText = textFromHtml(section);
-
-  if (!/samråd|granskning/i.test(sectionText)) {
-    throw new Error('Göteborg open-plans section no longer contains expected consultation terminology');
-  }
-
-  const items = parsePlans(section);
-
   const output = {
     schemaVersion: 1,
     sourceId: SOURCE_ID,
     sourceName: SOURCE_NAME,
     sourceUrl: SOURCE_URL,
     fetchedAt: new Date().toISOString(),
-    effectiveDate: stockholmDate(),
-    adapterVersion: 'goteborg-open-plans-v1',
+    effectiveDate: today,
+    adapterVersion: 'goteborg-open-plans-v2',
     itemCount: items.length,
     items
   };

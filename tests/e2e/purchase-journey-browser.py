@@ -29,6 +29,21 @@ async def main():
    }""")
    assert contrast and min(contrast)>=4.5,contrast
    print('PASS dark stat contrast',min(contrast))
+   card=p.locator('[data-volume-pricing]')
+   await card.evaluate('el=>el.scrollIntoView({block:"center",behavior:"instant"})')
+   await p.screenshot(path=str(OUT/f'volume-dark-{width}.png'))
+   await card.locator('[data-volume-pick="1"]').click()
+   await p.locator('[data-bookmark]').click()
+   await expect(p.locator('[data-bookmark]')).to_have_attribute('aria-pressed','true')
+   await expect(card.locator('[data-volume-saving]')).to_contain_text('260')
+   await p.locator('[data-coop=back]').click()
+   shortcut=p.locator('[data-saved-shortcut] button')
+   await expect(shortcut).to_have_count(1)
+   await shortcut.click()
+   await expect(p.locator('[data-bookmark]')).to_have_attribute('aria-pressed','true')
+   await p.locator('[data-bookmark]').click()
+   await expect(p.locator('[data-bookmark]')).to_have_attribute('aria-pressed','false')
+   print('PASS savings, local save, saved shortcut, unsave',width)
    await journey.locator('[data-purchase-jump]').click();await expect(p.locator('[data-coop-section="purchase-progress"]')).to_have_attribute('open','')
    assert await p.locator('#networkPanel form:visible').count()==0
    assert await p.locator('[data-coop-section="purchase-progress"] > summary').evaluate('(el)=>el===document.activeElement')
@@ -36,7 +51,9 @@ async def main():
    assert await p.evaluate('document.documentElement.scrollWidth<=innerWidth')
    assert not errors,errors
    print('PASS purchase route, disclosure, no demo writes, viewport',width)
-   await p.locator('[data-coop=back]').click();await p.locator('[data-coop=open][data-id="00000000-0000-4000-8000-000000000310"]').click()
+   await p.locator('[data-coop=back]').click()
+   await p.locator('[data-together-kind="project"]').click()
+   await p.locator('[data-coop=open][data-id="00000000-0000-4000-8000-000000000310"]').click()
    shared=p.locator('[data-shared-progress]');await expect(shared).to_contain_text('вымышленные данные')
    await expect(shared).not_to_contain_text('Нужно обновить данные');await shared.locator('.shared-progress-next [data-shared-step]').click();assert await p.locator('#meetingReadinessTitle').evaluate('(n)=>n===document.activeElement')
    for key,target in [('people','.project-readiness'),('room','.project-readiness'),('resources','.project-budget'),('outcome','.meeting-outcome-story')]:

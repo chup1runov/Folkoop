@@ -38,6 +38,7 @@ python3 tests/e2e/meeting-browser.py
 python3 tests/e2e/newcomer-meeting-browser.py
 python3 tests/e2e/email-link-browser.py
 python3 tests/e2e/theme-visual-browser.py
+python3 tests/e2e/neighborhood-browser.py
 python3 tests/e2e/onboarding-browser.py
 python3 tests/e2e/home-browser.py
 python3 tests/e2e/home-welcome-browser.py

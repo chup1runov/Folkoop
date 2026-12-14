@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {extractSection, parsePlans} from '../../scripts/sources/fetch-goteborg-open-plans.mjs';
+import {extractSection, parsePlans, fetchOpenPlans} from '../../scripts/sources/fetch-goteborg-open-plans.mjs';
 
 test('Göteborg open-plan section tolerates markup and entities inside headings', () => {
   const html = `
@@ -30,4 +30,68 @@ test('Göteborg open-plan section still accepts plain-text headings', () => {
   const section = extractSection(html);
   assert.match(section, /Planer öppna för synpunkter/);
   assert.doesNotMatch(section, /Markanvisningar/);
+});
+
+const path = '/wps/portal/start/goteborg-vaxer/sa-planeras-staden/plan-och-byggprojekt';
+const link = n => path + '?projectId=00000000-0000-4000-8000-00000000000' + n;
+const card = n => `<div class="c-card">
+  <h3><a href="${link(n)}">Exempel ${n}</a></h3>
+  <span>Öppen för synpunkter</span>
+  <dl><dt>Stadsområden</dt><dd>Centrum</dd>
+  <dt>Aktuell status</dt><dd>${n === 1 ? 'Samråd' : 'Granskning'}</dd></dl>
+</div>`;
+const grid = (cards, count = 2) => `<output>${count} plan- och byggprojekt</output><section>${cards}</section>`;
+const period = range => `<p>Du kan lämna skriftliga synpunkter på förslaget från den ${range}.</p>`;
+const detail = (n, range) => `<h1>Exempel ${n}</h1><h2>Öppen för synpunkter</h2>
+  ${period(range)}<p>Utställning till och med den 30 december 2099.</p>`;
+const first = detail(1, '2 december till och med den 23 december -2099');
+const second = detail(2, '25 november – 15 december 2099');
+const filtered = grid(card(1) + card(2));
+
+function source({list = filtered, page = second} = {}) {
+  const pages = new Map([
+    ['/planochbyggprojekt', '<input name="openForComments"/>' + grid(card(3).replace('Öppen för synpunkter', ''), 877)],
+    [path + '?openForComments=true', list],
+    [link(1), first],
+    [link(2), page]
+  ]);
+  return async url => {
+    const {origin, pathname, search} = new URL(url);
+    assert.equal(origin, 'https://goteborg.se');
+    assert.ok(pages.has(pathname + search));
+    return new Response(pages.get(pathname + search));
+  };
+}
+
+test('filtered projects require explicit comment periods, sort by deadline and expire after the last day', async () => {
+  const plans = await fetchOpenPlans(source(), '2099-12-15');
+  assert.deepEqual(plans.map(p => [p.title, p.area, p.stage, p.deadline, p.sourceUrl]), [
+    ['Exempel 2', 'Centrum', 'Granskning', '2099-12-15', 'https://goteborg.se' + link(2)],
+    ['Exempel 1', 'Centrum', 'Samråd', '2099-12-23', 'https://goteborg.se' + link(1)]
+  ]);
+  assert.equal((await fetchOpenPlans(source(), '2099-12-16')).length, 1);
+  assert.deepEqual(await fetchOpenPlans(source(), '2099-12-24'), []);
+  const repeated = period('11 november till och med den 22 december 2099');
+  const page = '<h1>Exempel 2</h1><h2>Öppen för synpunkter</h2>' + repeated + repeated;
+  assert.equal((await fetchOpenPlans(source({page}), '2099-12-15'))[0].deadline, '2099-12-22');
+});
+
+test('reject incomplete, empty, unmarked, duplicate and unofficial filtered projects', async () => {
+  for (const list of [
+    '', grid('', 0), grid(card(1)), grid(card(1) + card(1)),
+    filtered.replace('Öppen för synpunkter', ''), filtered.replace('Samråd', 'Färdigställt'),
+    filtered.replace(link(2), 'https://example.org' + link(2)),
+    filtered.replace(link(2), 'https://user@goteborg.se' + link(2)),
+    filtered.replace(link(2), '/unrelated')
+  ]) await assert.rejects(fetchOpenPlans(source({list})), /OPEN_PLANS_PARSE_MISMATCH/);
+});
+
+test('one mismatched, invalid or ambiguous detail aborts the whole feed', async () => {
+  for (const page of [
+    first, second.replace('Öppen för synpunkter', 'Tidigare samråd'),
+    second.replace('15 december 2099', '31 februari 2099'),
+    second.replace('15 december 2099', '15 december'),
+    second + period('25 november – 16 december 2099'),
+    second.replace('lämna skriftliga synpunkter', 'se utställningen')
+  ]) await assert.rejects(fetchOpenPlans(source({page})), /OPEN_PLANS_PARSE_MISMATCH/);
 });

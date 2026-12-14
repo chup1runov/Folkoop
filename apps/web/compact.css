@@ -119,3 +119,13 @@ html[data-folkoop-embedded-city="1"][data-theme="dark"] :is(.source,.back,.file-
 html[data-folkoop-embedded-city="1"][data-theme="dark"] .road-warning{background:var(--warm);color:#ffe0ad}
 /* The embedded application uses the shared outer navigation; standalone retains its own. */
 html[data-folkoop-embedded-city="1"] .bottom-nav{display:none!important}
+
+/* Same palette and spacing as the surrounding neighborhood view, embedded only. */
+html[data-folkoop-embedded-city="1"]:not([data-theme="dark"]){
+ --ink:#172d32;--muted:#51666b;--line:#dce5e2;--bg:#f5f7f6;--surface:#fff;
+ --surface-soft:#f5f7f6;--teal:#006956;--teal-strong:#075744;--teal-soft:#e1f3eb;--teal-line:#c1dfd0
+}
+html[data-folkoop-embedded-city="1"][data-theme="dark"]{--bg:#000;--surface:#101714;--teal-soft:#11382e;--line:#35443f}
+html[data-folkoop-embedded-city="1"] .app-shell .screen{padding:6px 0 16px}
+html[data-folkoop-embedded-city="1"] .app-shell .screen h1{font-size:1.42rem;line-height:1.15}
+html[data-folkoop-embedded-city="1"] .app-shell .screen :is(.action,.card,.panel){border-radius:16px;box-shadow:none}

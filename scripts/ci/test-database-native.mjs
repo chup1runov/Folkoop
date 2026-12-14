@@ -19,7 +19,7 @@ async function run(c,sql){
  }
 }
 const uid='f1111111-1111-4111-8111-111111111111';
-async function begin(c){await c.query("begin; set local role authenticated; set local statement_timeout='8s'");await c.query("select set_config('request.jwt.claim.sub',$1,true),set_config('request.jwt.claims',$2,true)",[uid,JSON.stringify({sub:uid,session_id:uid})]);}
+async function begin(c,actor=uid){await c.query("begin; set local role authenticated; set local statement_timeout='8s'");await c.query("select set_config('request.jwt.claim.sub',$1,true),set_config('request.jwt.claims',$2,true)",[actor,JSON.stringify({sub:actor,session_id:actor})]);}
 const accept=(c,request,project,resource)=>c.query("select public.fk_resource_use_action($1,$2,$3,2,'accept',null,null,null,null,null,null,'piece')",[request,project,resource]);
 async function blocked(admin,c){for(let i=0;i<80;i++){const r=await admin.query('select wait_event_type from pg_stat_activity where pid=$1',[c.processID]);if(r.rows[0]?.wait_event_type==='Lock')return;await new Promise(r=>setTimeout(r,25));}throw Error('Second real session did not wait for a lock');}
 try{
@@ -39,5 +39,66 @@ try{
  await begin(a);await begin(b);await accept(a,'00000000-0000-4000-8000-000000000201',ids.p1,ids.r);const retry=accept(b,'00000000-0000-4000-8000-000000000201',ids.p1,ids.r);await blocked(db,b);await a.query('commit');await retry;await b.query('commit');
  assert.equal((await db.query("select revision from public.fk_room_requests where id='00000000-0000-4000-8000-000000000201'")).rows[0].revision,3);console.log('PASS concurrent duplicate acceptance: same revision retained');
  if(process.env.FK_PLAYWRIGHT_MODULE){const {checkBrowser}=await import('../../tests/e2e/workshop-postgres-browser.mjs');await checkBrowser({connect,ids});}
- console.log(JSON.stringify({result:'passed',migrations,tests,concurrentCases:2,engine:'PostgreSQL 17.11',limits:['Synthetic auth schema/claims, no hosted Supabase Auth','Loopback disposable database; not deployment evidence']}));
+ // Reuse the two buyers and selected offer, before the first confirmation.
+ const rounds=await readFile('supabase/tests/network-purchase-rounds.sql','utf8');
+ const start=rounds.indexOf("select public.fk_start_purchase_confirmation(:'cid'");
+ assert(start>0,'Expected purchase fixture before round 1');
+ await run(db,rounds.slice(0,start)+`
+  select set_config('test.purchase',:'cid',true),set_config('test.buyer',:'buyer',true),
+         set_config('test.member',:'second_buyer',true);`);
+ const {cid,owner,member}=(await db.query("select current_setting('test.purchase') cid,current_setting('test.buyer') as owner,current_setting('test.member') as member")).rows[0];
+ await db.query('commit');
+ const startRound=()=>a.query("select public.fk_start_purchase_confirmation($1,now()+interval '1 day')",[cid]);
+ async function expectBlockedBuyer(sql,args,message,checkSuccess){
+  const result=b.query(sql,args).then(()=>null,e=>({code:e.code,message:e.message}));
+  await blocked(db,b);
+  assert((await db.query('select $1::int=any(pg_blocking_pids($2)) as waiting',[a.processID,b.processID])).rows[0].waiting);
+  await a.query('commit');
+  const error=await result;
+  if(!error&&checkSuccess)await checkSuccess();
+  else assert.deepEqual(error,{code:'P0001',message});
+  await b.query('rollback');
+ }
+ async function pendingRound(n){
+  const rows=(await db.query(`select p.round_token
+   from public.fk_purchase_process p
+   join public.fk_purchase_confirmations c using(cooperation_id,round_token)
+   join public.fk_purchase_commitments k using(cooperation_id,user_id,quantity)
+   where p.cooperation_id=$1 and p.stage='confirming' and p.round_number=$2 and p.round_size=2
+   group by p.round_token having count(*)=2 and sum(c.quantity)=8
+   and bool_and(c.decision='pending' and c.decided_at is null and c.note='')`,[cid,n])).rows;
+  assert.equal(rows.length,1,'Both original pledges need fresh answers in round '+n);
+  return rows[0].round_token;
+ }
+ // The old organizer removal RPC deletes commitments before membership. It must not
+ // miss a first uncommitted pledge and silently orphan it after waiting.
+ await begin(a,member);
+ await a.query("select public.fk_set_purchase_commitment($1,0,'')",[cid]);
+ await a.query('commit');
+ await begin(a,member);await begin(b,owner);
+ await a.query("select public.fk_set_purchase_commitment($1,5,'')",[cid]);
+ await expectBlockedBuyer("select public.fk_remove_cooperation_member($1,$2)",[cid,member],'VERSION_CONFLICT',async()=>{
+  // The process upsert may wait early enough to observe and delete both.
+  // Read before rollback. Success with an orphaned pledge is never valid.
+  const remaining=await b.query('select user_id from public.fk_purchase_commitments where cooperation_id=$1 and user_id=$2 union all select user_id from public.fk_cooperation_members where cooperation_id=$1 and user_id=$2',[cid,member]);
+  assert.equal(remaining.rowCount,0);
+ });
+ assert.equal((await db.query('select 1 from public.fk_purchase_commitments join public.fk_cooperation_members using(cooperation_id,user_id) where cooperation_id=$1 and user_id=$2 and quantity=5',[cid,member])).rowCount,1);
+ console.log('PASS concurrent first pledge and organizer removal cannot leave an orphan commitment');
+ await begin(a,owner);await begin(b,member);await startRound();
+ await expectBlockedBuyer("select public.fk_set_purchase_commitment($1,0,'')",[cid],'FROZEN_PROCESS');
+ const first=await pendingRound(1);
+ console.log('PASS concurrent pledge deletion waits for confirmation start and preserves both pledges');
+ await begin(a,owner);await begin(b,member);
+ await a.query('select public.fk_reset_purchase_round($1,$2)',[cid,first]);
+ await startRound();
+ await expectBlockedBuyer("select public.fk_reply_purchase_round($1,$2,true,'stale')",[cid,first],'VERSION_CONFLICT');
+ assert.notEqual(await pendingRound(2),first);
+ assert.equal((await db.query("select 1 from public.fk_purchase_rounds where cooperation_id=$1 and round_number=1 and reason='reset' and pending_count=2 and confirmed_count=0",[cid])).rowCount,1);
+ console.log('PASS concurrent stale answer waits for restart and leaves both new answers pending');
+ if(process.env.FK_PURCHASE_BROWSER_MODULE){
+  const {checkPurchaseBrowser}=await import('../../tests/e2e/purchase-postgres-browser.mjs');
+  await checkPurchaseBrowser({connect,db,owner,member,cid});
+ }
+ console.log(JSON.stringify({result:'passed',migrations,tests,concurrentCases:5,engine:'PostgreSQL 17.11',limits:['Synthetic auth schema/claims, no hosted Supabase Auth','Loopback disposable database; not deployment evidence']}));
 }catch(e){console.error(e.stack);process.exitCode=1;}finally{for(const c of clients)await c.end().catch(()=>{});if(started)execFileSync(join(bin,'pg_ctl'),['-D',join(folder,'data'),'-m','fast','-w','stop'],{stdio:'pipe'});console.log('Disposable cluster stopped:',folder);}

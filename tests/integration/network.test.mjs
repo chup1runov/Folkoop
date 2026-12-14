@@ -4,11 +4,62 @@ import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 const ctx=vm.createContext({URL,crypto:globalThis.crypto,AbortController,setTimeout,clearTimeout});
 vm.runInContext(await readFile('apps/web/network-client.js','utf8'),ctx);
+vm.runInContext(await readFile('apps/web/network-volume-prices.js','utf8'),ctx);
 const N=ctx.FolkoopNetwork;
 const cfg={enabled:true,url:'https://abcdefghijklmnopqrst.supabase.co',publishableKey:'sb_publishable_example_for_tests_only'};
 const oauthCfg={...cfg,googleOAuthEnabled:true,oauthRedirectUrl:'https://example.test/Folkoop/auth-callback.html'};
 const uid='11111111-1111-4111-8111-111111111111',cid='22222222-2222-4222-8222-222222222222';
 const acceptance=Object.freeze({termsAccepted:true,privacyAcknowledged:true});
+test('opportunity feed sends no city, personal preferences or supplied user and distinguishes errors from empty',async()=>{
+ for(const body of [[],[{id:cid,basis:'listing'}],null,{items:[]}]){
+  const s=setup(url=>url.endsWith('/rpc/fk_purchase_opportunities')?json(body):null);
+  await s.login();
+  if(Array.isArray(body))assert.deepEqual(await s.c.purchaseOpportunities(),body);
+  else await assert.rejects(s.c.purchaseOpportunities(),e=>e.code==='INVALID_RESPONSE');
+  assert.equal(s.calls.filter(c=>c.url.includes('opportunities')).length,1);
+  assert.deepEqual(JSON.parse(s.calls.at(-1).body),{});
+ }
+});
+
+test('savings reads only the current snapshot without a supplied actor or a legacy price fallback',async()=>{
+ for(const body of [[],[{id:cid}],null]){
+  const s=setup(url=>url.endsWith('/rpc/fk_my_purchase_savings')?json(body):null);
+  await s.login();
+  if(body)assert.deepEqual(await s.c.myPurchaseSavings(),body);
+  else await assert.rejects(s.c.myPurchaseSavings(),e=>e.code==='INVALID_RESPONSE');
+  assert.equal(s.calls.filter(c=>c.url.includes('savings')).length,1);
+  assert.deepEqual(JSON.parse(s.calls.at(-1).body),{});
+ }
+});
+test('a private watch sends the selected offer revision and previous watch id but no user id or invitation',async()=>{
+ const s=setup();await s.login();
+ const rev='2026-12-14T09:00:00.123456Z',offer={id:uid,updated_at:rev};
+ await s.c.setPriceWatch(cid,offer,'kg',32.01,null);
+ assert(s.calls.at(-1).url.endsWith('/rpc/fk_set_purchase_price_watch'));
+ assert.deepEqual(JSON.parse(s.calls.at(-1).body),{
+  p_cooperation:cid,p_offer:uid,p_offer_updated_at:rev,p_unit:'kg',p_target:32.01,p_expected_watch:null
+ });
+ await s.c.setPriceWatch(cid,null,'kg',null,uid);
+ assert.deepEqual(JSON.parse(s.calls.at(-1).body),{
+  p_cooperation:cid,p_offer:null,p_offer_updated_at:null,p_unit:null,p_target:null,p_expected_watch:uid
+ });
+ const count=s.calls.length;
+ for(const v of [0,-5,32.001,NaN,'32',1e9+1])assert.throws(()=>s.c.setPriceWatch(cid,offer,'kg',v),e=>e.code==='INVALID_INPUT');
+ assert.throws(()=>s.c.setPriceWatch(cid,{id:uid},'kg',25),e=>e.code==='INVALID_INPUT');
+ assert.equal(s.calls.length,count);
+});
+test('legacy server fallback requires a missing watch relation. No silent retries or stale purchase flag',async()=>{
+ for(const [status,code] of [[404,'PGRST205'],[404,'42P01'],[404,'OTHER'],[403,'42P01'],[200,'partial']]){
+  const s=setup(url=>url.includes('/fk_purchase_price_watches?')?json(status===200?[]:{code},status):null);
+  await s.login();
+  if(status===404&&code!=='OTHER')assert.equal(await s.c.myPriceWatches(),null);
+  else await assert.rejects(s.c.myPriceWatches());
+  const reads=s.calls.filter(x=>x.url.includes('/fk_purchase_price_watches?'));
+  assert.equal(reads.length,1);
+  assert(reads[0].url.includes('user_id=eq.'+uid));
+  assert.equal(s.c.takeCoverageWarnings().length,0);
+ }
+});
 test('meeting outcome and repeat send no actor or copied consent',async()=>{
  const s=setup();await s.login();await s.c.reportMeetingOutcome(cid,1,'held','A note');
  assert.deepEqual(JSON.parse(s.calls.at(-1).body),{p_cooperation:cid,p_version:1,p_result:'held',p_note:'A note'});
@@ -24,7 +75,10 @@ test('explicit all-device logout revokes globally; normal logout remains local',
 test('export traverses bounded actor-filtered pages without claiming a full account copy',async()=>{
  const s=setup((url,o)=>o.headers.Prefer==='count=exact'?new Response(JSON.stringify((url.includes('fk_contribution_terms?')||url.includes('fk_resource_booking_policies?'))?[]:url.includes('fk_meeting_responses?')?[{cooperation_id:cid,version:1,user_id:uid,role:'attendee',terms:null}]:url.includes('fk_project_document_consents?')?[{document_id:cid,cooperation_id:cid,revision:1,user_id:uid,document:null}]:[{synthetic:true}]),{headers:{'content-type':'application/json','content-range':(url.includes('fk_contribution_terms?')||url.includes('fk_resource_booking_policies?'))?'*/0':url.includes('fk_messages?')?'0-0/3':'0-0/1'}}):null);
  await s.login();const result=await s.c.exportOwn();
- assert.equal(result.manifest.sections.length,49);assert.equal(result.manifest.completeAccountExport,false);assert.equal(result.manifest.atomicSnapshot,false);
+ assert.equal(result.manifest.sections.length,50);
+ assert.equal(result.manifest.sections.find(x=>x.collection==='fk_purchase_price_watches').coverage,'visible-query-complete');
+ assert(s.calls.some(x=>x.url.includes('/fk_purchase_price_watches?')&&x.url.includes('user_id=eq.'+uid)));
+ assert.equal(result.manifest.completeAccountExport,false);assert.equal(result.manifest.atomicSnapshot,false);
  assert.equal(result.manifest.sections.find(x=>x.collection==='fk_messages').coverage,'visible-query-complete');assert.equal(result.manifest.sections.find(x=>x.collection==='fk_messages').returned,3);
  assert.equal(result.manifest.sections.find(x=>x.collection==='fk_profiles').coverage,'visible-query-complete');
  for(const call of s.calls.filter(x=>x.headers.Prefer)){assert(call.url.includes('=eq.'+uid)||call.url.includes('.eq.'+uid));assert.match(call.url,/&limit=(500|1000)/);assert.equal(call.method,'GET');}
@@ -44,6 +98,127 @@ test('export rejects responses completing after logout',async()=>{
 });
 const policyPayload={p_terms_version:'2026-09-29-v1',p_accept_terms:true,p_privacy_version:'2026-09-29-v1',p_ack_privacy:true};
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{'content-type':'application/json'}});
+const tierOffer={unitPrice:'8.05',currency:'sek',minQuantity:'10',availableQuantity:'20',deliveryMode:'pickup',deliveryFee:'99'};
+const discounts=[{min_quantity:12.125,unit_price:7.25},{min_quantity:20,unit_price:6}];
+
+test('supplier and round queries preserve price schedules, ordering and coverage',async()=>{
+ for(const [method,table] of [['purchaseOffers','fk_purchase_offers'],['purchaseRounds','fk_purchase_rounds']]){
+  const round=method==='purchaseRounds';
+  const record=round?{cooperation_id:cid,round_number:3,price_tiers:discounts,effective_unit_price:6}:{id:cid,price_tiers:discounts};
+  const s=setup(url=>url.includes(table+'?')?json([record]):null);
+  await s.login();
+  const result=await s.c[method](cid);
+  assert.deepEqual(result[0],record);
+  assert.equal(result.tierSupport,true);
+  assert.equal(result.coverage.collection,table);
+  assert.deepEqual(Object.keys(result),['0']);
+  const params=new URL(s.calls.at(-1).url).searchParams;
+  assert.equal(params.get('cooperation_id'),'eq.'+cid);
+  assert(params.get('select').split(',').includes('price_tiers'));
+  assert.equal(params.get('select').split(',').includes('effective_unit_price'),round);
+  assert(params.get('order').startsWith(round?'round_number.desc':'unit_price.asc'));
+  if(!round)assert.equal(params.get('withdrawn_at'),'is.null');
+ }
+});
+test('only an explicit undefined tier column allows one legacy GET without tier support',async()=>{
+ for(const method of ['purchaseOffers','purchaseRounds']){
+  const s=setup(url=>url.includes('price_tiers')?json({code:'42703'},400):null);
+  await s.login();const start=s.calls.length;
+  const results=await s.c[method](cid);
+  assert.equal(results.length,0);
+  assert.equal(results.tierSupport,false);
+  assert.equal(s.calls.length-start,2);
+  const [modern,legacy]=s.calls.slice(-2);
+  assert.equal(legacy.method,'GET');
+  assert.equal(legacy.url,modern.url.replace('%2Cprice_tiers','').replace('%2Ceffective_unit_price',''));
+  for(const [status,code,expected] of [[403,'42501','DENIED'],[400,'42P01','REQUEST_FAILED'],[429,'42703','RATE_LIMIT']]){
+   const denied=setup(url=>url.includes('price_tiers')?json({code},status):null);
+   await denied.login();const before=denied.calls.length;
+   await assert.rejects(denied.c[method](cid),e=>e.code===expected);
+   assert.equal(denied.calls.length-before,1);
+  }
+ }
+});
+test('offer saves distinguish a legacy request from explicitly setting or clearing tiers',async()=>{
+ const s=setup();await s.login();
+ const args={p_cooperation:cid,p_unit_price:8.05,p_currency:'SEK',p_min_quantity:10,p_available_quantity:20,p_delivery_mode:'pickup',p_delivery_fee:0,p_lead_time_days:0,p_valid_until:null,p_note:''};
+ for(const priceTiers of [undefined,discounts,[]]){
+  await s.c.savePurchaseOffer(cid,{...tierOffer,priceTiers});
+  const call=s.calls.at(-1),legacy=priceTiers===undefined;
+  assert.equal(call.method,'POST');
+  assert(call.url.endsWith('/rpc/fk_save_purchase_offer'+(legacy?'':'_tiers')));
+  assert.deepEqual(JSON.parse(call.body),legacy?args:{...args,p_price_tiers:priceTiers,p_expected_updated_at:null});
+ }
+ const expectedUpdatedAt='2026-12-14T08:41:15.423678+00:00';
+ await s.c.savePurchaseOffer(cid,{...tierOffer,availableQuantity:'',priceTiers:discounts,expectedUpdatedAt});
+ assert.equal(JSON.parse(s.calls.at(-1).body).p_expected_updated_at,expectedUpdatedAt);
+ assert.equal(JSON.parse(s.calls.at(-1).body).p_available_quantity,null);
+});
+test('invalid offer schedules are rejected before transport',async()=>{
+ const s=setup();await s.login();const before=s.calls.length;
+ const tier=discounts[0];
+ for(const priceTiers of [null,{},[null],[{...tier,extra:true}],[{...tier,min_quantity:'12'}],
+  [{...tier,min_quantity:10}],[tier,tier],[...discounts].reverse(),[{...tier,min_quantity:20.001}],
+  [{...tier,min_quantity:12.1255}],[{...tier,unit_price:7.251}],[{...tier,unit_price:8.05}],[{...tier,unit_price:0}],
+  Array.from({length:9},(_,i)=>({min_quantity:11+i,unit_price:8-i/2}))]){
+  assert.throws(()=>s.c.savePurchaseOffer(cid,{...tierOffer,priceTiers}),e=>e.code==='INVALID_INPUT');
+ }
+ for(const change of [{minQuantity:'10.0001'},{unitPrice:8.056},{deliveryMode:'delivery',deliveryFee:1.123}]){
+  assert.throws(()=>s.c.savePurchaseOffer(cid,{...tierOffer,priceTiers:[],...change}),e=>e.code==='INVALID_INPUT');
+ }
+ assert.equal(s.calls.length,before);
+});
+test('a failed tier write never retries against a legacy API, even when clearing tiers',async()=>{
+ for(const priceTiers of [discounts,[]]){
+  const s=setup(url=>url.includes('/rpc/fk_save_purchase_offer')?json({code:'42703'},400):null);
+  await s.login();const before=s.calls.length;
+  await assert.rejects(s.c.savePurchaseOffer(cid,{...tierOffer,priceTiers}),e=>e.code==='REQUEST_FAILED');
+  assert.equal(s.calls.length-before,1);
+  assert(s.calls.at(-1).url.endsWith('/rpc/fk_save_purchase_offer_tiers'));
+ }
+});
+test('account export keeps the supplier’s own schedule',async()=>{
+ const s=setup(url=>url.includes('fk_purchase_offers?provider_id=eq.'+uid)?json([{provider_id:uid,price_tiers:discounts}]):null);
+ await s.login();
+ assert.deepEqual((await s.c.exportOwn()).purchaseOffers[0].price_tiers,discounts);
+});
+test('only explicit missing round field retries a purchase read without version columns',async()=>{
+ for(const method of ['purchaseProcess','purchaseConfirmations']){
+  const s=setup(url=>url.includes('round_token')?json({code:'42703'},400):null);
+  await s.login();const start=s.calls.length;
+  await s.c[method](cid);
+  assert.equal(s.calls.length-start,2);
+  assert.match(s.calls.at(-2).url,/round_token/);
+  assert.doesNotMatch(s.calls.at(-1).url,/round_token|round_size|proposal_token/);
+  const denied=setup(url=>url.includes('round_token')?json({code:'42501'},403):null);
+  await denied.login();const before=denied.calls.length;
+  await assert.rejects(denied.c[method](cid),e=>e.code==='DENIED');
+  assert.equal(denied.calls.length-before,1);
+ }
+});
+test('a replaced purchase never falls back to an old write API',async()=>{
+ const s=setup(url=>url.includes('_purchase_round')?json({message:'VERSION_CONFLICT'},400):null);
+ await s.login();
+ const v={round_number:3,stage:'confirming',round_token:uid,proposal_token:uid};
+ const due='2030-01-02T12:30:00Z';
+ for(const [command,act] of [
+  ['begin',()=>s.c.startPurchaseConfirmation(cid,due,v,cid)],
+  ['reply',()=>s.c.confirmPurchaseParticipation(cid,true,'',uid)],
+  ['reset',()=>s.c.resetPurchaseConfirmation(cid,uid)],
+  ['reopen',()=>s.c.reopenPurchaseRound(cid,uid,due)],
+  ['order',()=>s.c.markPurchaseOrdered(cid,{},uid)],
+  ['cancel',()=>s.c.cancelPurchase(cid,'New terms',v)]
+ ]){
+  const count=s.calls.length;
+  await assert.rejects(act(),e=>e.code==='VERSION_CONFLICT');
+  assert.equal(s.calls.length-count,1);
+  const req=s.calls.at(-1),body=JSON.parse(req.body);
+  assert.ok(req.url.endsWith('/rpc/fk_'+command+'_purchase_round'));
+  assert.equal(body.p_cooperation,cid);
+  assert.equal(command==='begin'?body.p_proposal:body.p_round,uid);
+  if(command==='cancel')assert.deepEqual([body.p_stage,body.p_number],['confirming',3]);
+ }
+});
 function setup(extra,config=cfg){const calls=[];let now=1000;
  const c=N.client(config,{clock:()=>now,transport:async(url,o)=>{calls.push({url,...o});if(extra){const r=await extra(url,o);if(r)return r;}
  if(url.endsWith('/verify'))return json({access_token:'test-token',expires_in:100,refresh_token:'never-store'});

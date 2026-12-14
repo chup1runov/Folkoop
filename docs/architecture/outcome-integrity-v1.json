@@ -295,7 +295,7 @@
       {
         "path": "scripts/sources/fetch-goteborg-open-plans.mjs",
         "sourceId": "goteborg_open_plans",
-        "expectedAdapterVersion": "goteborg-open-plans-v1",
+        "expectedAdapterVersion": "goteborg-open-plans-v2",
         "locator": "sourceUrl"
       },
       {

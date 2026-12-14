@@ -33,19 +33,22 @@ async def launch_browser(pw):
 GEOMETRY="""() => {
  const q=s=>document.querySelector(s);
  const box=s=>{const e=q(s);if(!e)return null;const r=e.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height};};
- const card=box('.entry-welcome-card'),mura=box('.entry-mura img'),title=box('#entryGateTitle'),body=box('#entryGateBody'),
+ const card=box('.entry-welcome-card'),mura=box('.entry-mura'),title=box('#entryGateTitle'),body=box('#entryGateBody'),
   langs=box('#entryLanguageChoices'),guest=box('[data-entry="guest"]'),email=box('[data-entry="email"]'),note=box('#entryGateNote');
  const inside=r=>!!r&&!!card&&r.x>=card.x-.5&&r.x+r.w<=card.x+card.w+.5;
  const visible=r=>!!r&&r.x+r.w>0&&r.x<innerWidth&&r.y+r.h>0&&r.y<innerHeight;
- const c=q('.entry-welcome-card');
+ const c=q('.entry-welcome-card'),gate=q('#folkoopEntryGate');
+ const tiles=[...c.querySelectorAll('[data-entry-example],[data-browse-near]')].map(e=>{
+  const r=e.getBoundingClientRect();return {x:r.x,w:r.width,h:r.height};
+ });
  return {
   direction:getComputedStyle(q('#folkoopEntryGate')).direction,
   languageCount:document.querySelectorAll('[data-entry-language]').length,
   currentCount:document.querySelectorAll('[data-entry-language][aria-pressed="true"]').length,
   languagesClipped:!!q('#entryLanguageChoices')&&q('#entryLanguageChoices').scrollHeight>q('#entryLanguageChoices').clientHeight+1,
   card,mura,title,body,langs,guest,email,note,
-  horizontalInside:[mura,title,body,guest,note].every(inside),
-  cardOutside:!card||card.x<-.5||card.y<-.5||card.x+card.w>innerWidth+.5||card.y+card.h>innerHeight+.5,
+  horizontalInside:[mura,title,body,guest,note,...tiles].every(inside)&&tiles.length===4&&tiles.every(r=>r.h>=44),
+  cardOutside:!card||card.x<-.5||card.y+gate.scrollTop<-.5||card.x+card.w>innerWidth+.5||card.y+card.h+gate.scrollTop>gate.scrollHeight+1||gate.getBoundingClientRect().bottom>innerHeight+1,
   horizontalOverflow:q('#folkoopEntryGate').scrollWidth>q('#folkoopEntryGate').clientWidth+1,
   guestVisible:visible(guest),emailVisible:visible(email),titleVisible:visible(title),muraVisible:visible(mura),
   cardScrollTop:c?.scrollTop||0,cardScrollable:!!c&&c.scrollHeight>c.clientHeight+1,
@@ -69,7 +72,7 @@ async def main():
    await page.goto(BASE)
    await expect(page.locator('#folkoopEntryGate')).to_be_visible()
    await page.wait_for_timeout(80)
-   initial_scroll=await page.locator('.entry-welcome-card').evaluate('e=>e.scrollTop')
+   initial_scroll=await page.locator('#folkoopEntryGate').evaluate('e=>e.scrollTop+e.querySelector(".entry-welcome-card").scrollTop')
    if initial_scroll>1: failures.append(f'{width}x{height}: fresh welcome auto-scrolled to {initial_scroll}px')
    for code in LANGS:
     await set_fixture_language(page, code)
@@ -94,6 +97,8 @@ async def main():
     await set_fixture_language(page, code)
     await page.locator('#entryGateTitle').scroll_into_view_if_needed()
     await page.screenshot(path=str(OUT/f'entry-welcome-{ENGINE}-{width}x{height}-{code}.png'))
+   await page.locator('#entryGateNote').scroll_into_view_if_needed()
+   await expect(page.locator('#entryGateNote')).to_be_in_viewport()
    # Modal focus must remain inside the welcome dialog.
    await page.locator('[data-entry="guest"]').focus()
    await page.keyboard.press('Shift+Tab')
@@ -104,8 +109,8 @@ async def main():
   await browser.close()
  if not failures:
   passed=[
-   'Unified Mura welcome stays inside four representative viewports',
-   'All 11 language choices remain available with one selected state and are exposed on normal-height mobile/desktop',
+   'Entry fits the dialog scroll area and the last note can be reached',
+   '11 localized choices keep one selection. Language picker stays in Settings',
    'Arabic and Persian are RTL while Latin-script Kurdish remains LTR',
    'No horizontal overflow appears in the welcome surface',
    'Registration stays hidden until an explicit exit from Mura',
@@ -114,7 +119,7 @@ async def main():
    'Keyboard focus remains inside the welcome dialog',
    'No page errors in the audited first-contact flow'
   ]
- result={'passed':passed,'failures':failures,'geometry':records,'limits':[('WebKit engine on Linux; real iOS Safari and physical devices not tested' if ENGINE=='webkit' else 'Chromium emulation only; real iOS Safari and physical devices not tested'),'Screenshots are retained for Russian, Arabic and Kurdish at each viewport','This audit does not exercise signed-in account mutation']}
+ result={'passed':passed,'failures':failures,'geometry':records,'limits':[('WebKit engine; real iOS Safari and physical devices not tested' if ENGINE=='webkit' else 'Chromium emulation only; real iOS Safari and physical devices not tested'),'Screenshots are retained for Russian, Arabic and Kurdish at each viewport','This audit does not exercise signed-in account mutation']}
  (OUT/f'entry-welcome-audit-{ENGINE}.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
  print('ENGINE '+ENGINE)
  for item in passed: print('PASS '+item)

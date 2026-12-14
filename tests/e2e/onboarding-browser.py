@@ -34,10 +34,10 @@ async def mobile_flow(browser,passed):
  await page.goto(BASE)
 
  await expect(page.locator('#folkoopEntryGate')).to_be_visible()
- await expect(page.locator('#entryGateTitle')).to_have_text('Привет! Я Мура')
+ await expect(page.locator('#entryGateTitle')).to_have_text('Что сделаем вместе?')
  assert await page.locator('[data-entry-language]').count()==11
  await set_fixture_language(page, 'ru')
- await expect(page.locator('[data-entry="guest"]')).to_have_text('Зайти в аккаунт Муры')
+ await expect(page.locator('[data-entry="guest"]')).to_have_text('Экскурсия с Мурой')
  await expect(page.locator('[data-entry="email"]')).to_be_hidden()
  await page.click('[data-entry="guest"]')
 

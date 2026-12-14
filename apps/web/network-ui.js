@@ -382,6 +382,20 @@ const demoLocaleCopy={
  }
 };
 const muraBio={"en":"I like turning small neighbourhood ideas into things people can actually do together.","ru":"Люблю превращать маленькие соседские идеи в дела, которые можно сделать вместе.","sv":"Jag gillar att förvandla små grannskapsidéer till saker vi faktiskt kan göra tillsammans.","uk":"Люблю перетворювати маленькі сусідські ідеї на справи, які можна зробити разом.","fi":"Pidän siitä, että pienistä naapuruston ideoista syntyy yhteistä tekemistä.","bs":"Volim male ideje iz susjedstva pretvarati u stvari koje možemo zajedno uraditi.","ku":"Ez hez dikim ramanên biçûk ên cîrantiyê veguherînim karên ku em bi hev re bikin.","so":"Waxaan jeclahay in fikradaha yaryar ee xaafadda loo beddelo wax aan wada qaban karno.","ar":"أحب تحويل أفكار الحي الصغيرة إلى أعمال نستطيع إنجازها معاً.","fa":"دوست دارم ایده‌های کوچک محله را به کارهایی تبدیل کنم که با هم انجام می‌دهیم.","es":"Me gusta convertir pequeñas ideas del vecindario en cosas que podemos hacer juntos."};
+const sampleWood={
+ en:['Dry firewood together','If we confirm 8 m³, each cubic metre costs 60 SEK less.'],
+ ru:['Купить сухие дрова вместе','Подтвердим 8 м³ — каждый куб обойдётся на 60 крон дешевле.'],
+ sv:['Köp torr ved tillsammans','Om vi bekräftar 8 m³ sparar vi 60 kr per kubikmeter.'],
+ uk:['Купити сухі дрова разом','Якщо підтвердимо 8 м³, кожен куб коштуватиме на 60 крон менше.'],
+ es:['Comprar leña seca juntos','Si confirmamos 8 m³, ahorramos 60 SEK por metro cúbico.'],
+ fi:['Kuivaa polttopuuta yhdessä','Jos vahvistamme 8 m³, säästämme 60 kruunua kuutiolta.'],
+ bs:['Zajedno kupimo suha drva','Ako potvrdimo 8 m³, štedimo 60 SEK po kubiku.'],
+ ar:['شراء الحطب الجاف معاً','إذا أكّدنا ٨ م³ نوفر ٦٠ كرونة لكل متر مكعب.'],
+ fa:['خرید گروهی هیزم خشک','اگر ۸ متر مکعب را تأیید کنیم، هر متر مکعب ۶۰ کرون ارزان‌تر می‌شود.'],
+ so:['Aan wada iibsanno xaabo qalalan','Haddii aan xaqiijino 8 m³, mitir kasta oo saddex jibbaaran wuxuu ka jaban yahay 60 SEK.'],
+ ku:['Bi hev re êzingên hişk bikirin','Ger em 8 m³ piştrast bikin, her metrekûp 60 kron erzantir e.']
+};
+const woodSample=()=>sampleWood[lang()]||sampleWood.en;
 const demoText=value=>value==='I like turning small neighbourhood ideas into things people can actually do together.'?(muraBio[lang()]||muraBio.en):(demoLocaleCopy[lang()]?.[value]||value);
 
 // Authored story snapshot only. These statements are not server consent records,
@@ -407,6 +421,21 @@ function renderMeetingReadiness(coop,illustrative){
  return `<section class="project-readiness" aria-labelledby="meetingReadinessTitle" data-readiness="story-pending"><h3 id="meetingReadinessTitle">${esc(meetingText(0))}</h3><p class="meta">${esc(meetingText(12))} · <time datetime="2026-10-14T12:00:00Z">2026-10-14</time></p><div class="readiness-columns"><section><h4>${esc(meetingText(2))}</h4><ul>${item(5,'○')}${item(13,'○')}</ul></section><section><h4>${esc(meetingText(3))}</h4><ul>${item(6,'✓')}${item(7,'✓')}${item(8,'✓')}</ul></section><section class="readiness-missing"><h4>${esc(meetingText(4))}</h4><ul>${item(9,'?')}</ul></section></div><p class="readiness-next">${esc(meetingText(10))}</p><a href="#meetingAccessTask" class="button" data-readiness-task>${esc(meetingText(14))}</a><p class="meta readiness-story-note">${esc(meetingText(11))}</p></section>`;
 }
 
+// A matching pair in the authored story. No real contact or reservation.
+const muraBike={
+ ru:'Общий грузовой велосипед|Нужен грузовой велосипед для обмена растениями|Хочу отвезти рассаду на встречу и вернуть велосипед в тот же день.',
+ sv:'Delad lastcykel|Behöver en lastcykel till växtbytet|Jag vill köra plantorna till träffen och lämna tillbaka cykeln samma dag.',
+ en:'Shared cargo bike|Cargo bike needed for the plant swap|I want to bring seedlings to the swap and return the bike the same day.',
+ uk:'Спільний вантажний велосипед|Потрібен вантажний велосипед для обміну рослинами|Хочу привезти розсаду на зустріч і повернути велосипед того ж дня.',
+ fi:'Yhteinen tavarapyörä|Tavarapyörä kasvien vaihtoon|Haluaisin viedä taimet tapaamiseen ja palauttaa pyörän samana päivänä.',
+ bs:'Zajednički teretni bicikl|Treba mi teretni bicikl za razmjenu biljaka|Želim prevesti sadnice i vratiti bicikl istog dana.',
+ es:'Bicicleta de carga compartida|Necesito una bicicleta de carga para el intercambio de plantas|Quiero llevar las plantas y devolver la bici el mismo día.',
+ ar:'دراجة شحن مشتركة|أحتاج إلى دراجة شحن للقاء تبادل النباتات|أريد نقل الشتلات وإعادة الدراجة في اليوم نفسه.',
+ fa:'دوچرخه باری اشتراکی|برای تبادل گیاه به دوچرخه باری نیاز دارم|می‌خواهم نهال‌ها را به محل دیدار ببرم و همان روز دوچرخه را پس بدهم.',
+ so:'Baaskiil xamuul oo la wadaago|Waxaan u baahanahay baaskiil xamuul si aan dhirta u geeyo kulanka|Waxaan rabaa inaan geeyo geedaha oo aan baaskiilka soo celiyo isla maalintaas.',
+ ku:'Bisîkleta barê ya hevpar|Ji bo guherîna nebatan bisîkleta barê lazim e|Ez dixwazim şitlan bibim û heman rojê bisîkletê vegerînim.'
+};
+const bikeText=i=>(muraBike[lang()]||muraBike.en).split('|')[i];
 // Illustrative deadline only: stable during this page session, never a server deadline.
 const demoPurchaseDeadline=new Date(Date.now()+3*24*60*60*1000).toISOString();
 function demoSnapshot(all=false){
@@ -414,6 +443,7 @@ function demoSnapshot(all=false){
  const G='00000000-0000-4000-8000-000000000101',G2='00000000-0000-4000-8000-000000000102',G3='00000000-0000-4000-8000-000000000103',G4='00000000-0000-4000-8000-000000000104';
  const CHAT='00000000-0000-4000-8000-000000000201',DIRECT='00000000-0000-4000-8000-000000000202',DIRECT_A='00000000-0000-4000-8000-000000000203',WALK_CHAT='00000000-0000-4000-8000-000000000204',TOOL_CHAT='00000000-0000-4000-8000-000000000205';
  const PROJECT='00000000-0000-4000-8000-000000000301',PURCHASE='00000000-0000-4000-8000-000000000302',NEED='00000000-0000-4000-8000-000000000303',OFFER='00000000-0000-4000-8000-000000000304',RESOURCE='00000000-0000-4000-8000-000000000305',REPAIR='00000000-0000-4000-8000-000000000306',TOOLS='00000000-0000-4000-8000-000000000307',LADDER='00000000-0000-4000-8000-000000000308',PHOTO='00000000-0000-4000-8000-000000000309';
+ const roundToken='00000000-0000-4000-8000-000000000503';
  const TASK='00000000-0000-4000-8000-000000000401',POFFER='00000000-0000-4000-8000-000000000501';
  const profiles=[
   {id:DEMO_UID,name:'Мура',city:'Göteborg',skills:demoText('Photography · neighbourhood help'),about:demoText('I like turning small neighbourhood ideas into things people can actually do together.'),connection:'',listed:true},
@@ -438,17 +468,21 @@ function demoSnapshot(all=false){
  ];
  const cooperations=[
   {id:PROJECT,owner_id:DEMO_UID,kind:'project',title:demoText('Plant and seed exchange'),description:demoText('Organize a small neighbourhood exchange of plants and seeds with roles, tasks and a work chat.'),location_text:'Olofstorp',status:'active',target_quantity:null,unit:'',created_at:'2026-09-28T10:00:00Z',updated_at:'2026-09-30T08:30:00Z'},
-  {id:PURCHASE,owner_id:A,kind:'purchase',title:demoText('Dry firewood together'),description:demoText('Combine a small group order and coordinate pickup.'),location_text:'Göteborg',status:'active',target_quantity:10,unit:'m³',created_at:'2026-09-27T09:00:00Z',updated_at:'2026-09-30T08:15:00Z'},
+  {id:PURCHASE,owner_id:A,kind:'purchase',title:woodSample()[0],description:woodSample()[1],location_text:'Göteborg',status:'active',target_quantity:10,unit:'m³',created_at:'2026-09-27T09:00:00Z',updated_at:'2026-09-30T08:15:00Z'},
   {id:NEED,owner_id:DEMO_UID,kind:'need',title:demoText('Borrow a tile cutter for the weekend'),description:demoText('Need a tile cutter for a small room repair over one weekend.'),location_text:'Olofstorp',status:'open',target_quantity:null,unit:'',created_at:'2026-09-29T15:00:00Z',updated_at:'2026-09-29T15:00:00Z'},
   {id:OFFER,owner_id:DEMO_UID,kind:'offer',title:demoText('I can help with photography'),description:demoText('Can help photograph an item, a small event or a neighbourhood project.'),location_text:'Göteborg',status:'open',target_quantity:null,unit:'',created_at:'2026-09-29T12:00:00Z',updated_at:'2026-09-29T12:00:00Z'},
-  {id:RESOURCE,owner_id:A,kind:'resource',title:demoText('Shared cargo bike'),description:demoText('Available for short local borrowing by arrangement.'),location_text:'Olofstorp',status:'open',target_quantity:null,unit:'',created_at:'2026-09-28T16:00:00Z',updated_at:'2026-09-29T11:00:00Z'},
+  {id:RESOURCE,owner_id:A,kind:'resource',title:bikeText(0),description:demoText('Available for short local borrowing by arrangement.'),location_text:'Olofstorp',status:'open',target_quantity:null,unit:'',created_at:'2026-09-28T16:00:00Z',updated_at:'2026-09-29T11:00:00Z'},
   {id:REPAIR,owner_id:D,kind:'project',title:demoText('Repair café afternoon'),description:demoText('A small repair afternoon that ended with 11 items fixed, 3 diagnosed and a list of tools to share next time.'),location_text:'Olofstorp',status:'done',target_quantity:null,unit:'',created_at:'2026-09-20T10:00:00Z',updated_at:'2026-09-27T17:30:00Z'},
   {id:TOOLS,owner_id:DEMO_UID,kind:'project',title:demoText('Neighbourhood tool shelf'),description:demoText('Turn a messy pile of rarely used tools into a labelled shelf people can actually borrow from.'),location_text:'Olofstorp',status:'active',target_quantity:null,unit:'',created_at:'2026-09-30T16:00:00Z',updated_at:'2026-10-01T07:20:00Z'},
   {id:LADDER,owner_id:DEMO_UID,kind:'need',title:demoText('Borrowed a folding ladder'),description:demoText('Needed it for one afternoon; Johan lent one and I returned it the same evening.'),location_text:'Olofstorp',status:'done',target_quantity:null,unit:'',created_at:'2026-09-22T09:00:00Z',updated_at:'2026-09-22T19:00:00Z'},
   {id:PHOTO,owner_id:DEMO_UID,kind:'offer',title:demoText('Photographed the repair café'),description:demoText('Made a small photo story from the repair café so the community could see what was fixed and who helped.'),location_text:'Olofstorp',status:'done',target_quantity:null,unit:'',created_at:'2026-09-27T16:00:00Z',updated_at:'2026-09-27T20:00:00Z'}
  ];
  cooperations.push({id:MEETING_PROJECT,owner_id:DEMO_UID,kind:'project',title:meetingText(0),description:meetingText(1),location_text:'Göteborg',status:'open',target_quantity:null,unit:'',created_at:'2026-10-14T12:00:00Z',updated_at:'2026-10-14T12:00:00Z'});
+ const bikeNeed='00000000-0000-4000-8000-000000000311';
+ cooperations.push({id:bikeNeed,owner_id:DEMO_UID,kind:'need',title:bikeText(1),description:bikeText(2),location_text:'Olofstorp',status:'open',target_quantity:null,unit:'',created_at:'2026-09-29T15:15:00Z',updated_at:'2026-09-29T15:15:00Z'});
  const coopMembers=[
+  {cooperation_id:bikeNeed,user_id:DEMO_UID,role:'owner',joined_at:'2026-09-29T15:15:00Z'},
+  {cooperation_id:RESOURCE,user_id:A,role:'owner',joined_at:'2026-09-29T15:00:00Z'},
   ...[DEMO_UID,A,B,C,D].map(user_id=>({cooperation_id:MEETING_PROJECT,user_id,role:user_id===DEMO_UID?'owner':'member',joined_at:'2026-10-14T12:00:00Z'})),
   {cooperation_id:PROJECT,user_id:DEMO_UID,role:'owner',joined_at:'2026-09-28T10:00:00Z'},
   {cooperation_id:PROJECT,user_id:A,role:'member',joined_at:'2026-09-28T11:00:00Z'},
@@ -517,10 +551,11 @@ function demoSnapshot(all=false){
   {cooperation_id:PURCHASE,user_id:A,quantity:4,note:''},
   {cooperation_id:PURCHASE,user_id:B,quantity:2,note:demoText('Need delivery help')}
  ];
- const purchaseOffers=[{id:POFFER,cooperation_id:PURCHASE,provider_id:B,unit_price:820,currency:'SEK',min_quantity:5,available_quantity:12,delivery_mode:'delivery',delivery_fee:450,lead_time_days:3,valid_until:new Date(Date.now()+3*86400000).toISOString().slice(0,10),note:demoText('Dry birch. Delivery works once the group reaches 5 m³.')}];
+ const purchaseOffers=[{id:POFFER,cooperation_id:PURCHASE,provider_id:B,unit_price:820,price_tiers:[{min_quantity:8,unit_price:760},{min_quantity:10,unit_price:720}],currency:'SEK',min_quantity:5,available_quantity:12,delivery_mode:'delivery',delivery_fee:450,lead_time_days:3,valid_until:new Date(Date.now()+3*86400000).toISOString().slice(0,10),note:demoText('Dry birch. Delivery works once the group reaches 5 m³.')}];
+ purchaseOffers.push({...purchaseOffers[0],id:'00000000-0000-4000-8000-000000000502',provider_id:D,unit_price:785,price_tiers:[{min_quantity:8,unit_price:745},{min_quantity:10,unit_price:705}],delivery_fee:800,note:''});
  const activity=[
   {cooperation_id:PROJECT,cooperation_kind:'project',cooperation_title:demoText('Plant and seed exchange'),unread_count:2,last_activity_at:'2026-09-30T08:30:00Z',last_event_type:'task_updated',last_actor_id:A,last_label:demoText('todo · Confirm the exchange table')},
-  {cooperation_id:PURCHASE,cooperation_kind:'purchase',cooperation_title:demoText('Dry firewood together'),unread_count:1,last_activity_at:'2026-09-30T08:15:00Z',last_event_type:'confirmation_changed',last_actor_id:A,last_label:'confirmed'},
+  {cooperation_id:PURCHASE,cooperation_kind:'purchase',cooperation_title:woodSample()[0],unread_count:1,last_activity_at:'2026-09-30T08:15:00Z',last_event_type:'confirmation_changed',last_actor_id:A,last_label:'confirmed'},
   {cooperation_id:TOOLS,cooperation_kind:'project',cooperation_title:demoText('Neighbourhood tool shelf'),unread_count:1,last_activity_at:'2026-10-01T07:20:00Z',last_event_type:'update_posted',last_actor_id:DEMO_UID,last_label:demoText('First shelf sketch ready')},
   {cooperation_id:REPAIR,cooperation_kind:'project',cooperation_title:demoText('Repair café afternoon'),unread_count:0,last_activity_at:'2026-09-27T17:30:00Z',last_event_type:'update_posted',last_actor_id:D,last_label:demoText('Repair café result: 11 fixed, 3 diagnosed.')},
   {cooperation_id:PHOTO,cooperation_kind:'offer',cooperation_title:demoText('Photographed the repair café'),unread_count:0,last_activity_at:'2026-09-27T20:00:00Z',last_event_type:'update_posted',last_actor_id:DEMO_UID,last_label:demoText('Photo recap published')}
@@ -560,17 +595,35 @@ function demoSnapshot(all=false){
  const workshop=globalThis.FolkoopWorkshop.fixture(document.documentElement.lang);
  cooperations.push(...workshop.cooperations);
  coopMembers.push(...workshop.members);
+ const wood=cooperations.find(c=>c.id===PURCHASE);
+ const woodPledges=commitments.filter(x=>x.cooperation_id===PURCHASE);
+ const myWood=woodPledges.find(x=>x.user_id===DEMO_UID).quantity;
+ const confirmedWood=woodPledges.find(x=>x.user_id===A).quantity;
+ base.savings=[{...purchaseOffers[0],id:PURCHASE,title:wood.title,unit:wood.unit,basis:'if_confirm',quantity:myWood,
+  volume:confirmedWood+myWood,potential:woodPledges.reduce((n,x)=>n+x.quantity,0),deadline:demoPurchaseDeadline}];
+ const extraLots=globalThis.FolkoopDeals.examples(lang(),{buyer:DEMO_UID,organizer:C,supplier:D});
+ base.deals=[{...base.savings[0],place:wood.location_text},...extraLots.map(x=>x.row)];
+ for(const x of extraLots){
+  cooperations.push(x.coop);coopMembers.push(...x.members);
+  commitments.push(x.pledge);base.allProcesses.push(x.process);
+ }
  const chosen=all?null:selectedCoop;
+ const sample=extraLots.find(x=>x.coop.id===chosen);
  return {...base,
   posts:allPosts.filter(x=>all||!selected||x.community_id===selected),
   chatMessages:allMessages.filter(x=>all||!selectedChat||x.conversation_id===selectedChat),
   coopUpdates:updates.filter(x=>!chosen||x.cooperation_id===chosen),
   projectTasks:tasks.filter(x=>!chosen||x.cooperation_id===chosen),
   commitments:commitments.filter(x=>!chosen||x.cooperation_id===chosen),
-  purchaseOffers:chosen===PURCHASE?purchaseOffers:[],
-  purchaseChoice:chosen===PURCHASE?[{cooperation_id:PURCHASE,offer_id:POFFER,selected_by:A,selected_at:'2026-09-30T07:50:00Z'}]:[],
-  purchaseProcess:chosen===PURCHASE?[base.allProcesses[0]]:[],
-  purchaseConfirmations:chosen===PURCHASE?[{cooperation_id:PURCHASE,user_id:DEMO_UID,quantity:2,decision:'pending',note:'',decided_at:null,collected_at:null,collected_note:'',updated_at:'2026-09-30T08:10:00Z'},{cooperation_id:PURCHASE,user_id:A,quantity:4,decision:'confirmed',note:'',decided_at:'2026-09-30T08:05:00Z',collected_at:null,collected_note:'',updated_at:'2026-09-30T08:05:00Z'}]:[],
+  purchaseOffers:sample?[sample.offer]:chosen===PURCHASE?purchaseOffers:[],
+  purchaseChoice:sample?[{cooperation_id:chosen,offer_id:sample.offer.id,selected_by:C,selected_at:sample.coop.created_at}]:chosen===PURCHASE?[{cooperation_id:PURCHASE,offer_id:POFFER,selected_by:A,selected_at:'2026-09-30T07:50:00Z'}]:[],
+  purchaseProcess:sample?[sample.process]:chosen===PURCHASE?[{...base.allProcesses[0],round_number:2,selection_reason:'total',round_token:roundToken,round_size:3,round_subset:false}]:[],
+  purchaseRounds:chosen===PURCHASE?[{cooperation_id:PURCHASE,round_number:1,started_at:'2026-09-27T09:00:00Z',confirmation_deadline:'2026-09-29T19:00:00Z',closed_at:'2026-09-29T20:00:00Z',reason:'reset',unit:'m³',unit_price:850,currency:'SEK',delivery_fee:600,delivery_mode:'delivery',min_quantity:5,available_quantity:12,lead_time_days:4,valid_until:'2026-09-30',confirmed_quantity:4,pledged_quantity:8,confirmed_count:1,pending_count:2,declined_count:0,round_size:3}]:[],
+  purchaseConfirmations:chosen===PURCHASE?commitments.filter(x=>x.cooperation_id===PURCHASE).map(({cooperation_id,user_id,quantity})=>({
+   cooperation_id,user_id,quantity,round_token:roundToken,decision:user_id===A?'confirmed':'pending',note:'',
+   decided_at:user_id===A?'2026-09-30T08:05:00Z':null,collected_at:null,collected_note:'',
+   updated_at:user_id===A?'2026-09-30T08:05:00Z':'2026-09-30T08:10:00Z'
+  })):[],
   economicFlows:chosen===PURCHASE?[{id:'mura-firewood-flow',cooperation_id:PURCHASE,kind:'procurement',stage:'active',summary:demoText('Coordinate the group firewood procurement while payment and ordering stay outside FOLKOOP.'),created_by:A,created_at:'2026-09-27T09:05:00Z',updated_at:'2026-09-30T08:00:00Z'}]:[],
   economicFlowRoles:chosen===PURCHASE?[{flow_id:'mura-firewood-flow',user_id:A,role:'coordinator',created_at:'2026-09-27T09:05:00Z'},{flow_id:'mura-firewood-flow',user_id:DEMO_UID,role:'buyer',created_at:'2026-09-27T10:05:00Z'},{flow_id:'mura-firewood-flow',user_id:B,role:'logistics',created_at:'2026-09-27T10:35:00Z'}]:[],
   coopActivity:coopActivity.filter(x=>!chosen||x.cooperation_id===chosen)
@@ -872,10 +925,135 @@ function coopDisclosure(key,title,count,body,open=false){
  return `<details class="coop-disclosure" data-coop-section="${esc(key)}"${open?' open':''}><summary><span>${esc(title)}</span>${count!==''?`<span class="coop-section-count">${esc(String(count))}</span>`:''}</summary><div class="coop-disclosure-body">${body}</div></details>`;
 }
 
+const priceActions=globalThis.FolkoopPurchaseActions;
+const savings=globalThis.FolkoopSavings;
+const deals=globalThis.FolkoopDeals;
+const neighborhood=globalThis.FolkoopNeighborhood;
+// The first screen renders an authored scenario, never a quote from the signed-in account.
+globalThis.FolkoopMuraQuote=()=> {
+ const sample=globalThis.FolkoopSavings.report(demoSnapshot(true).savings)?.groups.next[0];
+ return sample?.mine===2000&&sample.target===8000?{amount:sample.amount}:null;
+};
+let nearView=null;
+function mountNearby(user){
+ const input=host.querySelector('[data-near-query]');
+ if(!input||!user)return;
+ const scope=guestDemo?'mura':user.id;
+ if(nearView?.scope!==scope)nearView={scope,kind:'all',query:'',limit:12};
+ const rootPaths=host.querySelector('.near-paths');
+ const state=nearView,filters=host.querySelectorAll('[data-together-kind]'),more=host.querySelector('[data-near-more]');
+ const canon=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/ё/g,'е').trim();
+ const items=[...host.querySelectorAll('[data-together-card]')].map(card=>({card,text:canon([...card.querySelectorAll('.near-text>*')].map(el=>el.textContent).join(' '))}));
+ function draw(){
+  const q=canon(state.query);
+  let count=0;
+  for(const {card,text} of items){
+   const matches=(state.kind==='all'||card.dataset.kind===state.kind)&&(!q||text.includes(q))&&++count<=state.limit;
+   card.hidden=!matches;
+  }
+  for(const b of filters){
+   const current=b.dataset.togetherKind===state.kind;
+   b.setAttribute('aria-pressed',String(current));b.classList.toggle('active',current);
+  }
+  more.hidden=count<=state.limit;
+  rootPaths.hidden=!!q||state.kind!=='all';
+  host.querySelector('[data-near-empty]').hidden=count>0;
+ }
+ input.value=state.query;
+ input.oninput=()=>{state.query=input.value;state.limit=12;draw();};
+ for(const b of filters)b.onclick=()=>{
+  state.kind=b.dataset.togetherKind===state.kind?'all':b.dataset.togetherKind;state.limit=12;draw();
+ };
+ more.onclick=()=>{const ix=state.limit;state.limit+=12;draw();host.querySelectorAll('[data-together-card]:not([hidden]) .near-open')[ix]?.focus();};
+ host.querySelector('[data-near-reset]').onclick=()=>{state.kind='all';input.value='';input.oninput();input.focus();};
+ draw();
+}
+api?.onChange(()=>{nearView=null;});
+let dealLimit=6,dealOrigin=null;
+api?.onChange(()=>{dealLimit=6;dealOrigin=null;});
+host.addEventListener('click',event=>{
+ const button=event.target.closest('[data-deal-action]');
+ if(!button||!deals.route())return;
+ event.stopImmediatePropagation();
+ const u=currentUser();
+ deals.watch();
+ if(!u||busy||button.closest('[hidden]'))return;
+ const {dealAction:action,value}=button.dataset;
+ let result;
+ if(action==='more')dealLimit+=6;
+ else if(['save','hide','restore'].includes(action)){
+  if(!data.deals?.some(x=>x.id===value))return;
+  result=globalThis.FolkoopDiscovery.change(u.id,guestDemo,action==='restore'?'hide':action,value);
+ }else{
+  deals.update(u.id,guestDemo,action,value);dealLimit=6;
+ }
+ render();
+ const status=host.querySelector('[data-deals-status]');
+ if(status&&result?.limit)status.textContent=globalThis.FolkoopDiscovery.text(23);
+ const focus=[...host.querySelectorAll('[data-deal-action]')].find(x=>x.dataset.dealAction===action&&x.dataset.value===value);
+ (focus||host.querySelector('[data-deals-results]'))?.focus({preventScroll:true});
+});
+function mountPriceActions(u){
+ const lot=host.querySelector('[data-price-tools]')?.dataset.lot;
+ priceActions.mount(host,lot?{user:u,data,coop:data.cooperations.find(c=>c.id===lot),member:true,demo:guestDemo,language:lang()}:null,
+  (ctx,offer,value)=>changePriceWatch(ctx.coop.id,offer,value));
+}
+function changePriceWatch(id,offer,value,previous){
+ if(busy)return;
+ const user=currentUser(),coop=data.cooperations.find(c=>c.id===id&&c.kind==='purchase');
+ if(!user||!coop)return;
+ if(guestDemo){
+  priceActions.sampleWatch(user,coop,offer,value);
+  // Only replace the practice panel. Rebuilding the account would reset the
+  // current story reply and the member's independent price comparison.
+  const tools=host.querySelector('[data-price-tools]');
+  if(tools?.dataset.lot===id){
+   tools.outerHTML=priceActions.render({user,coop,member:true,data,language:lang(),demo:true,escape:esc});
+   mountPriceActions(user);
+   host.querySelector('[data-price-action=watch]')?.focus({preventScroll:true});
+  }else render();
+  return;
+ }
+ if(!Array.isArray(data.priceWatches))return;
+ run(async()=>{
+  const existing=data.priceWatches.find(w=>w.user_id===user.id&&w.cooperation_id===id);
+  if(previous&&previous!==existing?.watch_id)throw roundConflict();
+  if(value!==null){
+   const snapshot=globalThis.FolkoopVolumePrices.model({user,data,coop,member:true},true);
+   if(selectedCoop!==id||!snapshot||snapshot.o.id!==offer.id||snapshot.o.updated_at!==offer.updated_at)throw roundConflict();
+  }
+  await api.setPriceWatch(id,offer,coop.unit,value,existing?.watch_id);
+  await load();
+  notice=Array.isArray(data.priceWatches)?t('saved'):t('error');
+ });
+}
+host.addEventListener('click',e=>{
+ if(e.target.closest('[data-savings-browse]')){selectedCoop=null;resetEconomicFlowState();return;}
+ const b=e.target.closest('[data-price-action="dismiss"],[data-price-action="cancel"]');
+ if(!b||busy)return;
+ e.stopImmediatePropagation();
+ if(b.dataset.priceAction==='dismiss'){priceActions.dismiss();render();}
+ else changePriceWatch(b.dataset.id,null,null,b.dataset.watch);
+});
+function savedShortcut(u,list){
+ const discovery=globalThis.FolkoopDiscovery,prefs=discovery.read(u.id,guestDemo);
+ if(!prefs.saved.length||data.partialLoad?.some(x=>['blocks','fk_blocks','cooperations','fk_cooperations'].includes(x)))return '';
+ const blocked=new Set(data.blocks.map(b=>b.target_id)),t=discovery.text;
+ const accessible=new Map(list.filter(x=>!blocked.has(x.owner_id)&&!x.hidden&&!prefs.hidden.includes(x.id)).map(x=>[x.id,x]));
+ const unread=new Map(data.activityInbox.map(x=>[x.cooperation_id,Number(x.unread_count)||0]));
+ const items=[...prefs.saved].reverse().map(id=>accessible.get(id)).filter(Boolean);
+ if(!items.length)return '';
+ // Keep saved items reachable. Only real unread events move them to the front.
+ items.sort((a,b)=>Number(!!unread.get(b.id))-Number(!!unread.get(a.id)));
+ const link=x=>`<button type="button" data-home="openCoop" data-id="${esc(x.id)}"><span>${esc(x.title)}</span>${unread.get(x.id)>0?`<b>${esc(at('unread'))} · ${unread.get(x.id)}</b>`:''}</button>`;
+ return `<section class="saved-shortcut" data-saved-shortcut><h3>${esc(t(0))} · ${items.length}</h3>${items.slice(0,3).map(link).join('')}${items.length>3?`<details><summary>${esc(t(0))} +${items.length-3}</summary>${items.slice(3).map(link).join('')}</details>`:''}</section>`;
+}
 function renderCooperation(u,r){
  const projectMode=r==='projects',allowed=projectMode?['project']:['need','offer','purchase','resource','project'];
  const list=data.cooperations.filter(x=>allowed.includes(x.kind));
  const coop=list.find(x=>x.id===selectedCoop);
+ const nearby=!projectMode&&!coop;
+ const w=neighborhood.words(lang());
  let html=`<div class="row"><div><h2>${esc(ct(projectMode?'projectsTitle':'togetherTitle'))}</h2><p class="meta">${esc(ct(projectMode?'projectDesc':'networkDesc'))}</p></div>${guestDemo?'':`<div>${btn('refresh','refresh')}${btn('logout','out')}</div>`}</div>`;
  if(projectMode&&!coop){
   const section=currentSubsection('projects');
@@ -883,8 +1061,11 @@ function renderCooperation(u,r){
    ${[['projects-overview',ct('projectsTitle')],['projects-mine',({ru:'Мои',sv:'Mina',en:'Mine'})[lang()]||'Mine'],['projects-tasks',ct('tasks')],['projects-updates',ct('updates')]].map(([key,title])=>`<a href="#/projects" data-subsection="${key}"${section===key?' aria-current="page"':''}>${esc(title)}</a>`).join('')}
   </nav>`;
  }
- if(!projectMode&&!coop){
-  html+=`<section class="together-hub" aria-labelledby="togetherHubTitle">
+ if(nearby){
+  html='<section class="neighborhood">'+neighborhood.controls(lang(),guestDemo,esc)+
+   ['purchase','resource','project','need','offer'].map(k=>`<button type="button" data-together-kind="${k}">${esc(k==='purchase'?w[14]:k==='resource'?w[13]:k==='project'?w[15]:kindLabel(k))}</button>`).join('')+'</div>';
+  html+=priceActions.inbox({data,user:u,language:lang(),escape:esc,demo:guestDemo})+'<div class="deal-links">'+deals.link(lang())+savings.link(lang())+'</div>'+savedShortcut(u,list);
+  if(!guestDemo)html+=`<details class="together-hub near-create"><summary>${neighborhood.glyph('plus')}${esc(w[16])}</summary>
    <div class="together-hub-head"><p class="eyebrow">FOLKOOP</p><h3 id="togetherHubTitle">${esc(ct('togetherTitle'))}</h3><p>${esc(ct('networkDesc'))}</p></div>
    <div class="together-action-grid">
     <button type="button" data-home="createCoop" data-kind="need"><span aria-hidden="true">↘</span><strong>${esc(homeModeText('needAction'))}</strong></button>
@@ -894,12 +1075,7 @@ function renderCooperation(u,r){
     <button type="button" data-home="createCoop" data-kind="resource"><span aria-hidden="true">🧰</span><strong>${esc(kindLabel('resource'))}</strong></button>
     <button type="button" data-home="createCoop" data-kind="purchase"><span aria-hidden="true">🛒</span><strong>${esc(kindLabel('purchase'))}</strong></button>
    </div>
-   <div class="together-discovery-bar">
-    <div class="together-filter-row" role="group" aria-label="${esc(ct('kind'))}">
-     ${['need','offer','resource','project','purchase'].map(k=>`<button type="button" data-together-kind="${k}">${esc(kindLabel(k))}</button>`).join('')}
-    </div>
-   </div>
-  </section>`;
+  </details>`;
  }
  if(guestDemo&&coop?.id===globalThis.FolkoopWorkshop.ids.project)return html+cbtn('back','back')+globalThis.FolkoopWorkshop.render({lang:document.documentElement.lang,escape:esc});
  if(coop){
@@ -907,23 +1083,48 @@ function renderCooperation(u,r){
   const member=!!membership,owner=coop.owner_id===u.id;
   const members=data.coopMembers.filter(m=>m.cooperation_id===coop.id);
   const linkedChat=data.coopChats.find(x=>x.cooperation_id===coop.id);
-  const sum=data.commitments.reduce((a,x)=>a+Number(x.quantity||0),0);
+  const sum=coop.kind==='purchase'?globalThis.FolkoopPurchaseJourney.quantityTotal(data.commitments):0;
   const openTasks=data.projectTasks.filter(x=>x.status!=='done');
   const doneTasks=data.projectTasks.filter(x=>x.status==='done');
   const myNextTask=coop.kind==='project'?openTasks.find(x=>x.assignee_id===u.id)||openTasks[0]:null;
+  // Mirror the database's frozen round. Editing a pledge here would discard its agreed basis.
+  const frozen=coop.kind==='purchase'&&!['collecting','offer_selected'].includes(data.purchaseProcess?.[0]?.stage||'collecting');
+  const stageHidden=coop.kind==='purchase'&&!member&&!data.purchaseProcess?.[0]?.stage;
   const myPendingConfirmation=coop.kind==='purchase'?data.purchaseConfirmations.find(x=>x.user_id===u.id&&x.decision==='pending'):null;
   const unreadActivity=Number(data.activityInbox.find(x=>x.cooperation_id===coop.id)?.unread_count||0);
-  html+=cbtn('back','back');
+  const prefs=globalThis.FolkoopDiscovery.read(u.id,guestDemo),dt=globalThis.FolkoopDiscovery.text,saved=prefs.saved.includes(coop.id);
+  if(coop.kind==='purchase')html='';
+  html+=`<div class="detail-tools" data-detail-kind="${esc(coop.kind)}">${cbtn('back','back')}
+   <button type="button" data-bookmark data-discovery="save" data-id="${esc(coop.id)}" aria-pressed="${saved}" title="${esc(dt(10))}">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3.5h12v17L12 16l-6 4.5z"/></svg><span>${esc(dt(saved?2:1))}</span></button>
+   ${coop.kind==='purchase'&&!guestDemo?btn('refresh','refresh')+btn('logout','out'):''}
+   <small role="status">${!prefs.persistent?esc(dt(11)):''}</small></div>`;
   html+=muraTogetherPractice(coop);
   if(forYouSelected===coop.id)html+=globalThis.FolkoopForYou.journey({coop,user:u.id,member:!!member,updates:data.coopUpdates,activity:data.coopActivity,loadedAt:guestDemo?Date.now():data.loadedAt,online:navigator.onLine,draft:forYouDrafts[coop.id]||'',demo:guestDemo,sample:forYouSamples[coop.id]||0,pending:!!forYouPending[coop.id]});
   if(!guestDemo&&coop.kind==='project'){
    html+=globalThis.FolkoopWelcome.card(coop,data.projectWelcomes);
    if(owner)html+=globalThis.FolkoopWelcome.editor(coop,data.projectWelcomes,welcomeDrafts[coop.id]);
   }
-  if(!guestDemo&&!member&&['open','active'].includes(coop.status))html+=`<p class="notice">${esc(globalThis.FolkoopForYou.text(18))}</p>`;
-  html+=`<article class="card coop-summary"><div class="row"><div><span class="badge">${esc(kindLabel(coop.kind))}</span> <span class="badge muted-badge">${esc(statusLabel(coop.status))}</span></div><span class="meta">${esc(coop.location_text||'')}</span></div><h2>${esc(coop.title)}</h2><p class="coop-summary-description" style="white-space:pre-wrap">${esc(coop.description)}</p><div class="coop-summary-stats"><span><strong>${esc(String(members.length))}</strong><small>${esc(ct('members'))}</small></span>${coop.kind==='project'?`<span><strong>${esc(String(openTasks.length))}</strong><small>${esc(ct('todo'))}</small></span><span><strong>${esc(String(doneTasks.length))}</strong><small>${esc(ct('done'))}</small></span>`:coop.kind==='purchase'?`<span><strong>${esc(String(sum))} / ${esc(String(coop.target_quantity))}</strong><small>${esc(ct('progress'))} · ${esc(coop.unit)}</small></span>`:`<span><strong>${esc(String(data.coopUpdates.length))}</strong><small>${esc(ct('updates'))}</small></span>`}${unreadActivity?`<span><strong>${esc(String(unreadActivity))}</strong><small>${esc(at('unread'))}</small></span>`:''}</div>${!member&&['open','active'].includes(coop.status)?`<div class="actions">${cbtn('join','join',coop.id)}</div>`:''}</article>`;
+  if(!guestDemo&&!member&&!frozen&&['open','active'].includes(coop.status))html+=`<p class="notice">${esc(globalThis.FolkoopForYou.text(18))}</p>`;
+  html+=`<article class="card coop-summary"><div class="row"><div><span class="badge">${esc(kindLabel(coop.kind))}</span> <span class="badge muted-badge">${esc(statusLabel(coop.status))}</span></div><span class="meta">${esc(coop.location_text||'')}</span></div><h2>${esc(coop.title)}</h2><p class="coop-summary-description" style="white-space:pre-wrap">${esc(coop.description)}</p><div class="coop-summary-stats"><span><strong>${esc(String(members.length))}</strong><small>${esc(ct('members'))}</small></span>${coop.kind==='project'?`<span><strong>${esc(String(openTasks.length))}</strong><small>${esc(ct('todo'))}</small></span><span><strong>${esc(String(doneTasks.length))}</strong><small>${esc(ct('done'))}</small></span>`:coop.kind==='purchase'?`<span><strong>${esc(String(sum))} / ${esc(String(coop.target_quantity))}</strong><small>${esc(globalThis.FolkoopPurchaseComparison.terms(lang())[1])} · ${esc(coop.unit)}</small></span>`:`<span><strong>${esc(String(data.coopUpdates.length))}</strong><small>${esc(ct('updates'))}</small></span>`}${unreadActivity?`<span><strong>${esc(String(unreadActivity))}</strong><small>${esc(at('unread'))}</small></span>`:''}</div>${!member&&!frozen&&['open','active'].includes(coop.status)?`<div class="actions">${stageHidden?`<button class="button secondary" type="button" data-coop="join" data-id="${esc(coop.id)}">${esc(globalThis.FolkoopPurchaseJourney.joinLabel(lang()))}</button>`:cbtn('join','join',coop.id)}</div>`:''}</article>`;
+  if(['need','offer','resource'].includes(coop.kind)){
+   html+=globalThis.FolkoopDiscovery.renderPeers({coop,items:data.cooperations,blocks:data.blocks,
+    hidden:globalThis.FolkoopDiscovery.read(u.id,guestDemo).hidden,kindLabel,
+    loadedAt:guestDemo?Date.now():data.loadedAt,online:guestDemo||navigator.onLine,
+    available:!data.partialLoad?.some(x=>['cooperations','fk_cooperations','blocks','fk_blocks'].includes(x))});
+  }
+  if(member&&coop.kind==='purchase'){
+   const context={coop,data,user:u,member,demo:guestDemo,language:lang(),escape:esc};
+   html+=globalThis.FolkoopVolumePrices.render(context)+priceActions.render(context);
+  }
   if(member&&['project','purchase'].includes(coop.kind)&&(!guestDemo||coop.kind==='purchase'||coop.id===MEETING_PROJECT))html+=globalThis.FolkoopSharedProgress.render({coop,data,user:u,members,demo:guestDemo,demoMeeting:guestDemo&&coop.id===MEETING_PROJECT,name:id=>coopProfile(id)?.name||ct('noProfile'),online:navigator.onLine});
   if(coop.kind==='purchase')html+=globalThis.FolkoopPurchaseJourney.render({coop,data,user:u,member,escape:esc,language:lang(),lifecycleText:lt,formatWhen,name:id=>coopProfile(id)?.name||ct('noProfile'),demo:guestDemo});
+  if(member&&coop.kind==='purchase'){
+   const args={coop,data,user:u,member,demo:guestDemo,owner,language:lang(),name:id=>coopProfile(id)?.name||ct('noProfile'),escape:esc,formatWhen};
+   html+=globalThis.FolkoopPurchaseRounds.render({...args,draft:lifecycleDrafts.netPurchaseReopen});
+   const comparison=globalThis.FolkoopPurchaseComparison.render(args);
+   if(comparison)html+=coopDisclosure('compare',globalThis.FolkoopPurchaseComparison.label(lang()),'',comparison);
+  }
   if(myNextTask&&!(guestDemo&&coop.id===MEETING_PROJECT))html+=`<aside class="coop-next-step"><span class="eyebrow">${esc(ht('nextStep'))}</span><strong>${esc(myNextTask.title)}</strong>${myNextTask.details?`<p>${esc(myNextTask.details)}</p>`:''}</aside>`;
   if(!guestDemo&&member&&coop.kind==='project')html+=globalThis.FolkoopDecisions.renderOverview({coop,decisions:data.decisions,meeting:data.meeting,tasks:data.projectTasks,members,name:id=>coopProfile(id)?.name||ct('noProfile'),loadedAt:data.loadedAt,online:navigator.onLine,taskBases:data.taskBases});
   if(!guestDemo&&member&&coop.kind==='project')html+=globalThis.FolkoopDecisions.renderProgress({coop,user:u,tasks:data.projectTasks,taskBases:data.taskBases,roomRequests:data.roomRequests,roomRequestsError:data.roomRequestsError,resources:data.cooperations,meeting:data.meeting,loadedAt:data.loadedAt,online:navigator.onLine,name:id=>coopProfile(id)?.name||ct('noProfile')});
@@ -953,15 +1154,19 @@ function renderCooperation(u,r){
   if(owner){
    const d=coopEditDraft||{title:coop.title,description:coop.description,location:coop.location_text,status:coop.status,targetQuantity:coop.target_quantity??'',unit:coop.unit||''};
    const editBody=`<form id="netCoopEdit" class="editor card"><label>${esc(ct('title'))}<input name="title" maxlength="120" required value="${esc(d.title)}"></label><label>${esc(ct('description'))}<textarea name="description" maxlength="3000" rows="3">${esc(d.description)}</textarea></label><label>${esc(ct('location'))}<input name="location" maxlength="120" value="${esc(d.location)}"></label><label>${esc(ct('status'))}<select name="status">${['open','active','done','cancelled'].map(s=>`<option value="${s}"${d.status===s?' selected':''}>${esc(statusLabel(s))}</option>`).join('')}</select></label>${coop.kind==='purchase'?`<label>${esc(ct('target'))}<input name="targetQuantity" type="number" min="0.001" step="0.001" required value="${esc(d.targetQuantity)}"></label><label>${esc(ct('unit'))}<input name="unit" maxlength="30" required value="${esc(d.unit)}"></label>`:''}<div class="actions"><button class="button">${esc(t('save'))}</button>${cbtn('delete','delete',coop.id)}</div></form>`;
-   html+=coopDisclosure('manage',ct('edit'),'',editBody);
+   html+=coopDisclosure('manage',ct('edit'),'',frozen&&data.purchaseProcess?.[0]?.round_number!==undefined?'<p class="meta">'+esc(lt('frozen'))+'</p>'+cbtn('delete','delete',coop.id):editBody);
   }
   if(coop.kind==='purchase'){
    const myOffer=data.purchaseOffers.find(x=>x.provider_id===u.id);
    const chosen=data.purchaseChoice[0];
-   const od=offerDraft?.cooperationId===coop.id?offerDraft:(myOffer?{cooperationId:coop.id,unitPrice:myOffer.unit_price,currency:myOffer.currency,minQuantity:myOffer.min_quantity,availableQuantity:myOffer.available_quantity??'',deliveryMode:myOffer.delivery_mode,deliveryFee:myOffer.delivery_fee,leadTimeDays:myOffer.lead_time_days,validUntil:myOffer.valid_until||'',note:myOffer.note||''}:{cooperationId:coop.id,unitPrice:'',currency:'SEK',minQuantity:'',availableQuantity:'',deliveryMode:'pickup',deliveryFee:'0',leadTimeDays:'0',validUntil:'',note:''});
-   let offerBody=`<p class="meta">${esc(ot('offerHelp'))}</p><div class="draft-grid">${data.purchaseOffers.map(o=>{const p=coopProfile(o.provider_id),isChosen=chosen?.offer_id===o.id;return `<article class="card">${isChosen?`<span class="badge">${esc(ot('selected'))}</span>`:''}<h3>${esc(p?.name||ot('provider'))}</h3><p><strong>${esc(String(o.unit_price))} ${esc(o.currency)} / ${esc(coop.unit)}</strong></p><p class="meta">${esc(ot('minimum'))}: ${esc(String(o.min_quantity))} ${esc(coop.unit)}${o.available_quantity!==null?` · ${esc(ot('availability'))}: ${esc(String(o.available_quantity))} ${esc(coop.unit)}`:''}</p><p class="meta">${esc(ot('delivery'))}: ${esc(ot(o.delivery_mode==='delivery'?'deliveryOnly':o.delivery_mode))}${Number(o.delivery_fee)>0?` · ${esc(String(o.delivery_fee))} ${esc(o.currency)}`:''} · ${esc(String(o.lead_time_days))} ${esc(ot('days'))}</p>${o.valid_until?`<p class="meta">${esc(ot('validUntil'))}: ${esc(o.valid_until)}</p>`:''}<p style="white-space:pre-wrap">${esc(o.note||'')}</p><div class="actions">${owner?(isChosen?obtn('clearOffer','clearSelection',o.id):obtn('selectOffer','selectOffer',o.id)):''}${o.provider_id!==u.id?obtn('messageProvider','messageProvider',o.provider_id)+obtn('reportOffer','reportOffer',o.id)+btn('block','block',o.provider_id):''}</div></article>`;}).join('')||`<div class="empty"><p>${esc(ot('noOffers'))}</p></div>`}</div><p class="meta">${esc(ot('notOrder'))}</p>`;
-   if(data.profile.listed){
-    offerBody+=`<form id="netPurchaseOffer" class="editor card"><h3>${esc(ot('makeOffer'))}</h3><label>${esc(ot('unitPrice'))}<input name="unitPrice" type="number" min="0.01" step="0.01" required value="${esc(od.unitPrice)}"></label><label>${esc(ot('currency'))}<input name="currency" maxlength="3" required value="${esc(od.currency)}"></label><label>${esc(ot('minQuantity'))}<input name="minQuantity" type="number" min="0.001" step="0.001" required value="${esc(od.minQuantity)}"></label><label>${esc(ot('availableQuantity'))}<input name="availableQuantity" type="number" min="0.001" step="0.001" value="${esc(od.availableQuantity)}"></label><label>${esc(ot('delivery'))}<select name="deliveryMode">${['pickup','delivery','both'].map(m=>`<option value="${m}"${od.deliveryMode===m?' selected':''}>${esc(ot(m==='delivery'?'deliveryOnly':m))}</option>`).join('')}</select></label><label>${esc(ot('deliveryFee'))}<input name="deliveryFee" type="number" min="0" step="0.01" value="${esc(od.deliveryFee)}"></label><label>${esc(ot('leadTime'))}<input name="leadTimeDays" type="number" min="0" max="365" step="1" value="${esc(od.leadTimeDays)}"></label><label>${esc(ot('validUntil'))}<input name="validUntil" type="date" value="${esc(od.validUntil)}"></label><label>${esc(ot('offerNote'))}<textarea name="note" maxlength="1000" rows="3">${esc(od.note)}</textarea></label><div class="actions"><button class="button">${esc(ot('saveOffer'))}</button>${myOffer?obtn('withdrawOffer','withdrawOffer',coop.id):''}</div></form>`;
+   const staleOffer=offerDraft?.cooperationId===coop.id&&(offerDraft.expectedUpdatedAt||'')!==(myOffer?.updated_at||'');
+   const od=offerDraft?.cooperationId===coop.id?offerDraft:(myOffer?{cooperationId:coop.id,unitPrice:myOffer.unit_price,expectedUpdatedAt:myOffer.updated_at,priceTiers:myOffer.price_tiers||[],currency:myOffer.currency,minQuantity:myOffer.min_quantity,availableQuantity:myOffer.available_quantity??'',deliveryMode:myOffer.delivery_mode,deliveryFee:myOffer.delivery_fee,leadTimeDays:myOffer.lead_time_days,validUntil:myOffer.valid_until||'',note:myOffer.note||''}:{cooperationId:coop.id,unitPrice:'',currency:'SEK',minQuantity:'',availableQuantity:'',deliveryMode:'pickup',deliveryFee:'0',leadTimeDays:'0',validUntil:'',note:''});
+   let offerBody=`<p class="meta">${esc(ot('offerHelp'))}</p><div class="draft-grid">${data.purchaseOffers.map(o=>{const p=coopProfile(o.provider_id),isChosen=chosen?.offer_id===o.id;return `<article class="card">${isChosen?`<span class="badge">${esc(ot('selected'))}</span>`:''}<h3>${esc(p?.name||ot('provider'))}</h3><p><strong>${esc(String(o.unit_price))} ${esc(o.currency)} / ${esc(coop.unit)}</strong></p>${o.price_tiers?.length?'<p class="volume-schedule">'+globalThis.FolkoopVolumePrices.schedule(o,coop.unit,lang(),esc)+'</p>':''}<p class="meta">${esc(ot('minimum'))}: ${esc(String(o.min_quantity))} ${esc(coop.unit)}${o.available_quantity!==null?` · ${esc(ot('availability'))}: ${esc(String(o.available_quantity))} ${esc(coop.unit)}`:''}</p><p class="meta">${esc(ot('delivery'))}: ${esc(ot(o.delivery_mode==='delivery'?'deliveryOnly':o.delivery_mode))}${Number(o.delivery_fee)>0?` · ${esc(String(o.delivery_fee))} ${esc(o.currency)}`:''} · ${esc(String(o.lead_time_days))} ${esc(ot('days'))}</p>${o.valid_until?`<p class="meta">${esc(ot('validUntil'))}: ${esc(o.valid_until)}</p>`:''}<p style="white-space:pre-wrap">${esc(o.note||'')}</p><div class="actions">${owner&&!frozen?(isChosen?obtn('clearOffer','clearSelection',o.id):obtn('selectOffer','selectOffer',o.id)):''}${o.provider_id!==u.id?obtn('messageProvider','messageProvider',o.provider_id)+obtn('reportOffer','reportOffer',o.id)+btn('block','block',o.provider_id):''}</div></article>`;}).join('')||`<div class="empty"><p>${esc(ot('noOffers'))}</p></div>`}</div><p class="meta">${esc(ot('notOrder'))}</p>`;
+   if(frozen){
+    // A provider can still withdraw before the external order, which invalidates this round.
+    if(myOffer&&data.purchaseProcess[0]?.stage==='confirming')offerBody+='<div class="actions">'+obtn('withdrawOffer','withdrawOffer',myOffer.id)+'</div>';
+   }else if(data.profile.listed){
+    offerBody+=`<form id="netPurchaseOffer" class="editor card" data-offer-stamp="${esc(od.expectedUpdatedAt||'')}"><h3>${esc(ot('makeOffer'))}</h3>${staleOffer?`<aside role="alert">${esc(t('stale'))} <button type="button" class="button secondary" data-coop="latestOffer">${esc(t('refresh'))}</button></aside>`:''}<label>${esc(ot('unitPrice'))}<input name="unitPrice" type="number" min="0.01" step="0.01" required value="${esc(od.unitPrice)}"></label><label>${esc(ot('currency'))}<input name="currency" maxlength="3" required value="${esc(od.currency)}"></label><label>${esc(ot('minQuantity'))}<input name="minQuantity" type="number" min="0.001" step="0.001" required value="${esc(od.minQuantity)}"></label><label>${esc(ot('availableQuantity'))}<input name="availableQuantity" type="number" min="0.001" step="0.001" value="${esc(od.availableQuantity)}"></label>${data.purchaseOffers.tierSupport===false?'':globalThis.FolkoopTierEditor.render(lang(),{...od,unit:coop.unit})}<label>${esc(ot('delivery'))}<select name="deliveryMode">${['pickup','delivery','both'].map(m=>`<option value="${m}"${od.deliveryMode===m?' selected':''}>${esc(ot(m==='delivery'?'deliveryOnly':m))}</option>`).join('')}</select></label><label>${esc(ot('deliveryFee'))}<input name="deliveryFee" type="number" min="0" step="0.01" value="${esc(od.deliveryFee)}"></label><label>${esc(ot('leadTime'))}<input name="leadTimeDays" type="number" min="0" max="365" step="1" value="${esc(od.leadTimeDays)}"></label><label>${esc(ot('validUntil'))}<input name="validUntil" type="date" value="${esc(od.validUntil)}"></label><label>${esc(ot('offerNote'))}<textarea name="note" maxlength="1000" rows="3">${esc(od.note)}</textarea></label><div class="actions"><button class="button">${esc(ot('saveOffer'))}</button>${myOffer?obtn('withdrawOffer','withdrawOffer',coop.id):''}</div></form>`;
    }else{
     offerBody+=`<aside class="notice"><p>${esc(ot('profileRequired'))} <a class="text-link" href="#/me">${esc(t('profile'))}</a></p></aside>`;
    }
@@ -973,11 +1178,11 @@ function renderCooperation(u,r){
   }
   const activityBody=`<div class="activity-list">${data.coopActivity.map(e=>`<article class="activity-item"><span class="activity-dot" aria-hidden="true"></span><div><strong>${esc(activityLabel(e,u))}</strong><p class="meta">${esc(formatWhen(e.created_at))}</p></div></article>`).join('')||`<div class="empty"><p>${esc(at('noActivity'))}</p></div>`}</div>`;
   html+=coopDisclosure('activity',at('activity'),data.coopActivity.length,activityBody);
-  const membersBody=`<div class="coop-compact-list">${members.map(m=>{const p=coopProfile(m.user_id),name=m.user_id===u.id?mt('you'):(p?.name||ct('noProfile'));const remove=owner&&m.user_id!==u.id?cbtn('removeMember','remove',m.user_id):'';return `<article class="coop-compact-row"><div><strong>${esc(name)}</strong><span class="meta">${esc(ct(m.role==='owner'?'owner':'member'))}</span></div>${remove}</article>`;}).join('')}</div>${member&&!owner?`<div class="actions">${cbtn('leave','leave',coop.id)}</div>`:''}`;
+  const membersBody=`<div class="coop-compact-list">${members.map(m=>{const p=coopProfile(m.user_id),name=m.user_id===u.id?mt('you'):(p?.name||ct('noProfile'));const remove=!frozen&&owner&&m.user_id!==u.id?cbtn('removeMember','remove',m.user_id):'';return `<article class="coop-compact-row"><div><strong>${esc(name)}</strong><span class="meta">${esc(ct(m.role==='owner'?'owner':'member'))}</span></div>${remove}</article>`;}).join('')}</div>${member&&!owner&&!frozen?`<div class="actions">${cbtn('leave','leave',coop.id)}</div>`:''}`;
   html+=coopDisclosure('members',ct('members'),members.length,membersBody);
   if(coop.kind==='purchase'){
    const mine=data.commitments.find(x=>x.user_id===u.id),cd=commitDraft.quantity!==''?commitDraft:{quantity:mine?.quantity??'',note:mine?.note||''};
-   const progressBody=`<div class="coop-compact-list">${data.commitments.map(x=>{const p=coopProfile(x.user_id);return `<article class="coop-compact-row"><div><strong>${esc(x.user_id===u.id?mt('you'):(p?.name||ct('noProfile')))}</strong><span class="meta">${esc(String(x.quantity))} ${esc(coop.unit)}${x.note?' · '+esc(x.note):''}</span></div></article>`;}).join('')||`<div class="empty"><p>${esc(ct('empty'))}</p></div>`}</div><form id="netCommitment" class="editor card"><label>${esc(ct('commitment'))}<input name="quantity" type="number" min="0" step="0.001" required value="${esc(cd.quantity)}"></label><label>${esc(ct('commitNote'))}<input name="note" maxlength="500" value="${esc(cd.note)}"></label><div class="actions"><button class="button">${esc(ct('saveCommit'))}</button>${mine?cbtn('removeCommit','removeCommit',coop.id):''}</div></form>${purchaseLifecycleDomain.render(u,coop,owner)}`;
+   const progressBody=`<div class="coop-compact-list">${data.commitments.map(x=>{const p=coopProfile(x.user_id);return `<article class="coop-compact-row"><div><strong>${esc(x.user_id===u.id?mt('you'):(p?.name||ct('noProfile')))}</strong><span class="meta">${esc(String(x.quantity))} ${esc(coop.unit)}${x.note?' · '+esc(x.note):''}</span></div></article>`;}).join('')||`<div class="empty"><p>${esc(ct('empty'))}</p></div>`}</div>${frozen?`<aside id="netCommitment" class="notice" data-frozen-commitment><strong>${esc(lt('frozen'))}</strong>${mine?`<p>${esc(ct('commitment'))} · ${esc(mine.quantity)} ${esc(coop.unit)}</p>`:''}</aside>`:`<form id="netCommitment" class="editor card"><label>${esc(ct('commitment'))}<input name="quantity" type="number" min="0" step="0.001" required value="${esc(cd.quantity)}"></label><label>${esc(ct('commitNote'))}<input name="note" maxlength="500" value="${esc(cd.note)}"></label><div class="actions"><button class="button">${esc(ct('saveCommit'))}</button>${mine?cbtn('removeCommit','removeCommit',coop.id):''}</div></form>`}${purchaseLifecycleDomain.render(u,coop,owner,guestDemo)}`;
    html+=coopDisclosure('purchase-progress',ct('progress'),String(sum)+' '+coop.unit,progressBody);
   }
   if(coop.kind==='project'){
@@ -1012,24 +1217,37 @@ function renderCooperation(u,r){
   }
  }
  const kind=projectMode?'project':coopDraft.kind;
- if(!projectMode&&!guestDemo)html+=globalThis.FolkoopNeeds.template();
+ const needs=!projectMode&&!guestDemo?globalThis.FolkoopNeeds.template():'';
  const rawListView=projectMode?currentSubsection('projects'):'',view=guestDemo&&rawListView==='projects-mine'?'projects-overview':rawListView;
  const memberIds=projectMode?new Set(data.coopMembers.filter(m=>m.user_id===u.id).map(m=>m.cooperation_id)) : new Set();
  if(projectMode&&!guestDemo)html+=`<nav class="messages-filter-row project-mobile-filters"><a href="#/projects" data-subsection="projects-overview">${esc(ct('projectsTitle'))}</a><a href="#/projects" data-subsection="projects-mine">${esc(({ru:'Мои',sv:'Mina',en:'Mine'})[lang()]||'Mine')}</a></nav>`;
  const displayList=projectMode&&view==='projects-mine'?list.filter(x=>x.owner_id===u.id||memberIds.has(x.id)):list;
  const createForm=guestDemo||(!projectMode&&!coopCreateOpen)?'':`<form id="netCoopCreate" class="editor card"><h3>${esc(ct('newCoop'))}</h3>${projectMode?`<input type="hidden" name="kind" value="project">`:`<label>${esc(ct('kind'))}<select name="kind">${['need','offer','purchase','resource'].map(k=>`<option value="${k}"${kind===k?' selected':''}>${esc(kindLabel(k))}</option>`).join('')}</select></label>`}<label>${esc(ct('title'))}<input name="title" maxlength="120" required value="${esc(coopDraft.title||'')}"></label><label>${esc(ct('description'))}<textarea name="description" maxlength="3000" rows="3">${esc(coopDraft.description||'')}</textarea></label><label>${esc(ct('location'))}<input name="location" maxlength="120" value="${esc(coopDraft.location||'')}"></label><div data-purchase-fields ${kind==='purchase'?'':'hidden'}><label>${esc(ct('target'))}<input name="targetQuantity" type="number" min="0.001" step="0.001" value="${esc(coopDraft.targetQuantity||'')}"></label><label>${esc(ct('unit'))}<input name="unit" maxlength="30" value="${esc(coopDraft.unit||'')}"></label><p class="meta">${esc(ct('purchaseHelp'))}</p></div><button class="button">${esc(ct('newCoop'))}</button></form>`;
+ if(nearby){
+  const limited=data.partialLoad?.some(x=>['blocks','fk_blocks','cooperations','fk_cooperations'].includes(x));
+  const ordered=limited?[]:neighborhood.order(list,globalThis.FolkoopDiscovery.read(u.id,guestDemo),data.blocks,guestDemo);
+  const unread=new Map(data.activityInbox.map(a=>[a.cooperation_id,Number(a.unread_count)||0]));
+  const rows=ordered.map(x=>`<article class="card" data-together-card data-kind="${esc(x.kind)}"${guestDemo&&['need','offer','project'].includes(x.kind)?` data-demo-story="${esc(x.kind)}"`:''}>${
+   neighborhood.row(x,{lang:lang(),demo:guestDemo,e:esc,label:kindLabel(x.kind),unread:unread.get(x.id),status:statusLabel(x.status)})
+  }</article>`);
+  const aside=neighborhood.routes(lang(),esc);
+  return html+createForm+'<div class="near-list">'+rows.slice(0,3).join('')+aside+rows.slice(3).join('')+'</div>'+neighborhood.footer(lang(),esc)+needs+
+   (guestDemo?'':'<div class="near-account">'+btn('refresh','refresh')+btn('logout','out')+'</div><p class="meta">'+esc(ct('localBelow'))+'</p>')+'</section>';
+ }
  html+=createForm+`<div class="draft-grid">${displayList.map(x=>{const unread=Number(data.activityInbox.find(a=>a.cooperation_id===x.id)?.unread_count||0);return `<article class="card" data-together-card data-kind="${esc(x.kind)}"${guestDemo&&['need','offer','project'].includes(x.kind)?` data-demo-story="${esc(x.kind)}"`:''}><div class="row"><span><span class="badge">${esc(kindLabel(x.kind))}</span> <span class="badge muted-badge">${esc(statusLabel(x.status))}</span></span>${unread?`<span class="net-count">${esc(String(unread))}</span>`:''}</div><h3>${esc(x.title)}</h3><details class="compact-description"><summary>${esc(ct('description'))}</summary><p>${esc(x.description)}</p></details><p class="meta">${esc(x.location_text||'')}</p>${cbtn('open','open',x.id)}</article>`;}).join('')||`<div class="empty"><p>${esc(ct('empty'))}</p></div>`}</div>`+(guestDemo?'':`<p class="meta">${esc(ct('localBelow'))}</p>`);
  return html;
 }
 
 function render(){
+ const showSavings=!!currentUser()&&savings.route();
+ const showDeals=!!currentUser()&&deals.route();
  const r=route(),hasUser=!!currentUser(),relevant=['settings','me','people','communities','messages','together','projects'].includes(r)||(r==='home'&&hasUser),localMyPlace=r==='me'&&!hasUser&&!guestDemo&&showLocalGuest;host.hidden=!relevant||localMyPlace;
  document.body.classList.toggle('network-login-open',!!(api?.enabled&&r==='me'&&!hasUser&&!guestDemo&&!showLocalGuest));
  document.body.classList.toggle('guest-preview-open',!!(guestDemo&&relevant));
  const guestNetworkRoute=guestDemo&&['home','me','people','communities','messages','together','projects'].includes(r);
- document.getElementById('workspace').hidden=!!(guestNetworkRoute||((api?.enabled||guestDemo)&&(['people','communities','messages'].includes(r)||(r==='home'&&hasUser)||(['home','me'].includes(r)&&hasUser)||(r==='me'&&!hasUser&&!showLocalGuest))));
+ document.getElementById('workspace').hidden=!!(showDeals||guestNetworkRoute||((api?.enabled||guestDemo)&&(['people','communities','messages'].includes(r)||(r==='home'&&hasUser)||(['home','me'].includes(r)&&hasUser)||(r==='me'&&!hasUser&&!showLocalGuest))));
  // Local device drafts remain available, but do not duplicate the account profile.
- if(['home','me'].includes(r)&&hasUser&&!guestDemo){
+ if(!showSavings&&['home','me'].includes(r)&&hasUser&&!guestDemo){
   const local=document.getElementById('workspace');local.hidden=false;
   if(!local.querySelector(':scope > .private-device-space')){
    const pane=document.createElement('details');pane.className='compact-section private-device-space';
@@ -1070,7 +1288,14 @@ function render(){
    html=`<section class="pilot-login-shell"><h2>${esc(loginText('login'))}</h2><p class="pilot-login-intro">${esc(loginText('invite'))}</p><form id="netLogin" class="editor card pilot-login-card">${emailStart}${codeRequested?emailFinish:''}</form><button type="button" class="text-button pilot-local-toggle" data-net="localGuest">${esc(loginText('localContinue'))}</button></section>`;
   }
  }
- else if(r==='home'||r==='me'){html=profileDomain.render(u,{profileDraft,guestDemo})+(guestDemo?`<details class="for-you-demo" data-home-section="for-you"><summary>✦ ${esc(globalThis.FolkoopForYou.text(0))}</summary>${renderForYou(u)}</details>`+muraHomeDomain.render(u,{compact:true}):globalThis.FolkoopPublicProfile.editor(u.id,publicPageDraft||publicPageState,data.profile)+globalThis.FolkoopPublicProfile.render(Object.fromEntries(Object.entries(publicPageState?.content||{}).filter(([key])=>['thoughts','resources','ideas','achievements'].includes(key))),{identity:false})+renderHome(u)+(r==='me'?globalThis.FolkoopExchange.render({rows:data.cooperations,user:u,draft:exchangeDraft,packet:exchangePacket,readback:exchangeReadback,error:exchangeError,input:exchangeInput}):''));}
+ else if(showDeals){
+  const city=globalThis.FolkoopPreferences?.location?.()?.city||document.getElementById('locationLabel')?.textContent?.trim()||(guestDemo?'Göteborg':'');
+  html=deals.render({rows:data.deals,loadedAt:data.dealsAt,demo:guestDemo,lang:lang(),escape:esc,user:u.id,city,back:ct('togetherTitle'),refresh:t('refresh'),limit:dealLimit});
+ }
+ else if(showSavings){
+  html=savings.render({rows:data.savings,loadedAt:data.savingsAt,demo:guestDemo,lang:lang(),escape:esc,profile:t('profile'),refresh:t('refresh')});
+ }
+ else if(r==='home'||r==='me'){html=profileDomain.render(u,{profileDraft,guestDemo})+savings.link(lang())+(guestDemo?`<details class="for-you-demo" data-home-section="for-you"><summary>✦ ${esc(globalThis.FolkoopForYou.text(0))}</summary>${renderForYou(u)}</details>`+muraHomeDomain.render(u,{compact:true}):globalThis.FolkoopPublicProfile.editor(u.id,publicPageDraft||publicPageState,data.profile)+globalThis.FolkoopPublicProfile.render(Object.fromEntries(Object.entries(publicPageState?.content||{}).filter(([key])=>['thoughts','resources','ideas','achievements'].includes(key))),{identity:false})+renderHome(u)+(r==='me'?globalThis.FolkoopExchange.render({rows:data.cooperations,user:u,draft:exchangeDraft,packet:exchangePacket,readback:exchangeReadback,error:exchangeError,input:exchangeInput}):''));}
  else if(r==='settings'){html=guestDemo?'':profileDomain.render(u,{profileDraft,settings:true})+profileDomain.renderExportReport(exportReport);}
  else if(r==='messages'){html=renderMessages(u);}
  else if(r==='together'||r==='projects'){html=renderCooperation(u,r);}
@@ -1079,6 +1304,7 @@ function render(){
  }else if(r==='communities'){
   html=communitiesDomain.render(u,{selected,groupDraft,postDrafts,guestDemo});
  }
+ if(!showSavings&&u&&!guestDemo&&['me','home'].includes(r))html=priceActions.inbox({data,user:u,language:lang(),escape:esc,overview:true})+html;
   const demoBanner='';
  const meetingScope=(!guestDemo&&selectedCoop&&u)?r+':'+u.id+':'+selectedCoop:'';
  const sameMeeting=!!meetingScope&&host.dataset.meetingScope===meetingScope;
@@ -1092,9 +1318,26 @@ function render(){
  const homeScope=['home','me'].includes(r)&&u?`home:${u.id}`:'';
  const openProfileEditors=homeScope&&host.dataset.homeScope===homeScope?['.profile-editor','.public-profile-editor','.public-preview'].filter(selector=>host.querySelector(selector)?.open):[];
  const openHomeSections=homeScope&&host.dataset.homeScope===homeScope?[...host.querySelectorAll('details[data-home-section][open]')].map(el=>el.dataset.homeSection):[];
- const showStories=u&&['home','me'].includes(r);
- if(showStories)html='<section id="accountStories"></section>'+html;
+ // Preserve the create menu and search caret across a pending list refresh.
+ const sameList=u&&nearView?.scope===(guestDemo?'mura':u.id)&&r==='together'&&!selectedCoop;
+ const openCreator=sameList&&host.querySelector('.near-create')?.open&&!coopCreateOpen;
+ const oldSearch=sameList&&host.querySelector('[data-near-query]');
+ const caret=oldSearch&&oldSearch===document.activeElement?[oldSearch.selectionStart,oldSearch.selectionEnd]:null;
+ const showStories=!showSavings&&!showDeals&&u&&['home','me'].includes(r);
+ if(u&&['me','home'].includes(r)&&!showSavings&&!showDeals)html='<div class="near-profile-route"><a href="#/together">'+neighborhood.glyph('arrow')+esc(neighborhood.words(lang())[6])+'</a></div>'+html;
+ if(showStories)html+='<section id="accountStories"></section>';
  host.innerHTML=demoBanner+muraProfilePractice(r)+muraCenterPractice(r)+html+`<p id="netStatus" role="status" aria-live="polite">${esc(notice)}</p>`;
+ host.querySelectorAll('form[id^="netPurchase"],[data-coop="resetConfirmation"]').forEach(el=>{el.dataset.roundStamp=purchaseStamp();});
+ globalThis.FolkoopPurchaseJourney.watchEstimate();
+ globalThis.FolkoopPurchaseComparison.watch();
+ globalThis.FolkoopVolumePrices.watch();
+ savings.watch();deals.watch();mountNearby(u);
+ if(openCreator)host.querySelector('.near-create')?.setAttribute('open','');
+ if(caret){
+  const next=host.querySelector('[data-near-query]');
+  next?.focus({preventScroll:true});next?.setSelectionRange(...caret);
+ }
+ mountPriceActions(u);
  globalThis.FolkoopStories.mount(showStories?{container:host.querySelector('#accountStories'),api,user:u.id,demo:guestDemo,cooperations:data.cooperations||[],members:data.coopMembers||[],profiles:data.directory||[],contactIds:(data.chatMembers||[]).filter(m=>m.user_id!==u.id&&data.chats.some(c=>c.kind==='direct'&&c.id===m.conversation_id)).map(m=>m.user_id),
   onOpen:id=>run(async()=>{if(selectedCoop!==id)resetEconomicFlowState();selectedCoop=id;const target=data.cooperations.find(x=>x.id===id);navigateNetwork(target?.kind==='project'?'#/projects':'#/together');await load();notice='';}),
   onReply:async id=>{if(guestDemo){const chat=data.chats.find(c=>c.kind==='direct'&&data.chatMembers.some(m=>m.conversation_id===c.id&&m.user_id===id));if(!chat)throw new Error('UNAVAILABLE');selectedChat=chat.id;}else selectedChat=await api.startDirect(id);navigateNetwork('#/messages');await load();render();}
@@ -1136,7 +1379,7 @@ function render(){
   host.querySelectorAll('[data-coop-section="manage"]').forEach(x=>x.hidden=true);
   host.querySelectorAll('[data-net="refresh"]').forEach(b=>b.hidden=true);
   host.querySelectorAll('[data-net="logout"]').forEach(b=>{b.textContent=ht('demoExit');b.hidden=r!=='me';b.disabled=false;b.removeAttribute('aria-disabled');});
-  const keep='[data-feedback],[data-workshop],[data-for-you-wish],[data-for-you-back],[data-for-you-sample],[data-discovery],[data-shared-step],[data-purchase-jump],[data-home="openCoop"],[data-home="openCommunity"],[data-net="open"],[data-net="back"],[data-net="openChat"],[data-net="backChats"],[data-net="logout"],[data-coop="open"],[data-coop="back"],[data-coop="openLinkedChat"],[data-coop="openNotify"]';
+  const keep='[data-near-more],[data-near-reset],[data-together-kind],[data-deal-action],[data-price-action],[data-volume-pick],[data-volume-mode],[data-feedback],[data-workshop],[data-for-you-wish],[data-for-you-back],[data-for-you-sample],[data-discovery],[data-shared-step],[data-purchase-jump],[data-home="openCoop"],[data-home="openCommunity"],[data-net="open"],[data-net="back"],[data-net="openChat"],[data-net="backChats"],[data-net="logout"],[data-coop="open"],[data-coop="back"],[data-coop="openLinkedChat"],[data-coop="openNotify"]';
   const practice='[data-mura-answer],[data-mura-center-answer],[data-mura-profile-return],[data-mura-message-return],[data-mura-center-return],[data-mura-together-return]';
   // Stories own their local-only Mura actions; keep those controls usable.
   host.querySelectorAll('button').forEach(b=>{if(!b.matches(keep)&&!b.matches(practice)&&!b.closest('#accountStories'))b.hidden=true;});
@@ -1144,8 +1387,8 @@ function render(){
  // Busy may add a temporary restriction, but never erase a domain-disabled
  // state (stale/offline/role/meeting conditions) when busy becomes false.
  if(!guestDemo&&busy)host.querySelectorAll('button').forEach(b=>{b.disabled=true;});
- if(!guestDemo&&currentUser()&&liveRefreshAt){const freshness=document.createElement('p');freshness.className='meta';freshness.setAttribute('role','status');freshness.textContent=liveRefreshError?t('error'):t('refresh')+' · '+new Date(data.loadedAt||liveRefreshAt).toLocaleTimeString();host.prepend(freshness);}
- if(!guestDemo&&data.partialLoad?.length){const warning=document.createElement('p');warning.className='notice';warning.setAttribute('role','status');warning.textContent=t('error');host.prepend(warning);}
+ if(!showSavings&&!showDeals&&!guestDemo&&currentUser()&&liveRefreshAt){const freshness=document.createElement('p');freshness.className='meta';freshness.setAttribute('role','status');freshness.textContent=liveRefreshError?t('error'):t('refresh')+' · '+new Date(data.loadedAt||liveRefreshAt).toLocaleTimeString();host.prepend(freshness);}
+ if(!showSavings&&!showDeals&&!guestDemo&&data.partialLoad?.length){const warning=document.createElement('p');warning.className='notice';warning.setAttribute('role','status');warning.textContent=t('error');host.prepend(warning);}
  if(forYouFocus===selectedCoop&&!busy){const panel=host.querySelector('.for-you-journey');if(panel){forYouFocus=null;panel.tabIndex=-1;panel.focus({preventScroll:true});panel.scrollIntoView({block:'start',behavior:'instant'});}}
  syncBadges();
  observeVisibleMessages();
@@ -1207,11 +1450,44 @@ async function loadAccountSections(client,currentRoute){
  }));
  return {values,failed};
 }
+function purchaseStamp(process=data.purchaseProcess?.[0]){
+ return JSON.stringify([process?.cooperation_id,process?.stage,process?.round_number,process?.round_token,process?.proposal_token]);
+}
+function roundConflict(){return Object.assign(new Error('VERSION_CONFLICT'),{code:'VERSION_CONFLICT'});}
 async function load(){
  const v=version,u=currentUser();if(!u)return;
  if(guestDemo){data=demoSnapshot();return;}
+ // Read only the account's own snapshot on demand. No saved public profile
+ // content, stale fallback, ledger or request for every purchase.
+ data.savings=null;
+ data.deals=null;
+ if(deals.route()){
+  const started=Date.now();
+  const rows=await api.purchaseOpportunities();
+  if(v!==version||currentUser()?.id!==u.id||!deals.route())return;
+  data.deals=rows;
+  data.dealsAt=started;
+  return;
+ }
+ if(savings.route()){
+  const started=Date.now();
+  const rows=await api.myPurchaseSavings();
+  if(v!==version||currentUser()?.id!==u.id||!savings.route())return;
+  data.savings=rows;
+  data.savingsAt=started;
+  return;
+ }
  api.takeCoverageWarnings?.();
- const sectionLoad=await loadAccountSections(api,route());
+ // Read the process on both sides of the detail requests. A restart during
+ // loading must never attach a new consent token to an old price or unit.
+ const observedId=['projects','together'].includes(route())&&selectedCoop;
+ const knownKind=data.cooperations?.find(c=>c.id===observedId)?.kind;
+ const observed=observedId&&(!knownKind||knownKind==='purchase')?(await api.purchaseProcess(observedId))[0]:null;
+ const [sectionLoad,priceWatches]=await Promise.all([loadAccountSections(api,route()),api.myPriceWatches().catch(error=>{
+  if(['AUTH_REQUIRED','STALE','POLICY_REQUIRED','INVITE_REQUIRED'].includes(error.code))throw error;
+  return undefined;
+ })]);
+ if(priceWatches===undefined)sectionLoad.failed.push('priceWatches');
  if(['home','me','settings'].includes(route())){try{publicPageState=await api.myPublicPage();}catch(error){publicPageState=null;sectionLoad.failed.push('publicPage');}}
  const [profile,groups,memberships,directory,blocks,chats,chatMembers,chatInvites,chatProfiles,cooperations,coopMembers,coopChats,chatInbox,activityInbox,homePosts,assignedTasks,myConfirmations,allProcesses,myTaskResults]=sectionLoad.values;
  const posts=route()==='communities'&&selected&&memberships.some(m=>m.community_id===selected&&!m.banned)?await api.posts(selected):[];
@@ -1234,10 +1510,24 @@ async function load(){
   const inbox=activityInbox.find(x=>x.cooperation_id===selectedCoop);
   if(Number(inbox?.unread_count||0)>0){await api.markCooperationRead(selectedCoop);inbox.unread_count=0;}
  }
- const [purchaseOffers,purchaseChoice,purchaseProcess]=selectedCooperation?.kind==='purchase'?await Promise.all([
-  api.purchaseOffers(selectedCoop),api.purchaseChoice(selectedCoop),api.purchaseProcess(selectedCoop)
+ const isPurchase=selectedCooperation?.kind==='purchase';
+ const [purchaseOffers,purchaseChoice,purchaseConfirmations]=isPurchase?await Promise.all([
+  api.purchaseOffers(selectedCoop),api.purchaseChoice(selectedCoop),ownCoopMember?api.purchaseConfirmations(selectedCoop):[]
  ]):[[],[],[]];
- const purchaseConfirmations=selectedCooperation?.kind==='purchase'&&ownCoopMember?await api.purchaseConfirmations(selectedCoop):[];
+ let purchaseRounds;
+ if(isPurchase&&ownCoopMember&&observed?.round_number!==undefined){
+  try{
+   const archive=await api.purchaseRounds(selectedCoop);
+   purchaseRounds=archive.coverage?.coverage==='visible-query-complete'?archive:null;
+  }catch(error){
+   if(['STALE','AUTH_REQUIRED'].includes(error.code))throw error;
+   purchaseRounds=null;
+  }
+ }
+ const purchaseProcess=isPurchase?await api.purchaseProcess(selectedCoop):[];
+ const latest=purchaseProcess[0];
+ if(isPurchase&&(latest?.round_number!==undefined||observed?.round_number!==undefined)&&
+    (observedId!==selectedCoop||purchaseStamp(observed||null)!==purchaseStamp(latest||null)||observed?.updated_at!==latest?.updated_at))throw roundConflict();
  const economicFlows=ownCoopMember&&['project','purchase'].includes(selectedCooperation?.kind)?await api.economicFlows(selectedCoop):[];
  const economicFlowRoles=economicFlows.length?await api.economicFlowRoles(economicFlows.map(x=>x.id)):[];
  let roomNotifications=[],roomNotificationsError=false;
@@ -1293,7 +1583,9 @@ async function load(){
   catch{meeting={error:true};}
  }
  if(v!==version)throw Object.assign(new Error('STALE'),{code:'STALE'});
- data={partialLoad:[...new Set([...sectionLoad.failed,...(api.takeCoverageWarnings?.()||[])])],chatHasMore:chatPage.hasMore,chatBefore:chatPage.before,profile:profile[0]||{},groups,memberships,directory,blocks,posts,homePosts,chats,chatMembers,chatInvites,chatProfiles,chatMessages,chatInbox,cooperations,coopMembers,coopChats,coopActivity,activityInbox,assignedTasks,myConfirmations,allProcesses,myTaskResults,coopUpdates,projectTasks,commitments,purchaseOffers,purchaseChoice,purchaseProcess,purchaseConfirmations,economicFlows,economicFlowRoles,meeting,decisions,taskActions,taskActionsError,sharedNeed,roomRequests,roomRequestsError,bookingPolicies,roomNotifications,roomNotificationsError,meetingRoomAlerts,meetingRoomAlertsError};
+ if(purchaseStamp()!==purchaseStamp(latest||null))lifecycleDrafts={};
+ data={partialLoad:[...new Set([...sectionLoad.failed,...(api.takeCoverageWarnings?.()||[])])],chatHasMore:chatPage.hasMore,chatBefore:chatPage.before,profile:profile[0]||{},groups,memberships,directory,blocks,posts,homePosts,chats,chatMembers,chatInvites,chatProfiles,chatMessages,chatInbox,cooperations,coopMembers,coopChats,coopActivity,activityInbox,assignedTasks,myConfirmations,allProcesses,myTaskResults,coopUpdates,projectTasks,commitments,purchaseOffers,purchaseChoice,purchaseProcess,purchaseConfirmations,purchaseRounds,economicFlows,economicFlowRoles,meeting,decisions,taskActions,taskActionsError,sharedNeed,roomRequests,roomRequestsError,bookingPolicies,roomNotifications,roomNotificationsError,meetingRoomAlerts,meetingRoomAlertsError};
+ data.priceWatches=priceWatches;
  data.meetingActions=meetingActions;data.meetingActionsError=meetingActionsError;
  data.meetingReminders=meetingReminders;data.meetingRemindersError=meetingRemindersError;
  data.loadedAt=Date.now();liveRefreshError=false;
@@ -1317,7 +1609,12 @@ async function run(fn){
  if(busy)return;busy=true;host.querySelectorAll('button').forEach(b=>b.disabled=true);
  if(!guestDemo){notice=t('busy');const status=host.querySelector('#netStatus');if(status)status.textContent=notice;}
  else notice='';
- try{await fn();}catch(e){notice=e.code==='EMAIL_DELIVERY_UNKNOWN'?authRecoveryText(4):e.code==='EMAIL_RATE_LIMIT'?authRecoveryText(0):e.code==='AUTH_RATE_LIMIT'?t('limit'):e.code==='AUTH_SERVER'?authRecoveryText(1):e.code==='AUTH_CONNECTION'?authRecoveryText(2):e.code==='AUTH_LINK_EXPIRED'?linkText(3):e.code==='MESSAGE_UNCONFIRMED'?(uncertainMessageCopy[lang()]||uncertainMessageCopy.en):t(({AUTH_REQUIRED:'auth',INVITE_REQUIRED:'inviteRequired',POLICY_REQUIRED:'policyRequired',VERSION_CONFLICT:'stale',PROFILE_REQUIRED:'profile',DENIED:'denied',RATE_LIMIT:'limit',INVALID_INPUT:'invalid',STALE:'stale'})[e.code]||'error');}
+ try{await fn();}catch(e){
+  if(e.code==='VERSION_CONFLICT'&&selectedCoop&&!guestDemo&&data.cooperations?.some(c=>c.id===selectedCoop&&c.kind==='purchase')){
+   lifecycleDrafts={};
+   try{await load();}catch{data.loadedAt=0;} // Only refresh. Never retry a decision.
+  }
+  notice=e.code==='EMAIL_DELIVERY_UNKNOWN'?authRecoveryText(4):e.code==='EMAIL_RATE_LIMIT'?authRecoveryText(0):e.code==='AUTH_RATE_LIMIT'?t('limit'):e.code==='AUTH_SERVER'?authRecoveryText(1):e.code==='AUTH_CONNECTION'?authRecoveryText(2):e.code==='AUTH_LINK_EXPIRED'?linkText(3):e.code==='MESSAGE_UNCONFIRMED'?(uncertainMessageCopy[lang()]||uncertainMessageCopy.en):t(({AUTH_REQUIRED:'auth',INVITE_REQUIRED:'inviteRequired',POLICY_REQUIRED:'policyRequired',VERSION_CONFLICT:'stale',PROFILE_REQUIRED:'profile',DENIED:'denied',RATE_LIMIT:'limit',INVALID_INPUT:'invalid',STALE:'stale'})[e.code]||'error');}
  finally{busy=false;if(routeLoadPending)loadCurrentRoute();else render();}
 }
 host.addEventListener('input',e=>{
@@ -1366,11 +1663,35 @@ host.addEventListener('input',e=>{
  if(f.id==='netEconomicFlowCreate')economicFlowDraft={kind:v.kind||'service',summary:v.summary||''};
  if(f.classList.contains('netEconomicFlowEdit'))economicFlowEditDrafts[f.dataset.flow]={stage:v.stage||'planning',summary:v.summary||''};
  if(f.classList.contains('netEconomicRoleAdd'))economicRoleDrafts[f.dataset.flow]={user:v.user||'',role:v.role||'contributor'};
- if(f.id==='netPurchaseOffer')offerDraft={cooperationId:selectedCoop,unitPrice:v.unitPrice||'',currency:(v.currency||'').toUpperCase(),minQuantity:v.minQuantity||'',availableQuantity:v.availableQuantity||'',deliveryMode:v.deliveryMode||'pickup',deliveryFee:v.deliveryFee||'0',leadTimeDays:v.leadTimeDays||'0',validUntil:v.validUntil||'',note:v.note||''};
+ if(f.id==='netPurchaseOffer')offerDraft={cooperationId:selectedCoop,expectedUpdatedAt:f.dataset.offerStamp,priceTiers:globalThis.FolkoopTierEditor.read(f),unitPrice:v.unitPrice||'',currency:(v.currency||'').toUpperCase(),minQuantity:v.minQuantity||'',availableQuantity:v.availableQuantity||'',deliveryMode:v.deliveryMode||'pickup',deliveryFee:v.deliveryFee||'0',leadTimeDays:v.leadTimeDays||'0',validUntil:v.validUntil||'',note:v.note||''};
  if(f.id?.startsWith('netPurchase')&&f.id!=='netPurchaseOffer')lifecycleDrafts[f.id]=v;
 });
 host.addEventListener('submit',e=>{e.preventDefault();if(guestDemo){guestRequireAccount();return;}const f=e.target,values=Object.fromEntries(new FormData(f)),op=e.submitter?.value;
+ const priceTiers=f.id==='netPurchaseOffer'&&f.querySelector('[data-tier-editor]')?globalThis.FolkoopTierEditor.validate(f,lang()):undefined;
+ if(priceTiers===null)return;
  run(async()=>{
+  const proc=data.purchaseProcess?.[0],round=proc?.round_number===undefined?undefined:proc.round_token??null;
+  if(f.id.startsWith('netPurchase')&&f.dataset.roundStamp!==purchaseStamp())throw roundConflict();
+  if(f.id==='netPurchaseReopen'){
+   const coop=data.cooperations.find(row=>row.id===selectedCoop&&row.kind==='purchase');
+   if(!coop||coop.owner_id!==currentUser()?.id||!globalThis.FolkoopPurchaseRounds.canReopen({coop,data,online:navigator.onLine})){
+    await load();notice=t('stale');return;
+   }
+   await api.reopenPurchaseRound(selectedCoop,round,values.deadline,values.selectionReason);lifecycleDrafts={};await load();notice=t('saved');return;
+  }
+  const purchaseAction={netPurchaseStart:'start',netPurchaseOrdered:'order',netPurchaseConfirm:'reply'}[f.id];
+  if(purchaseAction||f.id==='netCommitment'){
+   const coop=data.cooperations.find(row=>row.id===selectedCoop&&row.kind==='purchase');
+   if(!coop||!globalThis.FolkoopPurchaseJourney.fresh(data)){
+    await load();notice=globalThis.FolkoopSharedProgress.text(4);return;
+   }
+   if(purchaseAction){
+    const reason=globalThis.FolkoopPurchaseJourney.guard(data,coop,null,lang())[purchaseAction];
+    if(purchaseAction==='reply'&&!['yes','no'].includes(op))return;
+    const mayDecline=purchaseAction==='reply'&&op==='no'&&globalThis.FolkoopPurchaseJourney.canDecline(data,coop,currentUser()?.id);
+    if(reason&&!mayDecline){notice=reason;return;}
+   }
+  }
   if(f.id==='netExchange'){
    exchangeDraft=exchangeForm(f);exchangePacket=null;exchangeError='';
    try{exchangePacket=globalThis.FolkoopExchange.build({rows:data.cooperations,user:currentUser(),...exchangeDraft,loadedAt:data.loadedAt});exchangeLoadedAt=data.loadedAt;exchangeOwner=currentUser()?.id;}catch{exchangeError=Date.now()-data.loadedAt>=60000?'STALE':'INVALID';}return;
@@ -1476,17 +1797,17 @@ host.addEventListener('submit',e=>{e.preventDefault();if(guestDemo){guestRequire
   if(f.id==='netCoopUpdate'){await api.addCooperationUpdate(selectedCoop,values.body);coopUpdateDraft='';}
   if(f.id==='netCommitment'){await api.setPurchaseCommitment(selectedCoop,values.quantity,values.note);commitDraft={quantity:'',note:''};}
   if(f.id==='netEconomicFlowCreate'){economicSectionOpen=true;await api.createEconomicFlow(selectedCoop,{kind:values.kind,summary:values.summary});economicFlowDraft={kind:'service',summary:''};}
-  if(f.id==='netPurchaseOffer'){await api.savePurchaseOffer(selectedCoop,{unitPrice:values.unitPrice,currency:values.currency,minQuantity:values.minQuantity,availableQuantity:values.availableQuantity,deliveryMode:values.deliveryMode,deliveryFee:values.deliveryFee,leadTimeDays:values.leadTimeDays,validUntil:values.validUntil,note:values.note});offerDraft=null;}
+  if(f.id==='netPurchaseOffer'){await api.savePurchaseOffer(selectedCoop,{priceTiers,expectedUpdatedAt:f.dataset.offerStamp||null,unitPrice:values.unitPrice,currency:values.currency,minQuantity:values.minQuantity,availableQuantity:values.availableQuantity,deliveryMode:values.deliveryMode,deliveryFee:values.deliveryFee,leadTimeDays:values.leadTimeDays,validUntil:values.validUntil,note:values.note});offerDraft=null;}
   if(f.classList.contains('netEconomicFlowEdit')){economicSectionOpen=true;await api.updateEconomicFlow(f.dataset.flow,{stage:values.stage,summary:values.summary});delete economicFlowEditDrafts[f.dataset.flow];}
   if(f.classList.contains('netEconomicRoleAdd')){economicSectionOpen=true;await api.addEconomicFlowRole(f.dataset.flow,values.user,values.role);delete economicRoleDrafts[f.dataset.flow];}
-  if(f.id==='netPurchaseStart'){await api.startPurchaseConfirmation(selectedCoop,values.deadline);delete lifecycleDrafts.netPurchaseStart;}
-  if(f.id==='netPurchaseConfirm'){await api.confirmPurchaseParticipation(selectedCoop,op==='yes',values.note||'');delete lifecycleDrafts.netPurchaseConfirm;}
-  if(f.id==='netPurchaseOrdered'){await api.markPurchaseOrdered(selectedCoop,{reference:values.reference,expectedDelivery:values.expectedDelivery,note:values.note,pickupPlace:values.pickupPlace,pickupStart:values.pickupStart,pickupEnd:values.pickupEnd});delete lifecycleDrafts.netPurchaseOrdered;}
+  if(f.id==='netPurchaseStart'){await api.startPurchaseConfirmation(selectedCoop,values.deadline,proc,data.purchaseChoice?.[0]?.offer_id,values.selectionReason);delete lifecycleDrafts.netPurchaseStart;}
+  if(f.id==='netPurchaseConfirm'){await api.confirmPurchaseParticipation(selectedCoop,op==='yes',values.note||'',round);delete lifecycleDrafts.netPurchaseConfirm;}
+  if(f.id==='netPurchaseOrdered'){await api.markPurchaseOrdered(selectedCoop,{reference:values.reference,expectedDelivery:values.expectedDelivery,note:values.note,pickupPlace:values.pickupPlace,pickupStart:values.pickupStart,pickupEnd:values.pickupEnd},round);delete lifecycleDrafts.netPurchaseOrdered;}
   if(f.id==='netPurchaseDeliveryPlan'){await api.setPurchaseDeliveryPlan(selectedCoop,{expectedDelivery:values.expectedDelivery,note:values.note,pickupPlace:values.pickupPlace,pickupStart:values.pickupStart,pickupEnd:values.pickupEnd});delete lifecycleDrafts.netPurchaseDeliveryPlan;}
   if(f.id==='netPurchaseDelivered'){await api.markPurchaseDelivered(selectedCoop,values.note||'');delete lifecycleDrafts.netPurchaseDelivered;}
   if(f.id==='netPurchaseCollected'){await api.markPurchaseCollected(selectedCoop,op==='yes',values.note||'');delete lifecycleDrafts.netPurchaseCollected;}
   if(f.id==='netPurchaseFinish'){await api.finishPurchase(selectedCoop,values.note||'');delete lifecycleDrafts.netPurchaseFinish;}
-  if(f.id==='netPurchaseCancel'){await api.cancelPurchase(selectedCoop,values.reason);delete lifecycleDrafts.netPurchaseCancel;}
+  if(f.id==='netPurchaseCancel'){await api.cancelPurchase(selectedCoop,values.reason,proc);delete lifecycleDrafts.netPurchaseCancel;}
   if(f.classList.contains('netDecision')){
    const operation=f.dataset.operation,key=selectedCoop+':'+operation+':'+(f.dataset.decision||'');
    const previousId=decisionDrafts[key]?.id;
@@ -1587,6 +1908,13 @@ host.addEventListener('click',e=>{
  else if(['save','hide','restore','clear-saved','start','cancel'].includes(action)){
   const result=discovery.change(u.id,guestDemo,action,id);discoveryLimit=result.limit;
   if(['hide','restore','save','clear-saved'].includes(action))discoveryPage=0;
+  if(button.hasAttribute('data-bookmark')){
+   const saved=result.saved.includes(id);
+   button.setAttribute('aria-pressed',String(saved));
+   button.querySelector('span').textContent=discovery.text(saved?2:1);
+   button.parentElement.querySelector('[role=status]').textContent=discovery.text(result.limit?23:!result.persistent?11:10);
+   return; // Keep open forms, price comparisons and keyboard focus intact.
+  }
  }else return;
  render();
  const focus=[...host.querySelectorAll('[data-discovery]')].find(x=>x.dataset.discovery===action&&x.dataset.id===id)||host.querySelector('#forYouResults');
@@ -1620,7 +1948,7 @@ host.addEventListener('click',e=>{const db=e.target.closest('[data-demo]');if(db
   if(!popup){notice=t('popupBlocked');return;}
   oauthPopup=popup;notice=t('oauthWaiting');
  });return;}const hb=e.target.closest('[data-home]');if(hb){const a=hb.dataset.home,id=hb.dataset.id;if(guestDemo&&a==='createCoop'){guestRequireAccount();return;}run(async()=>{
-  if(a==='openCoop'){if(selectedCoop!==id)resetEconomicFlowState();if(hb.hasAttribute('data-for-you-open')){forYouSelected=id;forYouFocus=id;}selectedCoop=id;const target=data.cooperations.find(x=>x.id===id);navigateNetwork(target?.kind==='project'?'#/projects':'#/together');}
+  if(a==='openCoop'){if(selectedCoop!==id)resetEconomicFlowState();dealOrigin=hb.hasAttribute('data-from-deals')?id:null;if(hb.hasAttribute('data-open-invite'))priceActions.dismiss();if(hb.hasAttribute('data-for-you-open')){forYouSelected=id;forYouFocus=id;}selectedCoop=id;const target=data.cooperations.find(x=>x.id===id);navigateNetwork(target?.kind==='project'?'#/projects':'#/together');}
   if(a==='openCommunity'){selected=id;navigateNetwork('#/communities');}
   if(a==='createCoop'){const kind=hb.dataset.kind;coopDraft={kind,title:'',description:'',location:'',targetQuantity:'',unit:''};coopCreateOpen=true;selectedCoop=null;resetEconomicFlowState();navigateNetwork(kind==='project'?'#/projects':'#/together');}
   await load();notice='';
@@ -1630,7 +1958,11 @@ host.addEventListener('click',e=>{const db=e.target.closest('[data-demo]');if(db
   await load();notice='';
  });return;}const cb=e.target.closest('[data-coop]');if(cb){const a=cb.dataset.coop,id=cb.dataset.id;const guestAllowed=new Set(['back','open','openLinkedChat','openNotify']);if(guestDemo&&!guestAllowed.has(a)){guestRequireAccount();return;}run(async()=>{
   if(a==='handoffHistory'){const r=data.roomRequests?.find(r=>r.id===id);if(!r)return;const token=version,uid=currentUser()?.id;try{const rows=await api.resourceHandoffHistory(id);if(token!==version||uid!==currentUser()?.id)return;handoffHistories[id]={rows,revision:r.handoff_revision};}catch{if(token===version&&uid===currentUser()?.id)handoffHistories[id]={error:true};}return;}
-  if(a==='back'){selectedCoop=null;coopEditDraft=null;coopUpdateDraft='';taskDraft={title:'',details:'',assignee:''};commitDraft={quantity:'',note:''};offerDraft=null;lifecycleDrafts={};resetEconomicFlowState();}
+  if(a==='back'){if(dealOrigin&&dealOrigin===selectedCoop)navigateNetwork('#/together/deals');dealOrigin=null;selectedCoop=null;coopEditDraft=null;coopUpdateDraft='';taskDraft={title:'',details:'',assignee:''};commitDraft={quantity:'',note:''};offerDraft=null;lifecycleDrafts={};resetEconomicFlowState();}
+  if(a==='open'&&cb.hasAttribute('data-peer-match')&&selectedCoop!==id){
+   if((coopEditDraft||coopUpdateDraft)&&!confirm(t('confirm')))return;
+   coopEditDraft=null;coopUpdateDraft='';muraTogetherKind=null;
+  }
   if(a==='open'){if(selectedCoop!==id)resetEconomicFlowState();selectedCoop=id;economicSectionOpen=false;}
   if(a==='meetingRefresh'&&data.meeting?.error)meetingDraft=null;
   if(a==='join')await api.joinCooperation(id);
@@ -1640,7 +1972,13 @@ host.addEventListener('click',e=>{const db=e.target.closest('[data-demo]');if(db
   if(a==='deleteUpdate'){if(!confirm(t('confirm')))return;await api.deleteCooperationUpdate(id);}
   if(a==='deleteTask'){if(!confirm(t('confirm')))return;await api.deleteProjectTask(id);}
   if(a==='removeCommit')await api.setPurchaseCommitment(selectedCoop,0,'');
-  if(a==='resetConfirmation'){if(!confirm(t('confirm')))return;await api.resetPurchaseConfirmation(selectedCoop);lifecycleDrafts={};}
+  if(a==='resetConfirmation'){
+   if(cb.dataset.roundStamp!==purchaseStamp())throw roundConflict();
+   if(!confirm(t('confirm')))return;
+   const process=data.purchaseProcess?.[0];
+   await api.resetPurchaseConfirmation(selectedCoop,process?.round_number===undefined?undefined:process.round_token??null);lifecycleDrafts={};
+  }
+  if(a==='latestOffer'){await load();offerDraft=null;notice='';return;}
   if(a==='withdrawOffer'){if(!confirm(t('confirm')))return;await api.withdrawPurchaseOffer(selectedCoop);offerDraft=null;}
   if(a==='selectOffer')await api.choosePurchaseOffer(selectedCoop,id);
   if(a==='clearOffer')await api.choosePurchaseOffer(selectedCoop,null);
@@ -1655,7 +1993,7 @@ host.addEventListener('click',e=>{const db=e.target.closest('[data-demo]');if(db
   if(a==='openNotify'&&cb.dataset.task)taskNotificationJump={project:id,task:cb.dataset.task};
   if(a==='openNotify'&&cb.dataset.contribution)contributionNoticeJump={project:id,contribution:cb.dataset.contribution};
   if(a==='openNotify'&&cb.dataset.meetingBudget)meetingBudgetNoticeJump=id;
- });return;}const b=e.target.closest('[data-net]');if(!b)return;const a=b.dataset.net,id=b.dataset.id;if(a==='refresh')publicPageDraft=null;const guestAllowedNet=new Set(['back','open','backChats','openChat','refresh','logout']);if(guestDemo&&!guestAllowedNet.has(a)){guestRequireAccount();return;}
+ });return;}const b=e.target.closest('[data-net]');if(!b)return;const a=b.dataset.net,id=b.dataset.id;if(a==='refresh'&&!savings.route()&&!deals.route())publicPageDraft=null;const guestAllowedNet=new Set(['back','open','backChats','openChat','refresh','logout']);if(guestDemo&&!guestAllowedNet.has(a)){guestRequireAccount();return;}
  if(a==='olderMessages'){
   if(busy)return;
   const chat=selectedChat,epoch=version,uid=api.user()?.id,anchor=host.querySelector('[data-message-id]');
@@ -1718,7 +2056,7 @@ window.addEventListener('message',e=>{
  if(payload.ok!==true){notice=t('oauthFailed');render();return;}
  run(async()=>{await api.completeOAuth(payload.accessToken,payload.expiresIn,pilotInvite,{termsAccepted:policyAccepted,privacyAcknowledged:policyAccepted},payload.refreshToken);pilotInvite='';policyAccepted=false;await load();notice='';});
 });
-window.addEventListener('hashchange',()=>{if(internalHash&&location.hash===internalHash){internalHash='';return;}internalHash='';if(guestDemo){selected=null;selectedChat=null;selectedCoop=null;}version++;loadCurrentRoute();});
+window.addEventListener('hashchange',()=>{if(internalHash&&location.hash===internalHash){internalHash='';return;}internalHash='';if(guestDemo){selected=null;selectedChat=null;selectedCoop=null;}if(deals.route())selectedCoop=null;dealOrigin=null;version++;loadCurrentRoute();});
 window.addEventListener('folkoop:subsection',e=>{
  const parent=e.detail?.parent,key=e.detail?.key;
  if(parent==='projects')selectedCoop=null;
@@ -1778,17 +2116,6 @@ window.addEventListener('folkoop:start-cooperation',e=>{
  navigateNetwork(kind==='project'?'#/projects':'#/together');
 });
 document.addEventListener('click',e=>{
- const filter=e.target.closest?.('[data-together-kind]');if(!filter)return;
- const turnOff=filter.classList.contains('active');
- document.querySelectorAll('#networkPanel [data-together-kind]').forEach(b=>b.classList.remove('active'));
- const kind=turnOff?'all':filter.dataset.togetherKind;
- if(!turnOff)filter.classList.add('active');
- document.querySelectorAll('#networkPanel [data-together-card]').forEach(card=>{
-  const matches=kind==='all'||card.dataset.kind===kind;
-  card.hidden=!matches;
- });
-});
-document.addEventListener('click',e=>{
  const contact=e.target.closest?.('[data-contact-id]');
  if(contact&&!guestDemo)directTarget=contact.dataset.contactId;
  const filter=e.target.closest?.('[data-message-kind]');if(!filter)return;
@@ -1828,7 +2155,7 @@ const muraProfileCopy={"ru":["Интересы","Навыки","Связи","Л�
 globalThis.FolkoopMuraProfileLabels=code=>(muraProfileCopy[code]||muraProfileCopy.en).slice(0,4);
 let muraProfileStory=null;
 function muraProfilePractice(r){
- if(!guestDemo||muraProfileStory===null||r!==(muraProfileStory===2?'people':'me'))return '';
+ if(!guestDemo||savings.route()||muraProfileStory===null||r!==(muraProfileStory===2?'people':'me'))return '';
  const c=muraProfileCopy[lang()]||muraProfileCopy.en;
  return '<aside class="mura-message-story mura-profile-story"><img src="./folkoop-guide-wink.webp" alt="" width="36" height="40"><div><strong id="muraProfileStoryTitle">'+esc(c[muraProfileStory])+'</strong><p>'+esc(c[4+muraProfileStory])+'</p><details><summary>'+esc(c[8])+'</summary><label class="sr-only" for="muraProfileNote">'+esc(c[8])+'</label><textarea id="muraProfileNote" rows="2" maxlength="1000" autocomplete="off" aria-describedby="muraProfileNoteHint"></textarea><small id="muraProfileNoteHint">'+esc(c[9])+'</small></details><button type="button" class="text-button" data-mura-profile-return>'+esc(t('profile'))+'</button></div></aside>';
 }
@@ -1879,17 +2206,40 @@ window.addEventListener('folkoop:mura-center-open',e=>{
 });
 const muraTogetherKinds=['need','offer','resource','purchase','project'];
 let muraTogetherKind=null;
+// The same questions have different consequences in a purchase, loan and project.
+const muraChoices={
+ ru:{
+  purchase:['Хочу 2 м³ дров. Соседи уже берут 4. Вместе будет 6 при минимуме 5 м³.','С доставкой?','Уже заказали?','За мои 2 м³ получится 1 790 крон, если разделим доставку на все 6 м³.','Ещё нет. Ждём ответы соседей. Потом организатор сверит цену с продавцом.'],
+  resource:['Как отвезти рассаду на обмен? У Анны есть грузовой велосипед.','Как договориться?','Уже можно забирать?','Я спрошу Анну, свободен ли велосипед в субботу. Предложу вернуть его вечером.','Сначала дождусь ответа Анны. Совпадение с моей просьбой ещё ничего не бронирует.'],
+  project:['У меня рассада на всех соседей. Хочу устроить обмен. С чего начнём?','Кто поможет?','Что ещё нужно?','Я соберу соседей. Кто-то может принести стол, а кто-то — встретить новичков. Каждый выбирает свою задачу.','Нужны место и время. Изменим дату — снова спросим, кто сможет прийти.'],
+  need:['Мне нужен плиткорез на выходные. Покупать ради одной комнаты жалко.','Что спросить?','Нашла подходящий?','Уточню, подходит ли он для моей плитки, когда забрать и когда вернуть.','Пока ищу. Если кто-то предложит плиткорез, сравню условия и спрошу владельца.'],
+  offer:['Я могу сфотографировать вещи после ремонта. Что согласовать заранее?','Что снимать?','Можно публиковать?','Сначала спрошу, какие детали важны и когда отдать фотографии.','Съёмка и публикация — разные вещи. Перед публикацией спрошу разрешения.']
+ },
+ en:{
+  purchase:['I need 2 m³ of firewood. My neighbours confirmed 4. My share takes us past the 5 m³ minimum.','With delivery?','Already ordered?','At 6 m³ in total, my 2 m³ would cost 1,790 SEK if we split delivery by volume.','Not yet. Once everyone responds, the organiser checks the price with the seller.'],
+  resource:['I have seedlings to bring to our swap. Anna has a cargo bike.','What do you ask?','Can you pick it up?','I’ll ask Anna about Saturday and offer to return it in the evening.','I need Anna’s reply first. A match does not reserve anything.'],
+  project:['I have enough plants for my whole street. How do we organise a swap?','Who can help?','What else?','I can invite the neighbours. Someone could bring a table or welcome newcomers. Each person chooses a task.','We need a place and time. If we change the date, we’ll ask everyone again.']
+ },
+ sv:{
+  purchase:['Jag behöver 2 m³ ved. Grannarna har bekräftat 4. Med min del når vi över gränsen på 5 m³.','Med leverans?','Redan beställt?','Vid totalt 6 m³ blir det 1 790 kr för mina 2 m³ om vi delar frakten efter volym.','Inte än. När alla har svarat stämmer den som samordnar köpet av priset med säljaren.'],
+  resource:['Hur får jag med mig plantorna till växtbytet? Anna har en lastcykel.','Vad frågar du?','Kan du hämta den?','Jag frågar Anna om lördag passar och föreslår att jag lämnar tillbaka cykeln på kvällen.','Jag väntar på Annas svar först. En träff i sökningen är ingen bokning.'],
+  project:['Mina plantor räcker till hela gatan. Hur ordnar vi ett växtbyte?','Vem kan hjälpa?','Vad behövs mer?','Jag bjuder in grannarna. Någon kan ta med ett bord eller välkomna nya deltagare. Var och en väljer sin uppgift.','Vi behöver en tid och en plats. Ändrar vi datum frågar vi alla igen.']
+ }
+};
 function muraTogetherPractice(coop){
  if(!guestDemo||coop.kind!==muraTogetherKind)return '';
  const c=muraTogetherCopy[document.documentElement.lang]||muraTogetherCopy.en;
- return '<section class="card mura-together-practice" aria-labelledby="muraPracticeTitle"><h3 id="muraPracticeTitle">'+esc(c[0])+'</h3><p>'+esc(c[7+muraTogetherKinds.indexOf(coop.kind)])+'</p><p class="meta">'+esc(c[1])+'</p><div class="actions"><button type="button" class="button secondary" data-mura-answer="terms">'+esc(c[2])+'</button><button type="button" class="text-button" data-mura-answer="done">'+esc(c[3])+'</button></div><p data-mura-feedback role="status"></p><button type="button" class="text-button" data-mura-together-return>'+esc(c[6])+'</button></section>';
+ const replies=muraChoices[lang()]?.[coop.kind];
+ return '<section class="card mura-together-practice" aria-labelledby="muraPracticeTitle"><h3 id="muraPracticeTitle">'+esc(c[0])+'</h3><p>'+esc(replies?.[0]||c[7+muraTogetherKinds.indexOf(coop.kind)])+'</p>'+(replies?'':'<p class="meta">'+esc(c[1])+'</p>')+'<div class="actions"><button type="button" class="button secondary" data-mura-answer="terms">'+esc(replies?.[1]||c[2])+'</button><button type="button" class="text-button" data-mura-answer="done">'+esc(replies?.[2]||c[3])+'</button></div><p data-mura-feedback role="status"></p><button type="button" class="text-button" data-mura-together-return>'+esc(c[6])+'</button></section>';
 }
 document.addEventListener('click',e=>{
  const answer=e.target.closest('[data-mura-answer]');
  if(answer&&guestDemo){
   const c=muraTogetherCopy[document.documentElement.lang]||muraTogetherCopy.en;
-  answer.closest('.mura-together-practice').querySelector('[data-mura-feedback]').textContent=c[answer.dataset.muraAnswer==='terms'?4:5];
-  window.dispatchEvent(new CustomEvent('folkoop:mura-feedback',{detail:{text:c[answer.dataset.muraAnswer==='terms'?4:5],choice:answer.textContent}}));
+  const terms=answer.dataset.muraAnswer==='terms';
+  const text=muraChoices[lang()]?.[muraTogetherKind]?.[terms?3:4]||c[terms?4:5];
+  answer.closest('.mura-together-practice').querySelector('[data-mura-feedback]').textContent=text;
+  window.dispatchEvent(new CustomEvent('folkoop:mura-feedback',{detail:{text,choice:answer.textContent}}));
  }
  if(e.target.closest('[data-mura-together-return]')&&guestDemo){
   muraTogetherKind=null;
@@ -1989,9 +2339,10 @@ if(emailLink){
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-purchase-jump]');if(!b)return;
  const key=b.dataset.purchaseJump;if(!['offers','members','purchase-progress'].includes(key))return;
- const section=document.querySelector('[data-coop-section="'+key+'"]');if(!section)return;section.open=true;
+ const reopen=b.dataset.purchaseAction==='consent'&&document.querySelector('#netPurchaseReopen');
+ const section=document.querySelector('[data-coop-section="'+key+'"]');if(!section)return;if(!reopen)section.open=true;
  const selectors={quantity:'#netCommitment:not([hidden])',consent:'#netPurchaseConfirm:not([hidden]), #netPurchaseStart:not([hidden])',collection:'#netPurchaseCollected:not([hidden]), #netPurchaseDeliveryPlan:not([hidden]), #netPurchaseDelivered:not([hidden])',outcome:'.card'};
- const target=section.querySelector(selectors[b.dataset.purchaseAction]||'summary')||section.querySelector('summary');
+ const target=reopen||section.querySelector(selectors[b.dataset.purchaseAction]||'summary')||section.querySelector('summary');
  if(!target)return;
  const control=[...target.querySelectorAll('input:not([type=hidden]),select,textarea,button')].find(el=>!el.disabled&&!el.closest('[hidden],[inert]')&&el.getClientRects().length);
  const destination=control||target;

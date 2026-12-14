@@ -39,6 +39,12 @@ const onboardingSteps=[
 const TOUR_PROGRESS_KEY='folkoop-mura-chapters-v1';
 let pendingTourStep=null;
 let pendingTourStory=null;
+let startQuietly=false;
+const browseKey='folkoop-browse-near-v1';
+function browseOnly(value){
+ try{if(value)sessionStorage.setItem(browseKey,'1');else sessionStorage.removeItem(browseKey);}catch{}
+}
+function prefersBrowse(){try{return sessionStorage.getItem(browseKey)==='1';}catch{return false;}}
 const TOUR_STORIES=[['profile','interests','skills','connections','ideas'],['together','need','offer','resource','purchase','project'],['center','communities','people','events'],['city','city-services','city-transport','center-events'],['message','direct','group','project']];
 const TOUR_MAP_KEY='folkoop-mura-map-v1';
 let tourMap={chapters:[],stories:[],last:null};
@@ -205,7 +211,8 @@ function renderMobileChrome(){
  const exitText=lang==='ru'?'Выйти из аккаунта Муры':lang==='sv'?'Lämna Muras konto':lang==='en'?'Leave Mura\'s account':(globalThis.FolkoopExtraCopy?.languages?.[lang]?.network?.home?.demoExit||t('me'));
  const muraPopover=lang==='ru'?'Ты внутри моего FOLKOOP. Смотри мои дела, людей, переписки, черновики и город — здесь ничего не нужно создавать.':lang==='sv'?'Du är inne i mitt FOLKOOP. Utforska mina saker, människor, samtal, utkast och staden — du behöver inte skapa något här.':lang==='en'?"You're inside my FOLKOOP. Explore my things, people, conversations, drafts and city — you don't need to create anything here.":(globalThis.FolkoopExtraCopy?.languages?.[lang]?.network?.home?.demoText||t('intro'));
  const popover=guest?'<aside class="mobile-demo-popover" hidden><strong>Mura</strong><p>'+esc(muraPopover)+'</p><button class="button secondary" type="button" data-action="tutorial">'+esc(t('repeatTutorial'))+'</button><button class="button secondary" type="button" data-mobile-action="exitmura">'+esc(exitText)+'</button></aside>':'';
- const create=active==='together'?'<button id="mobileCreateButton" class="mobile-context-create" type="button" data-mobile-action="create" aria-label="'+esc(t('create'))+'" title="'+esc(t('create'))+'" aria-expanded="false" aria-controls="globalStartMenu">'+icon('plus')+'<span>'+esc(t('create'))+'</span></button>':'';
+ const createLabel=({ru:'Создать',en:'Create',sv:'Skapa',uk:'Створити',fi:'Luo',es:'Crear',bs:'Kreiraj',ar:'إنشاء',fa:'ایجاد',so:'Samee',ku:'Çêke'})[lang]||t('create');
+ const create=active==='together'?'<button id="mobileCreateButton" class="mobile-context-create" type="button" data-mobile-action="create" aria-label="'+esc(createLabel)+'" title="'+esc(createLabel)+'" aria-expanded="false" aria-controls="globalStartMenu">'+icon('plus')+'<span>'+esc(createLabel)+'</span></button>':'';
  dock.innerHTML=create+items;
  dock.hidden=!(guest||context.length);
  document.body.classList.toggle('mobile-context-visible',!dock.hidden);
@@ -339,12 +346,15 @@ function center(){
  if(['center-map','center-events'].includes(subsection))return externalSpace(subsection);
  const city=selectedCity(),goteborg=citySupported(city),mura=isMuraVisit();
  const handoff=cityHandoff&&(!cityHandoff.sourceId.includes('goteborg_')||goteborg)?`<article class="card center-handoff" data-center-story="city-handoff"><span class="badge">${esc(t('city'))} → FOLKOOP</span><h2>${esc(cityHandoff.title)}</h2><p class="meta">${esc(cityHandoff.sourceName)}</p><p>${esc(t('centerCityText'))}</p><p><a class="text-link" href="${esc(cityHandoff.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(cityHandoff.sourceName)} ↗</a></p><div class="actions">${a('communities','communities','text-link')}${a('people','people','text-link')}${a('together','together','text-link')}${a('projects','projects','text-link')}</div></article>`:'';
- const routeCard=(route,iconKey,titleKey,textKey,labelKey)=>`<article class="card center-live-card" data-center-route="${esc(route)}"><span class="small-icon">${icon(iconKey)}</span><h2>${esc(t(titleKey))}</h2><p>${esc(t(textKey))}</p>${a(route,labelKey,'text-link')}</article>`;
+ const tips=globalThis.FolkoopNeighborhood.centerTips(lang);
+ const routeCard=(route,iconKey,index,labelKey)=>`<article class="card center-live-card" data-center-route="${esc(route)}"><span class="small-icon">${icon(iconKey)}</span><h2>${esc(tips[index])}</h2>${a(route,labelKey,'text-link')}</article>`;
  const local=goteborg
   ?`<article class="card center-local-card" data-center-story="local"><span class="badge">${esc(mura?t('centerMuraStatus'):t('centerOnlineStatus'))}</span><h2>${esc(t('centerLocalTitle'))}</h2><p>${esc(t('centerLocalText'))}</p>${mura?`<p class="meta">${esc(t('centerLocalIllustrative'))}</p>`:`<p class="meta">${esc(t('centerLocalExternalNote'))}</p><p><a class="text-link" href="${GOTEBORG_FORUM_URL}" target="_blank" rel="noopener noreferrer">${esc(t('centerLocalExternal'))} ↗</a></p>`}</article>`
   :`<article class="card center-local-card" data-center-story="local"><span class="badge muted-badge">${esc(t('future'))}</span><h2>${esc(t('centerOtherCityTitle'))}</h2><p>${esc(t('centerOtherCityText'))}</p>${city?'':a('me','profileLink','text-link')}</article>`;
  const future=mura?'':`<section class="center-future-grid"><article class="card center-future-card"><span class="badge muted-badge">${esc(t('future'))}</span><span class="small-icon">${icon('me')}</span><h2>${esc(t('centerHostTitle'))}</h2><p>${esc(t('centerHostText'))}</p></article><article class="card center-future-card"><span class="badge muted-badge">${esc(t('future'))}</span><span class="small-icon">${icon('center')}</span><h2>${esc(t('centerPhysicalTitle'))}</h2><p>${esc(t('centerPhysicalText'))}</p></article></section>`;
- return `<section class="center-home"><header class="center-home-hero"><img src="./folkoop-mark.png" alt="" width="58" height="58"><div><p class="eyebrow">FOLKOOP</p><h1>${esc(t('centerOnlineTitle'))}</h1><p>${esc(t('centerOnlineText'))}</p></div><div class="center-home-meta"><span class="badge">${esc(mura?t('centerMuraStatus'):t('centerOnlineStatus'))}</span><span class="meta">${esc(city||'FOLKOOP')}</span></div></header>${handoff}<section class="center-live-grid">${local}${routeCard('communities','communities','centerCommunityTitle','centerCommunityText','communities')}${routeCard('people','people','centerPeopleTitle','centerPeopleText','people')}${routeCard('city','city','centerCityTitle','centerCityText','openCity')}<article class="card center-live-card" data-center-route="action"><span class="small-icon">${icon('project')}</span><h2>${esc(t('centerProjectTitle'))}</h2><p>${esc(t('centerProjectText'))}</p><div class="actions">${a('together','together','text-link')}${a('projects','projects','text-link')}</div></article></section>${future}</section>`;
+ return `<section class="center-home"><header class="center-home-hero"><img src="./folkoop-mark.png" alt="" width="58" height="58"><div><p class="eyebrow">FOLKOOP</p><h1>${esc(globalThis.FolkoopNeighborhood.words(lang)[19])}</h1></div><div class="center-home-meta"><span class="badge">${esc(mura?t('centerMuraStatus'):t('centerOnlineStatus'))}</span><span class="meta">${esc(city||'FOLKOOP')}</span></div></header>${handoff}
+ <div class="center-find">${['center-map','center-events'].map((k,i)=>`<a href="#/center" data-subsection="${k}">${icon(i?'calendar':'map')}${esc(spaceLabel(k))}</a>`).join('')}</div>
+ <section class="center-live-grid">${routeCard('communities','communities',0,'communities')}${routeCard('people','people',1,'people')}${routeCard('city','city',2,'openCity')}<article class="card center-live-card" data-center-route="action"><span class="small-icon">${icon('project')}</span><h2>${esc(tips[3])}</h2><div class="actions">${a('together','together','text-link')}${a('projects','projects','text-link')}</div></article></section>${local}<details class="center-about"><summary>${esc(t('centerOnlineTitle'))}</summary><p>${esc(t('centerOnlineText'))}</p>${[['centerCommunityTitle','centerCommunityText'],['centerPeopleTitle','centerPeopleText'],['centerCityTitle','centerCityText'],['centerProjectTitle','centerProjectText']].map(([title,body])=>`<h3>${esc(t(title))}</h3><p>${esc(t(body))}</p>`).join('')}${future}</details></section>`;
 }
 const appearanceCopy={
  ru:['Оформление','Светлое','Тёмное','Как на устройстве','Меньше анимации','Сохраняется в этом браузере'],
@@ -464,6 +474,38 @@ const muraEntryCopy={
 };
 const muraEntrySource=()=>muraEntryCopy[lang]||muraEntryCopy.en;
 const entrySource=()=>entryCopy[lang]||entryCopy.en;
+// The three invitations only ever open authored Mura stories. No live membership.
+const entryExamples={
+ ru:'Я покажу свой FOLKOOP изнутри. С чего начнём?|Купить вместе|Сколько я заплачу за дрова с доставкой?|Взять на время|Как одолжить грузовой велосипед?|Собрать людей|Кто поможет устроить обмен растениями?|Свернуть чат|Развернуть чат|Показать расчёт',
+ sv:'Jag visar dig hur jag använder FOLKOOP. Vad vill du prova?|Köpa tillsammans|Vad kostar min ved med leverans?|Låna en sak|Hur lånar jag en lastcykel?|Samla en grupp|Vem vill ordna ett växtbyte med mig?|Minimera chatten|Öppna chatten|Visa uträkningen',
+ en:'Let me show you how I use FOLKOOP. What would you like to try?|Buy together|How much is my firewood with delivery?|Borrow something|How can I borrow a cargo bike?|Bring people together|Who can help me run a plant swap?|Minimize chat|Expand chat|Show the calculation',
+ uk:'Покажу, як я користуюся FOLKOOP. З чого почнемо?|Купити разом|Скільки коштуватимуть дрова з доставкою?|Взяти на час|Як позичити вантажний велосипед?|Зібрати людей|Хто допоможе організувати обмін рослинами?|Згорнути чат|Розгорнути чат|Показати розрахунок',
+ fi:'Näytän, miten käytän FOLKOOPia. Mistä aloitetaan?|Osta yhdessä|Mitä polttopuuni maksavat toimituksineen?|Lainaa tavara|Miten lainaan tavarapyörän?|Kokoa porukka|Kuka auttaisi järjestämään kasvien vaihtotapahtuman?|Pienennä keskustelu|Avaa keskustelu|Näytä laskelma',
+ bs:'Pokazat ću ti kako koristim FOLKOOP. Odakle počinjemo?|Kupimo zajedno|Koliko koštaju moja drva s dostavom?|Posudi nešto|Kako da posudim teretni bicikl?|Okupi ljude|Ko će mi pomoći da organizujem razmjenu biljaka?|Smanji razgovor|Proširi razgovor|Prikaži obračun',
+ es:'Te enseño cómo uso FOLKOOP. ¿Por dónde empezamos?|Comprar en grupo|¿Cuánto me cuesta la leña con entrega?|Pedir algo prestado|¿Cómo consigo una bici de carga prestada?|Reunir a gente|¿Quién me ayuda a organizar un intercambio de plantas?|Minimizar el chat|Ampliar el chat|Ver el cálculo',
+ ar:'سأريك كيف أستخدم FOLKOOP. من أين نبدأ؟|الشراء معًا|كم أدفع مقابل الحطب مع التوصيل؟|استعارة غرض|كيف أستعير دراجة لنقل البضائع؟|جمع الناس|من يساعدني في تنظيم لقاء لتبادل النباتات؟|تصغير المحادثة|توسيع المحادثة|عرض الحساب',
+ fa:'نشانت می‌دهم چطور از FOLKOOP استفاده می‌کنم. از کجا شروع کنیم؟|خرید گروهی|هیزم با هزینهٔ تحویل برایم چقدر می‌شود؟|قرض گرفتن وسیله|چطور یک دوچرخهٔ باری قرض بگیرم؟|جمع کردن افراد|چه کسی در برگزاری برنامهٔ تبادل گیاه کمکم می‌کند؟|کوچک کردن گفتگو|باز کردن گفتگو|نمایش محاسبه',
+ so:'Aan ku tuso sida aan u isticmaalo FOLKOOP. Xaggee ka bilownaa?|Wada iibso|Immisa ayaan ka bixinayaa xaabada iyo keenisteeda?|Wax amaaho|Sideen u amaahan karaa baaskiil xamuul?|Dad isu keen|Yaa iga caawin kara abaabulka isdhaafsiga dhirta?|Yaree sheekada|Fur sheekada|Tus xisaabta',
+ ku:'Ez ê nîşanî te bidim ka FOLKOOP çawa bi kar tînim. Em ji ku dest pê bikin?|Bi hev re bikirin|Bi radestkirinê re ez ê ji bo daran çiqas bidim?|Tiştek deyn bike|Ez çawa bisîkleteke barê deyn bikim?|Mirovan bicivîne|Kî dê di guherîna nebatan de alîkariya min bike?|Sohbetê biçûk bike|Sohbetê veke|Hesabê nîşan bide'
+};
+const exampleText=i=>(entryExamples[lang]||entryExamples.en).split('|')[i];
+const exampleKinds=['purchase','resource','project'];
+function renderEntryExamples(gate,show){
+ let box=gate.querySelector('.entry-examples');
+ if(!box){
+  box=document.createElement('div');box.className='entry-examples';
+  gate.querySelector('#entryGateBody').after(box);
+ }
+ gate.classList.toggle('entry-benefits',show);
+ box.hidden=!show;
+ if(!show){box.replaceChildren();return;}
+ const neighborhood=globalThis.FolkoopNeighborhood,w=neighborhood.words(lang);
+ gate.querySelector('#entryGateTitle').textContent=w[0];
+ gate.querySelector('#entryGateBody').textContent=w[1];
+ gate.querySelector('#entryGateNote').textContent=w[22];
+ gate.querySelector('[data-entry="guest"]').textContent=w[7];
+ box.innerHTML=neighborhood.invitation(lang,exampleKinds.map((_,i)=>exampleText(i*2+1)),globalThis.FolkoopMuraQuote?.(),esc);
+}
 function ensureEntryGate(){
  let gate=document.getElementById('folkoopEntryGate');
  if(gate)return gate;
@@ -528,20 +570,24 @@ function showEntryGate(noteOverride='',afterMuraExit=entryGateAfterMuraExit){
   trialPanel.replaceChildren();
  }
  if(workshopEntry&&!afterMuraExit){const w=globalThis.FolkoopWorkshop.entry(lang);gate.querySelector('#entryGateTitle').textContent=w.title;gate.querySelector('#entryGateBody').textContent=w.body;gate.querySelector('#entryGateNote').textContent=w.note;guestButton.textContent=w.start;}
+ renderEntryExamples(gate,!afterMuraExit&&!firstContactTrial&&!workshopEntry);
+ if(gate.classList.contains('entry-benefits'))gate.querySelector('#entryGateTitle').tabIndex=-1;
  gate.dir=['ar','fa'].includes(lang)?'rtl':'ltr';
  gate.hidden=false;document.body.classList.add('entry-gate-open');
  globalThis.FolkoopGuide?.element?.().setAttribute('hidden','');globalThis.FolkoopGuide?.syncModal?.();
+ if(gate.classList.contains('entry-benefits'))gate.querySelector('#entryGateTitle').focus({preventScroll:true});
 }
 function hideEntryGate(){
  const gate=ensureEntryGate();gate.hidden=true;document.body.classList.remove('entry-gate-open');globalThis.FolkoopGuide?.syncModal?.();
  globalThis.FolkoopGuide?.element?.().removeAttribute('hidden');
 }
-function setEntryMode(mode,browseRoute='',focusKind=''){
+function setEntryMode(mode,browseRoute='',focusKind='',example=''){
  guestPathsExpanded=false;entryGateAfterMuraExit=false;entryModeMemory=mode;
  const target=mode==='guest'&&['center','together','projects'].includes(browseRoute)?browseRoute:null;
  try{sessionStorage.setItem(ENTRY_KEY,mode);if(mode==='guest')storage?.setItem(LANGUAGE_KEY,'done');}catch{}
  hideEntryGate();
  if(mode==='guest'&&!target){pendingTourStep=tourMap.last?.chapter??(tourProgress.state==='done'?0:tourProgress.step);pendingTourStory=tourMap.last?.story||null;}
+ if(mode==='guest'&&!target&&exampleKinds.includes(example)){pendingTourStep=1;pendingTourStory=example;}
  window.dispatchEvent(new CustomEvent('folkoop:guest-demo',{detail:{enabled:mode==='guest',target:mode==='guest'?(target||'tour'):mode,focusKind:target==='together'?focusKind:'',workshop:workshopEntry&&target==='projects'}}));
  if(mode==='guest'){
   if(target){current=target;location.hash='#/'+target;render();requestAnimationFrame(()=>$('#mobilePrimaryNav a[aria-current="page"]')?.focus({preventScroll:true}));return;}
@@ -940,7 +986,6 @@ const muraDialogue={
  en:['I’m Mura. I love plants and photography. What would you like to know?','My neighbours and I buy firewood and share things. What shall I show you?','Here are my neighbours and communities. Who shall we meet?','The city can help with our plans too. What interests you?','Plans begin with a conversation. Which chat shall we open?'],
  sv:['Jag är Mura. Jag gillar växter och foto. Vad vill du veta?','Vi köper ved tillsammans och delar saker. Vad vill du se?','Här finns mina grannar och gemenskaper. Vem vill du träffa?','Staden kan också hjälpa oss. Vad är du nyfiken på?','Planer börjar med ett samtal. Vilken chatt vill du öppna?']
 };
-const dialogueAnswer=label=>({ru:'Покажи: ',en:'Show me: ',sv:'Visa: '}[lang]||'')+label;
 function tutorialText(step){
  if(step.id.startsWith('chapter-'))return chapterText(4+onboardingSteps.indexOf(step));
  if(muraStoryCopy[lang]?.[step.id])return muraStoryCopy[lang][step.id][1];
@@ -1118,6 +1163,16 @@ function mountMuraStory(){
  let slot=dialog.querySelector('#muraChatStory');
  if(!slot){slot=document.createElement('div');slot.id='muraChatStory';dialog.querySelector('#onboardingBody').after(slot);}
  slot.append(root);
+ if(story==='purchase'&&document.querySelector('[data-purchase-journey]')){
+  const price=document.createElement('button');price.type='button';price.className='text-button';
+  price.dataset.muraShowPrice='';price.textContent=exampleText(9);
+  const links=document.createElement('div');links.className='mura-purchase-links';links.append(price);slot.prepend(links);
+  const comparison=document.querySelector('[data-coop-section="compare"] summary span');
+  if(comparison){
+   const offers=document.createElement('button');offers.type='button';offers.className='text-button';
+   offers.dataset.muraShowOffers='';offers.textContent=lang==='ru'?'Сравнить цены':comparison.textContent;links.append(offers);
+  }
+ }
  dialog.dataset.chatStory='true';document.body.classList.add('mura-chat-story-open');
  dialog.querySelectorAll('#onboardingCopy > .actions,.mura-dialog-detail').forEach(el=>el.hidden=true);
  let chosen=dialog.querySelector('#muraChatChoice');
@@ -1151,6 +1206,16 @@ document.addEventListener('change',e=>{
  if(e.target.matches('textarea'))muraChatFeedback(c[activeMuraStory.chapter===4?1:0]);
  if(e.target.matches('input[type="checkbox"]'))muraChatFeedback(c[2]);
 });
+function foldMuraChat(dialog,folded){
+ dialog.classList.toggle('is-folded',folded);
+ const button=dialog.querySelector('[data-mura-fold]');
+ const label=exampleText(folded?8:7);
+ button.setAttribute('aria-expanded',String(!folded));
+ button.setAttribute('aria-label',label);
+ button.title=label;
+ button.innerHTML=folded?'<span>'+esc(helperSource().name)+'</span>'+icon('arrow'):'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/></svg>';
+ if(!folded)requestAnimationFrame(updateOnboardingScrollCue);
+}
 function ensureOnboarding(){
  let dialog=document.getElementById('onboarding');
  if(dialog)return dialog;
@@ -1159,7 +1224,8 @@ function ensureOnboarding(){
  dialog.className='onboarding';
  dialog.hidden=true;
  dialog.dataset.story='true';
- dialog.innerHTML='<div class="onboarding-backdrop"></div><div id="onboardingSpotlight" class="onboarding-spotlight" aria-hidden="true"></div><section class="onboarding-card" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle"><div class="onboarding-head"><div class="onboarding-guide"><img class="onboarding-portrait" src="./folkoop-guide-confident.webp" alt="" width="48" height="52"><span id="onboardingGuideName"></span></div><button type="button" class="text-button" data-onboarding="skip"></button></div><h2 id="onboardingTitle"></h2><div class="onboarding-copy" id="onboardingCopy"><p id="onboardingBody"></p><div class="onboarding-scroll-cue" id="onboardingScrollCue" aria-hidden="true"><span>⌄</span></div></div><div class="onboarding-actions"><button type="button" class="button secondary" data-onboarding="back"></button><button type="button" id="onboardingProgress" class="onboarding-progress text-button" aria-expanded="false" aria-controls="onboardingChapter"></button><button type="button" class="button" data-onboarding="next"></button></div></section>';
+ dialog.innerHTML='<div class="onboarding-backdrop"></div><div id="onboardingSpotlight" class="onboarding-spotlight" aria-hidden="true"></div><section class="onboarding-card" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle"><div class="onboarding-head"><div class="onboarding-guide"><img class="onboarding-portrait" src="./folkoop-guide-confident.webp" alt="" width="48" height="52"><span id="onboardingGuideName"></span></div><button type="button" class="text-button" data-onboarding="skip"></button><button type="button" data-mura-fold aria-controls="onboardingCopy"></button></div><h2 id="onboardingTitle"></h2><div class="onboarding-copy" id="onboardingCopy"><p id="onboardingBody"></p><div class="onboarding-scroll-cue" id="onboardingScrollCue" aria-hidden="true"><span>⌄</span></div></div><div class="onboarding-actions"><button type="button" class="button secondary" data-onboarding="back"></button><button type="button" id="onboardingProgress" class="onboarding-progress text-button" aria-expanded="false" aria-controls="onboardingChapter"></button><button type="button" class="button" data-onboarding="next"></button></div></section>';
+ dialog.querySelector('.onboarding-guide').append(dialog.querySelector('#onboardingTitle'));
  document.body.append(dialog);
  const picker=document.createElement('select');
  picker.id='onboardingChapter';
@@ -1214,8 +1280,10 @@ function showOnboarding(step=0){
  if(current!==item.route){current=item.route;history.replaceState(null,'','#/'+item.route);render();}
  // Select existing read-only objects, not a duplicate card inside the tour.
  window.dispatchEvent(new CustomEvent('folkoop:mura-story',{detail:{scene:item.story||'profile'}}));
- dialog.querySelector('#onboardingProgress').textContent=(onboardingStep+1)+' / '+onboardingSteps.length+' · '+tutorialTitle(item);
+ dialog.querySelector('#onboardingProgress').textContent=(onboardingStep+1)+' / '+onboardingSteps.length;
+ dialog.querySelector('#onboardingProgress').title=t('tutorialProgress');
  dialog.querySelector('#onboardingGuideName').textContent=source.name;
+ foldMuraChat(dialog,false);
  dialog.querySelector('#onboardingTitle').textContent=tutorialTitle(item);
  const picker=dialog.querySelector('#onboardingChapter');
  picker.hidden=true;
@@ -1248,7 +1316,7 @@ function showOnboarding(step=0){
  profileStories.hidden=item.id!=='chapter-profile';
  const profileLabels=globalThis.FolkoopMuraProfileLabels?.(lang)||[];
  profileStories.innerHTML=item.id==='chapter-profile'?['interests','skills','connections','ideas'].map((kind,i)=>'<button type="button" class="button secondary" data-mura-profile="'+kind+'">'+esc(profileLabels[i]||t('me'))+' →</button>').join(''):'';
- for(const group of [stories,centerStories,cityStories,messageStories,profileStories])for(const button of group.querySelectorAll('button'))button.textContent=(lang==='ru'?({need:'Что тебе нужно?',offer:'Чем ты помогаешь?',resource:'Покажи общие вещи',purchase:'Как покупаете вместе?',project:'Покажи проекты'})[button.dataset.muraTogether]:null)||dialogueAnswer(button.textContent.replace(/ →$/,''));
+ for(const group of [stories,centerStories,cityStories,messageStories,profileStories])for(const button of group.querySelectorAll('button'))button.textContent=(lang==='ru'?({need:'Что тебе нужно?',offer:'Чем ты помогаешь?',resource:'Покажи общие вещи',purchase:'Как покупаете вместе?',project:'Покажи проекты'})[button.dataset.muraTogether]:null)||button.textContent.replace(/ →$/,'');
  const copy=dialog.querySelector('#onboardingCopy');if(copy){copy.scrollTop=0;copy.onscroll=updateOnboardingScrollCue;}
  let map=dialog.querySelector('[data-tour-map-host]');
  if(!map){map=document.createElement('div');map.dataset.tourMapHost='';profileStories.after(map);}
@@ -1416,6 +1484,9 @@ window.addEventListener('folkoop:language-picked',e=>{
  languageOnlyFlow=false;firstVisitFlow=false;
 });
 window.addEventListener('folkoop:open-entry',e=>{entryGateAfterMuraExit=e.detail?.source==='guest-exit';showEntryGate(e.detail?.note||'',entryGateAfterMuraExit);});
+window.addEventListener('folkoop:mura-price-controls',()=>{
+ if(onboardingOpen&&activeMuraStory?.story==='purchase')foldMuraChat(ensureOnboarding(),true);
+});
 window.addEventListener('folkoop:network-rendered',e=>{
  attachNextStory();
  if(activeMuraStory&&onboardingOpen)requestAnimationFrame(mountMuraStory);
@@ -1429,9 +1500,25 @@ window.addEventListener('folkoop:mura-together-return',()=>{if(isMuraVisit())sho
 window.addEventListener('folkoop:mura-center-return',()=>{if(isMuraVisit())showOnboarding(2);});
 window.addEventListener('folkoop:mura-message-return',()=>{if(isMuraVisit())showOnboarding(4);});
 window.addEventListener('folkoop:mura-profile-return',()=>{if(isMuraVisit())showOnboarding(0);});
+document.addEventListener('toggle',event=>{
+ if(event.target.open&&event.target.matches?.('[data-price-estimate] details')){
+  requestAnimationFrame(()=>event.target.scrollIntoView({block:'center',behavior:'instant'}));
+ }
+},true);
 window.addEventListener('folkoop:mura-tour-ready',()=>{
  if(pendingTourStep===null)return;
  const step=pendingTourStep,story=pendingTourStory;pendingTourStep=null;pendingTourStory=null;openMappedStory(step,story);
+ if(startQuietly){
+  startQuietly=false;
+  const dialog=ensureOnboarding();
+  foldMuraChat(dialog,true);
+  requestAnimationFrame(()=>{
+   const card=document.querySelector('#networkPanel .coop-summary');
+   if(card&&dialog.classList.contains('is-folded')){
+    card.tabIndex=-1;card.focus({preventScroll:true});window.scrollTo(0,0);
+   }
+  });
+ }
 });
 window.addEventListener('folkoop:helper-toggle',()=>{
  if(onboardingOpen)return;
@@ -1439,6 +1526,7 @@ window.addEventListener('folkoop:helper-toggle',()=>{
 });
 window.addEventListener('hashchange',()=>{if(onboardingOpen&&C.route(location.hash)!==(activeMuraStory?.route||onboardingSteps[onboardingStep].route)){restoreMuraPractice();activeMuraStory=null;saveTourProgress('paused');onboardingOpen=false;ensureOnboarding().hidden=true;globalThis.FolkoopGuide?.syncModal?.();}capture();current=C.route(location.hash);formKind=null;closeMenu();closeMobileDemo();closeStartMenu();render(true);window.scrollTo(0,0);});
 document.addEventListener('click',e=>{
+ if(onboardingOpen&&activeMuraStory&&e.target.closest('[data-peer-match]'))finishOnboarding();
  const mobileAction=e.target.closest('[data-mobile-action]');
  if(mobileAction){
   const action=mobileAction.dataset.mobileAction;
@@ -1456,6 +1544,14 @@ document.addEventListener('click',e=>{
   if(!['center','need','offer','projects'].includes(choice))return;
   setEntryMode('guest',choice==='center'?'center':choice==='projects'?'projects':'together',choice==='need'||choice==='offer'?choice:'');
   return;
+ }
+ if(e.target.closest('.entry-benefits:not([hidden]) [data-browse-near]')){
+  browseOnly(true);setEntryMode('guest','together');return;
+ }
+ const example=e.target.closest('.entry-benefits:not([hidden]) [data-entry-example]');
+ if(example&&exampleKinds.includes(example.dataset.entryExample)){
+  startQuietly=true;browseOnly(true);
+  setEntryMode('guest','','',example.dataset.entryExample);return;
  }
  const entry=e.target.closest('[data-entry]');
  if(entry){
@@ -1479,7 +1575,7 @@ document.addEventListener('click',e=>{
     current='home';history.replaceState(null,'','#/home');render();return;
    }
    if(workshopEntry){try{sessionStorage.setItem('folkoop-workshop-visit','active');sessionStorage.setItem('folkoop-workshop-language',lang);}catch{}setEntryMode('guest','projects');return;}
-   setEntryMode('guest');return;
+   browseOnly(false);setEntryMode('guest');return;
   }
   if(action==='email'){
    // Crossing from Mura into account access is a hard shell boundary: remove the
@@ -1547,6 +1643,30 @@ document.addEventListener('click',e=>{
   }
   activeMuraStory.route=C.route(location.hash);
   mountMuraStory();requestAnimationFrame(mountMuraStory);
+  return;
+ }
+ const fold=e.target.closest('[data-mura-fold]');
+ if(fold&&onboardingOpen){
+  const dialog=ensureOnboarding();
+  browseOnly(!dialog.classList.contains('is-folded'));
+  foldMuraChat(dialog,!dialog.classList.contains('is-folded'));fold.focus({preventScroll:true});return;
+ }
+ if(e.target.closest('[data-volume-pick],[data-volume-mode]')&&onboardingOpen&&activeMuraStory?.story==='purchase'){
+  const dialog=ensureOnboarding();
+  if(!dialog.classList.contains('is-folded')){
+   foldMuraChat(dialog,true);
+   e.target.closest('[data-volume-pricing]')?.scrollIntoView({block:'center',behavior:'instant'});
+  }
+  return;
+ }
+ if(e.target.closest('[data-mura-show-price],[data-mura-show-offers]')&&onboardingOpen&&activeMuraStory?.story==='purchase'){
+  const comparison=e.target.closest('[data-mura-show-offers]')&&document.querySelector('[data-coop-section="compare"]');
+  if(comparison)comparison.open=true;
+  const estimate=comparison||document.querySelector('[data-volume-pricing]')||document.querySelector('[data-price-estimate]')||document.querySelector('[data-purchase-journey]');
+  if(estimate){
+   foldMuraChat(ensureOnboarding(),true);
+   estimate.tabIndex=-1;estimate.focus({preventScroll:true});estimate.scrollIntoView({block:'center',behavior:'instant'});
+  }
   return;
  }
  const onboarding=e.target.closest('[data-onboarding]');
@@ -1638,6 +1758,7 @@ ensureHelper();
 globalThis.FolkoopGuide?.home({instant:true});
 render();
 function startFullIntroduction(restart=false){
+ browseOnly(false);
  onboardingOpen=false;
  const dialog=ensureOnboarding();dialog.hidden=true;
  helperOpen=false;updateHelper();firstVisitFlow=false;languageOnlyFlow=false;
@@ -1660,6 +1781,7 @@ if(!onboardingSuppressed){
  if(introParam==='1')setTimeout(startFullIntroduction,120);
  else if(!languageChosen)setTimeout(startFirstVisit,120);
  else if(!entryMode)setTimeout(()=>{entryGateAfterMuraExit=false;showEntryGate('',false);},120);
+ else if(entryMode==='guest'&&prefersBrowse()){ /* A deliberate self-guided visit stays quiet on reload. */ }
  else if(entryMode==='guest'&&tourProgress.state==='active')setTimeout(()=>startFullIntroduction(),120);
  else if(entryMode==='guest'&&tourProgress.state==='new'&&!onboardingDone&&!firstContactTrial)setTimeout(()=>startFullIntroduction(),120);
 }

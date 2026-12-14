@@ -17,6 +17,11 @@ BANNED_MURA=('пилот','демо','учебн','пример','регистр
 
 async def assert_mura_immersed(page,scope='body'):
  text=(await page.locator(scope).inner_text()).lower()
+ # Allow the explicit illustration label only inside its own scope.
+ label=page.locator(scope).locator('.near-mura:visible')
+ if await label.count():
+  await expect(label).to_have_text('Примеры Муры')
+  text=text.replace('примеры муры','',1)
  for banned in BANNED_MURA:
   assert banned not in text,(banned,text[:800])
  assert await page.locator('#folkoopEntryGate:visible').count()==0
@@ -46,10 +51,10 @@ async def main():
   await expect(page.locator('#folkoopEntryGate')).to_be_visible()
   assert await page.locator('[data-entry-language]').count()==11
   await set_fixture_language(page, 'ru')
-  await expect(page.locator('#entryGateTitle')).to_have_text('Привет! Я Мура')
-  await expect(page.locator('#entryGateBody')).to_contain_text('покажу свой FOLKOOP изнутри')
+  await expect(page.locator('#entryGateTitle')).to_have_text('Что сделаем вместе?')
+  await expect(page.locator('#entryGateBody')).to_contain_text('как мы с соседями экономим')
   await expect(page.locator('[data-entry="email"]')).to_be_hidden()
-  await expect(page.locator('[data-entry="guest"]')).to_have_text('Зайти в аккаунт Муры')
+  await expect(page.locator('[data-entry="guest"]')).to_have_text('Экскурсия с Мурой')
   await page.screenshot(path=str(OUT/'folkoop-v037-entry-choice-mobile.png'),full_page=True)
   passed.append('First visit leads into Mura without surfacing registration')
 

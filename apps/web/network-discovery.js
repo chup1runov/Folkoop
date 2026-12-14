@@ -68,5 +68,80 @@ const copy={
  ku:'Tomarkirî|Tomar bike|Tomarkirî|Eleqeya min tune|Veşartiyan vegerîne|Vebijark|Paşve|Vebijarkên din|Hê vebijarkên din tune|Ragihandinên tomarkirî yên berdest tune ne.|Hilbijartin di vê gerokê de ji bo her hesabî cuda dimînin.|Tomarkirin neçû. Hilbijartin heta girtina rûpelê dimînin.|Armanca min a 7 rojan|Encameke karê ku beşdarekî din piştrast bike.|Dest pê bike|Armanc pêk hat|Dem qediya. Tu dikarî armanceke nû hilbijêrî.|Encamên piştrastkirî|Karan veke|Armanceke nû|Armancê rake|Heta|Girtî|Heta 100 tomarkirî û 100 veşartî. Yekê rake ku yeke nû lê zêde bikî.|Pêşî eleqe, paşê cure û nivîskarên cuda. Yên tevlîbûyî piştî nûyan.|Mînaka Mura: tomarkirinê biceribîne; armancên kesane di hesabê te de ne.|Daneyan nû bike ku pêşketinê bibînî.|Tenê ragihandinên tomarkirî yên niha berdest tên nîşandan.|Lihevhatin di sernavê de|Dîroka amûrê kontrol bike.|Tomarkiriyan paqij bike'
 };
 const text=i=>(copy[document.documentElement.lang]||copy.en).split('|')[i];
-globalThis.FolkoopDiscovery=Object.freeze({read,change,clean,rank,goalProgress,text});
+// Deliberately narrow matching. Only the same subject in two visible titles can
+// suggest a pair. A district breaks ties, and never qualifies a pair by itself.
+const peerNoise=new Set((
+ 'majorna hisingen linnéstaden bergsjön angered kortedala frölunda centrum мажорна майорна хисинген '+
+ 'sale sell selling buy buying wanted give away children child kids baby new small large old used good condition available '+
+ 'куплю покупка продажа продам продаю детский детская детское детские детского детскую детей ребенок новый новая новое новые маленький большая большой '+
+ 'säljes säljer köper köpes försäljning barn barnens liten stor nya nuevo nueva infantil venta vendo busco '+
+ 'göteborg göteborgs goteborg gothenburg gbg olofstorp stockholm sverige sweden гетеборг гетеборге стокгольм швеция швеции '+
+ 'нужен нужна нужно нужны надо ищу ищем требуется срочно взять одолжить одолжу дам отдам есть могу можем помогу помощь помочь хочу всех может предлагаю предлагается рядом район районе центр города город время сегодня завтра теперь прошу пожалуйста выходные выходных суббота субботу воскресенье неделе неделю день дня вечер для или где кто мне нас вам как что чтобы бесплатно вместе общий общая общие '+
+ 'the and for can need needs needed looking want wanted help find have gives give offer offers offering lend lending loan borrow borrowing rent rental share shared available someone anyone with this that from nearby local city area today tomorrow weekend saturday sunday week free morning evening day afternoon days one our your you use '+
+ 'och som för jag vi du med till ska att behöver sökes söker söka vill kan hjälpa hjälp låna lånar lånas hyra hyr dela delar delad delat finns tillgänglig erbjuder någon någonstans över helg helgen idag imorgon här nära gratis dag dagar vecka veckan '+
+ 'потрібен потрібна потрібно шукаю шукаємо позичити допоможу допомога допомогти пропоную маю для вихідні сьогодні завтра поруч '+
+ 'tarvitsen tarvitaan etsin haen lainata lainaan voin auttaa apua tarjolla ilmainen viikonlopuksi tänään huomenna '+
+ 'trebam treba tražim mogu nudim pomoć pomoći posuditi posudim besplatno vikend danas sutra blizu '+
+ 'busco necesito prestar prestado ofrezco quiero puede puedo ayuda ayudar para con del por los las esta este semana fin hoy mañana gratis cerca '+
+ 'أحتاج احتاج أريد اريد ابحث أبحث عرض يمكن إعارة استعارة مساعدة اليوم غدا مجانا على إلى لدي متاح '+
+ 'نیاز دارم خواهم دنبال قرض کمک برای امروز فردا رایگان نزدیک توانم '+
+ 'waxaan rabaa baahanahay raadinayaa caawin kara hayaa amaah maanta berri bilaash '+
+ 'dixwazim hewce dikarim alîkarî deyn îro sibê belaş'
+).split(' '));
+const words=value=>typeof value==='string'?value.normalize('NFKC').toLowerCase().replace(/ё/g,'е').match(/[\p{L}\p{M}]+/gu)||[]:[];
+const subjects=x=>new Set(words(x.title).filter(w=>w.length>=3&&!peerNoise.has(w)));
+// Skip obvious contact details rather than repeating them on another card.
+// Normalization handles fullwidth punctuation. Phone digits may use other scripts.
+function plainTitle(title){
+ if(typeof title!=='string'||title.length>120)return false;
+ const t=title.normalize('NFKC').replace(/\p{Cf}/gu,'');
+ return !/[@<>]|https?:|www\s*\.|[\p{L}\p{Nd}-]+\.\p{L}{2,}|\p{Nd}(?:[\s\p{P}+]*\p{Nd}){6}/iu.test(t);
+}
+const escPeer=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function peerMatches({coop,items=[],hidden=[],blocks=[]}={}){
+ if(!Array.isArray(items)||!Array.isArray(hidden)||!Array.isArray(blocks))return [];
+ const ignored=new Set(hidden),blocked=new Set(blocks.map(b=>b?.target_id));
+ const visible=x=>validId(x?.id)&&validId(x.owner_id)&&!ignored.has(x.id)&&!blocked.has(x.owner_id)&&
+  ['open','active'].includes(x.status)&&['need','offer','resource'].includes(x.kind)&&
+  plainTitle(x.title);
+ if(!visible(coop))return [];
+ const base=subjects(coop),place=words(coop.location_text);
+ if(!base.size)return [];
+ const seen=new Set(),matches=[];
+ for(const item of items){
+  if(!visible(item)||item.id===coop.id||item.owner_id===coop.owner_id||seen.has(item.id)||(coop.kind==='need')===(item.kind==='need'))continue;
+  const otherPlace=words(item.location_text),places=new Set([...place,...otherPlace]);
+  const count=[...subjects(item)].filter(w=>base.has(w)&&!places.has(w)).length;
+  if(!count)continue;
+  seen.add(item.id);
+  const local=place.length>0&&place.join(' ')===otherPlace.join(' ');
+  matches.push({id:item.id,title:item.title,kind:item.kind,count,local});
+ }
+ return matches.sort((a,b)=>b.count-a.count||Number(b.local)-Number(a.local)||a.id.localeCompare(b.id,'en')).slice(0,3);
+}
+// Draft labels. The link opens an existing card, never a request, booking or chat.
+const peerCopy={
+ ru:'Может подойти|Кому это может пригодиться|Совпали слова в названиях. Уточни условия у автора.',
+ en:'Possible matches|Related requests|The titles share words. Check the terms with the author.',
+ sv:'Kan passa|Liknande förfrågningar|Rubrikerna har ord gemensamt. Fråga den som lagt ut annonsen om villkoren.',
+ uk:'Може підійти|Кому це може знадобитися|Збіг слів у назвах. Уточни умови в автора.',
+ fi:'Mahdollisia vaihtoehtoja|Samankaltaisia pyyntöjä|Otsikoissa on samoja sanoja. Tarkista ehdot ilmoittajalta.',
+ bs:'Moguće ponude|Slični zahtjevi|Naslovi imaju zajedničke riječi. Provjeri uslove s autorom.',
+ es:'Te podría servir|Solicitudes similares|Los títulos tienen palabras en común. Consulta las condiciones con quien publicó el anuncio.',
+ ar:'قد يناسبك|طلبات مشابهة|هناك كلمات مشتركة في العناوين. اسأل صاحب الإعلان عن الشروط.',
+ fa:'شاید مناسب باشد|درخواست‌های مشابه|عنوان‌ها واژه‌های مشترک دارند. شرایط را از آگهی‌دهنده بپرسید.',
+ so:'Wax ku habboon|Codsiyo la mid ah|Cinwaannadu erayo ayay wadaagaan. Shuruudaha kala hubi qofka soo qoray.',
+ ku:'Dibe ku li te were|Daxwazên mîna vê|Di sernavan de peyvên hevpar hene. Şertan ji nivîskar bipirse.'
+};
+function renderPeers({coop,items,hidden,blocks,kindLabel,loadedAt,now=Date.now(),online=true,available=true}={}){
+ if(!online||!available||!Number.isFinite(loadedAt)||!Number.isFinite(now)||now<loadedAt||now-loadedAt>=60000||typeof kindLabel!=='function')return '';
+ const matches=peerMatches({coop,items,hidden,blocks});
+ if(!matches.length)return '';
+ const labels=(peerCopy[document.documentElement.lang]||peerCopy.en).split('|');
+ const heading=labels[coop.kind==='need'?0:1];
+ const link=x=>`<button type="button" class="peer-match" data-coop="open" data-peer-match data-id="${escPeer(x.id)}"><span>${escPeer(kindLabel(x.kind))}</span><bdi>${escPeer(x.title)}</bdi><span aria-hidden="true">↗</span></button>`;
+ return `<aside class="peer-matches" data-peer-matches aria-label="${escPeer(heading)}"><h3>${escPeer(heading)}</h3><p class="meta">${escPeer(labels[2])}</p>${matches.map(link).join('')}</aside>`;
+}
+
+globalThis.FolkoopDiscovery=Object.freeze({read,change,clean,rank,goalProgress,text,peerMatches,renderPeers,plainTitle});
 })();

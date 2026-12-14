@@ -58,7 +58,11 @@ async def main():
    elif '/fk_purchase_offer_choice?' in url: result=state['choice']
    elif any(x in url for x in ['/fk_communities?','/fk_memberships?','/fk_blocks?','/fk_conversations?','/fk_conversation_members?','/fk_conversation_invites?']):
     result=[]
-   await route.fulfill(body=json.dumps(result),content_type='application/json')
+   # Match PostgREST for complete synthetic lists. Missing totals must keep real writes disabled.
+   headers={'access-control-expose-headers':'content-range'}
+   if isinstance(result,list) and route.request.method=='GET':
+    headers['content-range']=f'0-{len(result)-1}/{len(result)}' if result else '*/0'
+   await route.fulfill(body=json.dumps(result),content_type='application/json',headers=headers)
 
   await context.route('**/*',routing)
   page=await context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
@@ -78,6 +82,7 @@ async def main():
   await page.click('#netProfile button')
   await page.evaluate("location.hash='#/together'")
   # Together is browse-first: creation appears only after an explicit participant action.
+  await page.locator('.near-create > summary').click()
   await page.click('[data-home="createCoop"][data-kind="purchase"]')
   await expect(page.locator('#netCoopCreate')).to_be_visible()
   await expect(page.locator('#netCoopCreate [name=kind]')).to_have_value('purchase')

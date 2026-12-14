@@ -39,7 +39,7 @@ async def main():
    await p.goto(BASE+'#/center');await expect(p.locator('.center-home-hero')).to_be_visible()
    assert not await p.locator('.center-home-hero').evaluate(CONTRAST)
    assert (await p.locator('.center-home-hero').bounding_box())['height']<450
-   await p.goto(BASE+'#/together');assert not await p.locator('.together-action-grid').evaluate(CONTRAST)
+   await p.goto(BASE+'#/together');assert not await p.locator('.near-list').evaluate(CONTRAST)
    await p.locator('#folkoopGuideActor').click();await p.locator('#folkoopHelperTour').click()
    await expect(p.locator('#onboardingBody')).to_be_visible()
    assert len(await p.locator('#onboardingBody').inner_text())<180

@@ -34,10 +34,10 @@ async def main():
     elif url.endswith('/fk_project_decisions'):result={'decisions':[],'responses':[]}
     elif url.endswith('/fk_project_budget_snapshot'):result={'needs':[],'contributions':[],'expenses':[]}
     elif '/fk_project_tasks?' in url:result=[{'id':T,'cooperation_id':P,'assignee_id':A,'creator_id':A,'title':'Prepare discussion cards','details':'','status':'done','work_stage':'verified','reviewed_by':B,'reviewed_at':stamp(-10)}]
-    elif '/fk_purchase_offers?' in url:result=[{'id':O,'cooperation_id':Q,'provider_id':B,'unit_price':20,'currency':'SEK','min_quantity':3,'available_quantity':10,'valid_until':now.date().isoformat()}]
+    elif '/fk_purchase_offers?' in url:result=[{'id':O,'cooperation_id':Q,'provider_id':B,'unit_price':20,'currency':'SEK','min_quantity':3,'available_quantity':10,'valid_until':now.date().isoformat(),'delivery_mode':'pickup','delivery_fee':0}]
     elif '/fk_purchase_offer_choice?' in url:result=[{'cooperation_id':Q,'offer_id':O,'selected_by':B}]
     elif '/fk_purchase_commitments?' in url:result=[{'cooperation_id':Q,'user_id':uid,'quantity':q} for uid,q in [(A,1),(B,2)]]
-    elif '/fk_purchase_process?' in url:result=[{'cooperation_id':Q,'stage':state['stage'],'result_note':'Organiser report' if state['stage']=='done' else ''}]
+    elif '/fk_purchase_process?' in url:result=[{'cooperation_id':Q,'stage':state['stage'],'confirmation_deadline':stamp(90),'result_note':'Organiser report' if state['stage']=='done' else ''}]
     elif '/fk_purchase_confirmations?' in url:result=[{'cooperation_id':Q,'user_id':uid,'quantity':q,'decision':'confirmed','collected_at':stamp(-1) if state['collected'] else None} for uid,q in [(A,1),(B,2)]]
     headers={'access-control-expose-headers':'content-range'}
     if isinstance(result,list):headers['content-range']=f'0-{max(0,len(result)-1)}/{len(result)}'
@@ -58,6 +58,8 @@ async def main():
    await page.locator('[data-coop=back]').click();await page.locator('#mobilePrimaryNav a[href="#/together"]').click();await page.locator(f'[data-coop=open][data-id="{Q}"]').click()
    await expect(panel.locator('[data-shared-key=quantity]')).to_have_attribute('data-shared-state','done');await expect(panel.locator('[data-shared-key=collection]')).to_have_attribute('data-shared-state','pending')
    await panel.locator('[data-shared-key=quantity] summary').click();await panel.locator('[data-shared-key=quantity] [data-shared-step]').click();await expect(page.locator('#netCommitment')).to_be_visible()
+   await expect(page.locator('form#netCommitment')).to_have_count(0)
+   await expect(panel.locator('[data-shared-key=consent]')).to_have_attribute('data-shared-state','done')
    await panel.locator('[data-shared-key=consent] summary').click();await panel.locator('[data-shared-key=consent] [data-shared-step]').click();await expect(page.locator('[data-coop-section=purchase-progress]')).to_have_attribute('open','')
    state['stage']='done';state['collected']=True;await page.locator('[data-net=refresh]').first.click()
    await expect(panel.locator('[data-shared-key=collection]')).to_have_attribute('data-shared-state','done');await expect(panel.locator('[data-shared-key=purchase-result]')).to_have_attribute('data-shared-state','reported')

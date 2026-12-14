@@ -190,7 +190,7 @@ async def audit(browser,width,height):
  for banned in ['демо','пилот','прототип']:
   assert banned not in city_text,(banned,city_text[:500])
  teal=(await page.locator('html').evaluate("el => getComputedStyle(el).getPropertyValue('--teal').trim()")).lower()
- assert teal=='#176b6b', teal
+ assert teal=='#006956', teal
  await page.screenshot(path=str(OUT/f'navigation-ia-{ENGINE}-{width}x{height}-city-embedded.png'),full_page=True)
  await context.close()
 
