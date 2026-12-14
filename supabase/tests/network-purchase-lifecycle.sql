@@ -121,6 +121,8 @@ select fk_lifecycle_test.ok((select stage='distributing' from public.fk_purchase
 -- Owner cannot silently claim full completion while its own confirmed share remains uncollected.
 select set_config('request.jwt.claim.sub','51515151-5151-4515-8515-515151515151',true);
 select fk_lifecycle_test.ok(fk_lifecycle_test.rejected(format('select public.fk_finish_purchase(%L,'''')',:'purchase_id')),'unfinished collection requires an explanatory result note');
+select fk_lifecycle_test.ok(fk_lifecycle_test.rejected(
+ format('select public.fk_finish_purchase(%L,%L)',:'purchase_id',repeat(chr(10),12))),'blank lines cannot explain a missing receipt');
 select public.fk_finish_purchase(:'purchase_id','Member collected; owner share retained by organizer after distribution.');
 select fk_lifecycle_test.ok((select stage='done' and finished_at is not null from public.fk_purchase_process where cooperation_id=:'purchase_id'),'owner can close with explicit result note');
 select fk_lifecycle_test.ok((select status='done' from public.fk_cooperations where id=:'purchase_id'),'cooperation status closes with lifecycle');

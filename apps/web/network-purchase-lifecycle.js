@@ -52,8 +52,31 @@ function create({
     if(process.pickup_place)html+=`<p><strong>${escape(lifecycleText('pickupPlace'))}:</strong> ${escape(process.pickup_place)}</p>`;
     if(process.pickup_start)html+=`<p><strong>${escape(lifecycleText('pickupStart'))}:</strong> ${escape(formatWhen(process.pickup_start))}${process.pickup_end?' – '+escape(formatWhen(process.pickup_end)):''}</p>`;
     if(process.delivery_note)html+=`<p style="white-space:pre-wrap">${escape(process.delivery_note)}</p>`;
-    if(process.result_note)html+=`<p style="white-space:pre-wrap"><strong>${escape(lifecycleText('resultNote'))}:</strong> ${escape(process.result_note)}</p>`;
+    const resultNote=process.result_note?`<p style="white-space:pre-wrap"><strong>${escape(lifecycleText('resultNote'))}:</strong> ${escape(process.result_note)}</p>`:'';
+    const showReceipt=!demo&&coop.kind==='purchase'&&['delivered','distributing','done','cancelled'].includes(stage);
+    if(!showReceipt)html+=resultNote;
     html+='</section>';
+
+    const journey=globalThis.FolkoopPurchaseJourney;
+    const words=journey.receiptWords(globalThis.document?.documentElement?.lang);
+    const handoff=!demo&&journey.receiptSummary(data,coop,user);
+    const repeat=!demo&&journey.repeatDraft(coop,process,user);
+    const qty=value=>`<bdi>${escape(String(value))} ${escape(coop.unit)}</bdi>`;
+    if(showReceipt){
+      html+='<section class="purchase-receipt" data-purchase-outcome tabindex="-1">';
+      if(['done','cancelled'].includes(stage))html+='<strong>'+escape(lifecycleText(stage))+'</strong>'+resultNote;
+      if(handoff){
+        const {received,count,amount,total,mine:personal,rows}=handoff;
+        html+=`<div data-received="${received}" data-expected="${count}"><strong>${escape(words[0])} · <bdi>${received} / ${count}</bdi></strong>
+          <progress aria-label="${escape(words[0])}" max="${count}" value="${received}"></progress>
+          <div class="meta"><bdi>${escape(String(amount))} / ${qty(total)}</bdi></div></div>`;
+        if(personal)html+=`<p>${escape(words[8])} · ${qty(personal.quantity)} · ${escape(personal.received?words[0]:words[1])}</p>`;
+        if(owner&&rows.length)html+=`<details data-receipt-list><summary>${escape(words[2])} · ${escape(words[1])} ${handoff.missing}</summary>`+
+          rows.map(row=>`<div class="coop-compact-row"><div><strong>${escape(profileName(row.user_id))}</strong><span class="meta">${row.collected_at?'✓ '+escape(formatWhen(row.collected_at)):escape(words[1])}</span></div>${qty(row.quantity)}</div>`).join('')+'</details>';
+      }else if(stage!=='cancelled')html+='<p class="meta">'+escape(words[9])+'</p>';
+      if(repeat)html+=`<button type="button" class="button secondary" data-coop="repeatPurchase" data-id="${escape(coop.id)}">${escape(words[4])}</button>`;
+      html+='</section>';
+    }
 
     // The standalone renderer also accepts legacy presentation-only records
     // without purchase metadata. Real purchases always use the full guard.
@@ -119,7 +142,8 @@ function create({
       }
       if(owner){
         const draft=drafts.netPurchaseFinish||{};
-        html+=`<form id="netPurchaseFinish" class="editor card"><p class="meta">${escape(lifecycleText('resultSelfReport'))}</p><label>${escape(lifecycleText('resultNote'))}<textarea name="note" maxlength="2000" rows="3">${escape(draft.note||'')}</textarea></label><button class="button">${escape(lifecycleText('finishPurchase'))}</button></form>`;
+        const explain=handoff?.missing>0;
+        html+=`<form id="netPurchaseFinish" class="editor card"><p class="meta">${escape(explain?words[3]:lifecycleText('resultSelfReport'))}</p><label>${escape(lifecycleText('resultNote'))}<textarea name="note" maxlength="2000" rows="3"${explain?' required minlength="10" data-explain-receipt':''}>${escape(draft.note||'')}</textarea></label><button class="button">${escape(lifecycleText('finishPurchase'))}</button></form>`;
       }
     }
 
@@ -235,6 +259,44 @@ const joinCheck={
  uk:'Долучитися, якщо набір відкрито',es:'Unirme si sigue abierto',bs:'Pridruži se ako je još otvoreno',
  ar:'انضم إذا كان التسجيل مفتوحًا',fa:'اگر ثبت‌نام باز است بپیوندید',so:'Ku biir haddii ay weli furan tahay',ku:'Heke vekirî be tevlî bibe'
 };
+// Compact member receipt. These labels describe self-reports, never verified delivery.
+const receipts={
+ ru:'Получение подтвердили|Без отметки|Кто забрал|Не все отметили получение. Чтобы закрыть закупку, напиши причину (от 10 знаков). После закрытия изменить отметки нельзя.|Повторить закупку|Новый черновик. Перенесли только название, цель и единицу. Цену и участие согласуем заново.|Заменить текущий черновик закупкой из этой карточки?|Проверь данные и создай закупку|Моя доля|Обнови данные, чтобы увидеть все отметки.',
+ en:'Collection confirmed|No receipt yet|Collection list|Some receipts are missing. To close, explain why (at least 10 characters). Receipts cannot change after closing.|Repeat purchase|New draft with title, target and unit only. Agree on the price and participation again.|Replace your current draft with this purchase?|Review and create purchase|My share|Refresh to see all receipts.',
+ sv:'Bekräftat hämtning|Utan bekräftelse|Hämtningslista|Alla har inte bekräftat hämtningen. Ange varför du avslutar (minst 10 tecken). Bekräftelser kan inte ändras efteråt.|Upprepa inköpet|Nytt utkast med endast namn, mål och enhet. Pris och deltagande måste godkännas på nytt.|Ersätta ditt utkast med det här inköpet?|Granska och skapa inköp|Min andel|Uppdatera för att se alla hämtningar.',
+ uk:'Отримання підтвердили|Без відмітки|Хто забрав|Не всі підтвердили отримання. Для завершення вкажи причину (від 10 символів). Після завершення змінити відмітки не можна.|Повторити закупівлю|У новій чернетці лише назва, ціль та одиниця. Ціну й участь узгоджуємо знову.|Замінити чернетку цією закупівлею?|Перевірити й створити закупівлю|Моя частка|Онови дані, щоб побачити всі відмітки.',
+ fi:'Noudon vahvistaneet|Ei vahvistusta|Noutolista|Kaikki eivät ole vahvistaneet noutoa. Perustele päättäminen (vähintään 10 merkkiä). Merkintöjä ei voi muuttaa myöhemmin.|Toista yhteisosto|Uudessa luonnoksessa on vain nimi, tavoite ja yksikkö. Hinta ja osallistuminen sovitaan uudelleen.|Korvataanko luonnos tällä yhteisostolla?|Tarkista ja luo yhteisosto|Oma osuuteni|Päivitä nähdäksesi kaikki vahvistukset.',
+ es:'Recogida confirmada|Sin confirmar|Lista de recogida|Faltan confirmaciones. Para cerrar, explica el motivo (mínimo 10 caracteres). Después no se podrán modificar las confirmaciones.|Repetir compra|El borrador solo conserva título, objetivo y unidad. Hay que volver a acordar el precio y la participación.|¿Sustituir tu borrador por esta compra?|Revisar y crear compra|Mi parte|Actualiza para ver todas las confirmaciones.',
+ bs:'Preuzimanje potvrđeno|Bez potvrde|Spisak preuzimanja|Nisu svi potvrdili preuzimanje. Objasni razlog zatvaranja (najmanje 10 znakova). Potvrde se kasnije ne mogu mijenjati.|Ponovi kupovinu|Novi nacrt sadrži samo naziv, cilj i jedinicu. Ponovo dogovorite cijenu i učešće.|Zamijeniti nacrt ovom kupovinom?|Provjeri i kreiraj kupovinu|Moj dio|Osvježi prikaz za sve potvrde.',
+ ar:'تأكيد الاستلام|بلا تأكيد|قائمة الاستلام|لم يؤكد الجميع الاستلام. اشرح سبب الإغلاق في 10 أحرف على الأقل. لا يمكن تغيير التأكيدات بعد الإغلاق.|تكرار الشراء|تحتوي المسودة الجديدة على الاسم والهدف والوحدة فقط. اتفقوا على السعر والمشاركة من جديد.|هل تريد استبدال مسودتك بهذا الشراء؟|راجع وأنشئ عملية الشراء|حصتي|حدّث الصفحة لرؤية كل التأكيدات.',
+ fa:'دریافت تأیید شده|بدون تأیید|فهرست دریافت|همه دریافت را تأیید نکرده‌اند. برای بستن دلیل را با دست‌کم ۱۰ نویسه بنویسید. بعداً امکان تغییر تأییدها نیست.|تکرار خرید|فقط نام، هدف و واحد به پیش‌نویس جدید منتقل شده‌اند. بر سر قیمت و مشارکت دوباره توافق کنید.|این خرید جایگزین پیش‌نویس شود؟|بررسی و ایجاد خرید|سهم من|برای دیدن همه تأییدها صفحه را تازه کنید.',
+ so:'Qaadashada la xaqiijiyey|Lama xaqiijin|Liiska qaadashada|Dhammaan ma xaqiijin qaadashada. Sharax sababta aad u xirayso (ugu yaraan 10 xaraf). Xaqiijinta lama beddeli karo kadib.|Ku celi iibsiga|Qabyo cusub oo leh magaca, yoolka iyo halbeegga oo keliya. Mar kale ku heshiiya qiimaha iyo ka qaybgalka.|Ma ku beddeshaa qabyadaada iibsigan?|Hubi oo abuur iibsiga|Qaybtayda|Cusboonaysii si aad u aragto dhammaan xaqiijinnada.',
+ ku:'Wergirtin hatiye piştrastkirin|Bê piştrastkirin|Lîsteya wergirtinê|Hemûyan wergirtin piştrast nekiriye. Sedema girtinê binivîse (herî kêm 10 tîp). Piştî girtinê nayê guhertin.|Kirînê dubare bike|Di reşnivîsa nû de tenê nav, armanc û yekîne hene. Li ser biha û beşdariyê dîsa li hev bikin.|Reşnivîsê bi vê kirînê biguherînî?|Kontrol bike û kirînê çêbike|Para min|Ji bo dîtina hemû piştrastkirinan nû bike.'
+};
+const receiptWords=lang=>(receipts[lang]||receipts.en).split('|');
+function receiptSummary(data,coop,user,now=Date.now(),online){
+ if(!coop?.id||coop.kind!=='purchase'||!user?.id||!fresh(data,now,online))return null;
+ const processes=ownRows(data.purchaseProcess,coop);
+ const p=processes[0],answers=ownRows(data.purchaseConfirmations,coop),members=ownRows(data.coopMembers,coop);
+ if(processes.length!==1||!['delivered','distributing','done'].includes(p.stage)||
+    !members.some(x=>x.user_id===user.id)||!globalThis.FolkoopSharedProgress?.purchaseSnapshot(
+      ownRows(data.commitments,coop),answers,members,p))return null;
+ const confirmed=answers.filter(x=>x.decision==='confirmed');
+ if(!confirmed.length||answers.some(x=>x.decision==='pending'||x.collected_at!==null&&
+   (x.decision!=='confirmed'||!Number.isFinite(deadlineAt(x.collected_at)))))return null;
+ const yes=confirmed.filter(x=>x.collected_at),waiting=confirmed.filter(x=>!x.collected_at);
+ const mine=confirmed.find(x=>x.user_id===user.id);
+ return {count:confirmed.length,received:yes.length,total:quantityTotal(confirmed),amount:quantityTotal(yes),
+  missing:waiting.length,mine:mine&&{quantity:mine.quantity,received:!!mine.collected_at},
+  rows:user.id===coop.owner_id?[...waiting,...yes].map(({user_id,quantity,collected_at})=>({user_id,quantity,collected_at})):[]};
+}
+function repeatDraft(coop,process,user){
+ if(!user?.id||!coop?.id||coop.owner_id!==user.id||coop.kind!=='purchase'||coop.id!==process?.cooperation_id||
+   !['done','cancelled'].includes(process.stage)||process.stage!==coop.status)return null;
+ return {kind:'purchase',title:coop.title||'',description:'',location:'',
+  targetQuantity:units(coop.target_quantity)?String(coop.target_quantity):'',unit:coop.unit||'',repeat:true};
+}
+
 const joinLabel=language=>joinCheck[language]||joinCheck.en;
 
 // SQL quantities have 3 decimals; offer prices and delivery have 2. Keep the
@@ -463,5 +525,5 @@ function render(args){
  const price=current?`${unitPrice} ${m.offer.currency} / ${coop.unit}`:m.offer?'—':c[10];
  return `<section class="purchase-journey card" aria-label="${e(c[0])}" data-purchase-journey data-stage="${e(m.stage)}"><h3>${e(c[0])}</h3><ol class="purchase-steps">${c.slice(1,5).map((label,i)=>`<li${i===m.step?' aria-current="step"':''}><span aria-hidden="true">${i+1}</span>${e(label)}</li>`).join('')}</ol><dl class="purchase-facts"><div><dt>${e(c[1])}</dt><dd${liveLabel?' data-live-rate':''}>${liveLabel?e(liveLabel)+' · ':''}${e(price)}</dd></div><div><dt>${e(c[12])}</dt><dd>${e(name(coop.owner_id)||'—')}</dd></div><div><dt>${e(c[13])}</dt><dd>${e(String(m.total))} / ${e(String(coop.target_quantity||0))} ${e(coop.unit||'')}</dd></div><div><dt>${e(c[14])}</dt><dd>${e(String(m.remaining))} ${e(coop.unit||'')}</dd></div></dl>${renderEstimate(args,q)}${m.answer&&lifecycleText?`<p><strong>${e(lifecycleText(m.answer.decision))}</strong> · ${e(String(m.answer.quantity))} ${e(coop.unit)}</p>`:''}${m.process.confirmation_deadline&&lifecycleText&&formatWhen?`<p class="meta">${e(lifecycleText('confirmationDeadline'))}: ${e(formatWhen(m.process.confirmation_deadline))}</p>`:''}<p class="meta">${e(c[15])}</p><p>${e(m.process.pickup_place||c[11])}</p>${m.process.pickup_place?`<p class="meta">${e(c[16])}</p>`:''}${!q?.cents&&current&&m.offer.delivery_mode!=='pickup'&&m.offer.delivery_fee!=null?`<p class="meta">${e(c[25])} ${e(String(m.offer.delivery_fee))} ${e(m.offer.currency)}</p>`:''}${showNext?`<div class="purchase-next"><strong>${e(m.stage==='cancelled'||coop.status==='cancelled'?c[20]:c[5])}</strong>${member?`<button type="button" class="button" data-purchase-jump="${section}" data-purchase-action="${m.action}">${e(c[actionText])}</button>`:`<p>${e(c[23])}</p>`}</div>`:''}<details><summary>${e(c[1])}</summary>${q?.cents?'':`<p>${e(c[17])}</p>`}${demo?`<p>${e(c[24])}</p>`:''}<div class="actions"><a href="#/center">${e(c[21])}</a><a href="#/city">${e(c[22])}</a></div></details></section>`;
 }
-globalThis.FolkoopPurchaseJourney=Object.freeze({model,render,estimate,quote,compare,guard,validOffer,fresh,deadlineAt,quantityTotal,canDecline,watchEstimate,joinLabel});
+globalThis.FolkoopPurchaseJourney=Object.freeze({receiptWords,receiptSummary,repeatDraft,model,render,estimate,quote,compare,guard,validOffer,fresh,deadlineAt,quantityTotal,canDecline,watchEstimate,joinLabel});
 })();

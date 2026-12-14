@@ -96,9 +96,52 @@ try{
  assert.notEqual(await pendingRound(2),first);
  assert.equal((await db.query("select 1 from public.fk_purchase_rounds where cooperation_id=$1 and round_number=1 and reason='reset' and pending_count=2 and confirmed_count=0",[cid])).rowCount,1);
  console.log('PASS concurrent stale answer waits for restart and leaves both new answers pending');
+ // A late collection could previously write a receipt and even move a
+ // completed purchase back to distributing. Do not disturb the UI fixture.
+ const makeDelivery=async()=>{
+  await begin(a,owner);
+  const x=(await a.query("select public.fk_create_cooperation('purchase','Handoff check','Concurrency test','Göteborg',8,'kg') id")).rows[0].id;
+  await a.query("select public.fk_set_purchase_commitment($1,3,'')",[x]);
+  await a.query('commit');
+  await begin(a,member);
+  await a.query('select public.fk_join_cooperation($1)',[x]);
+  await a.query("select public.fk_set_purchase_commitment($1,5,'')",[x]);
+  await a.query('commit');
+  await begin(a,'30303030-3030-4030-8030-303030303030');
+  const offer=(await a.query("select public.fk_save_purchase_offer($1,100,'SEK',5,8,'delivery',40,2,current_date+30,'') id",[x])).rows[0].id;
+  await a.query('commit');
+  await begin(a,owner);
+  await a.query('select public.fk_choose_purchase_offer($1,$2)',[x,offer]);
+  await a.query("select public.fk_start_purchase_confirmation($1,now()+interval '1 day')",[x]);
+  await a.query("select public.fk_confirm_purchase_participation($1,true,'')",[x]);
+  await a.query('commit');
+  await begin(a,member);
+  await a.query("select public.fk_confirm_purchase_participation($1,true,'')",[x]);
+  await a.query('commit');
+  await begin(a,owner);
+  await a.query("select public.fk_mark_purchase_ordered($1,'',null,'','',null,null)",[x]);
+  await a.query("select public.fk_mark_purchase_delivered($1,'')",[x]);
+  await a.query('commit');
+  return x;
+ };
+ const completed=await makeDelivery();
+ await begin(a,owner);await begin(b,member);
+ await a.query("select public.fk_finish_purchase($1,'Shares retained until collection')",[completed]);
+ await expectBlockedBuyer("select public.fk_mark_purchase_collected($1,true,'')",[completed],'INVALID_STAGE');
+ assert.deepEqual((await db.query("select stage,count(c.collected_at)::int n from public.fk_purchase_process p join public.fk_purchase_confirmations c using(cooperation_id) where p.cooperation_id=$1 group by stage",[completed])).rows,[{stage:'done',n:0}]);
+ console.log('PASS concurrent receipt cannot reopen a finished purchase');
+ const returned=await makeDelivery();
+ for(const actor of [owner,member]){
+  await begin(a,actor);await a.query("select public.fk_mark_purchase_collected($1,true,'')",[returned]);await a.query('commit');
+ }
+ await begin(a,member);await begin(b,owner);
+ await a.query("select public.fk_mark_purchase_collected($1,false,'')",[returned]);
+ await expectBlockedBuyer("select public.fk_finish_purchase($1,'')",[returned],'RESULT_NOTE_REQUIRED');
+ assert.equal((await db.query("select stage from public.fk_purchase_process where cooperation_id=$1",[returned])).rows[0].stage,'distributing');
+ console.log('PASS concurrent undo requires explicit reason for incomplete collection');
  if(process.env.FK_PURCHASE_BROWSER_MODULE){
   const {checkPurchaseBrowser}=await import('../../tests/e2e/purchase-postgres-browser.mjs');
   await checkPurchaseBrowser({connect,db,owner,member,cid});
  }
- console.log(JSON.stringify({result:'passed',migrations,tests,concurrentCases:5,engine:'PostgreSQL 17.11',limits:['Synthetic auth schema/claims, no hosted Supabase Auth','Loopback disposable database; not deployment evidence']}));
+ console.log(JSON.stringify({result:'passed',migrations,tests,concurrentCases:7,engine:'PostgreSQL 17.11',limits:['Synthetic auth schema/claims, no hosted Supabase Auth','Loopback disposable database; not deployment evidence']}));
 }catch(e){console.error(e.stack);process.exitCode=1;}finally{for(const c of clients)await c.end().catch(()=>{});if(started)execFileSync(join(bin,'pg_ctl'),['-D',join(folder,'data'),'-m','fast','-w','stop'],{stdio:'pipe'});console.log('Disposable cluster stopped:',folder);}

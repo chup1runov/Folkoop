@@ -129,10 +129,14 @@ async function inspectPendingEmailLink(){
  catch(e){if(emailLink!==pending)return;if(e.code==='AUTH_REQUIRED'){expireEmailLink();throw Object.assign(new Error('AUTH_LINK_EXPIRED'),{code:'AUTH_LINK_EXPIRED'});}throw Object.assign(e,{code:e.code==='NETWORK'?'AUTH_CONNECTION':'AUTH_SERVER'});}
 }
 
+let exchangeBaseline=null,exchangeChanges=null;
+function resetExchangeRead(){
+ exchangeBaseline=null;exchangeChanges=null;exchangeReadback=null;exchangeError='';exchangeInput='';
+}
 let exchangeDraft={selected:[],fields:{}},exchangePacket=null,exchangeReadback=null,exchangeError='',exchangeInput='',exchangeLoadedAt=null,exchangeOwner=null;
 function exchangeForm(f){const fd=new FormData(f),fields={};for(const [key,value] of fd){const [id,k]=key.split('.');if(['quantity','unit','from','until','area','conditions'].includes(k))(fields[id]||={})[k]=String(value);}return {selected:fd.getAll('selected').map(String),fields};}
 let exportReport=null;
-api?.onChange(()=>{exportReport=null;exchangeDraft={selected:[],fields:{}};exchangePacket=null;exchangeReadback=null;exchangeError='';exchangeInput='';exchangeOwner=null;exchangeLoadedAt=null;});
+api?.onChange(()=>{exportReport=null;exchangeDraft={selected:[],fields:{}};exchangePacket=null;resetExchangeRead();exchangeOwner=null;exchangeLoadedAt=null;});
 
 let publicPageState=null,publicPageDraft=null;
 let selected=null,selectedChat=null,selectedCoop=null,data={profile:{},localDrafts:[],groups:[],memberships:[],posts:[],homePosts:[],directory:[],blocks:[],chats:[],chatMembers:[],chatInvites:[],chatProfiles:[],chatMessages:[],chatInbox:[],cooperations:[],coopMembers:[],coopChats:[],coopActivity:[],activityInbox:[],assignedTasks:[],myConfirmations:[],allProcesses:[],coopUpdates:[],projectTasks:[],commitments:[],purchaseOffers:[],purchaseChoice:[],purchaseProcess:[],purchaseConfirmations:[],economicFlows:[],economicFlowRoles:[]},notice='',busy=false,version=0,email='',otpCode='',pilotInvite='',policyAccepted=false,codeRequested=false,showLocalGuest=false,guestDemo=false,oauthPopup=null,profileDraft=null,groupDraft={},postDrafts={},chatDraft={title:'',members:[]},directTarget='',inviteTarget='',messageDrafts={},coopDraft={kind:'need',title:'',description:'',location:'',targetQuantity:'',unit:''},coopCreateOpen=false,coopEditDraft=null,coopUpdateDraft='',taskDraft={title:'',details:'',assignee:''},commitDraft={quantity:'',note:''},offerDraft=null,lifecycleDrafts={},economicFlowDraft={kind:'service',summary:''},economicFlowEditDrafts={},economicRoleDrafts={},economicSectionOpen=false;
@@ -1222,7 +1226,9 @@ function renderCooperation(u,r){
  const memberIds=projectMode?new Set(data.coopMembers.filter(m=>m.user_id===u.id).map(m=>m.cooperation_id)) : new Set();
  if(projectMode&&!guestDemo)html+=`<nav class="messages-filter-row project-mobile-filters"><a href="#/projects" data-subsection="projects-overview">${esc(ct('projectsTitle'))}</a><a href="#/projects" data-subsection="projects-mine">${esc(({ru:'Мои',sv:'Mina',en:'Mine'})[lang()]||'Mine')}</a></nav>`;
  const displayList=projectMode&&view==='projects-mine'?list.filter(x=>x.owner_id===u.id||memberIds.has(x.id)):list;
- const createForm=guestDemo||(!projectMode&&!coopCreateOpen)?'':`<form id="netCoopCreate" class="editor card"><h3>${esc(ct('newCoop'))}</h3>${projectMode?`<input type="hidden" name="kind" value="project">`:`<label>${esc(ct('kind'))}<select name="kind">${['need','offer','purchase','resource'].map(k=>`<option value="${k}"${kind===k?' selected':''}>${esc(kindLabel(k))}</option>`).join('')}</select></label>`}<label>${esc(ct('title'))}<input name="title" maxlength="120" required value="${esc(coopDraft.title||'')}"></label><label>${esc(ct('description'))}<textarea name="description" maxlength="3000" rows="3">${esc(coopDraft.description||'')}</textarea></label><label>${esc(ct('location'))}<input name="location" maxlength="120" value="${esc(coopDraft.location||'')}"></label><div data-purchase-fields ${kind==='purchase'?'':'hidden'}><label>${esc(ct('target'))}<input name="targetQuantity" type="number" min="0.001" step="0.001" value="${esc(coopDraft.targetQuantity||'')}"></label><label>${esc(ct('unit'))}<input name="unit" maxlength="30" value="${esc(coopDraft.unit||'')}"></label><p class="meta">${esc(ct('purchaseHelp'))}</p></div><button class="button">${esc(ct('newCoop'))}</button></form>`;
+ const formDraft=projectMode&&coopDraft.repeat?{}:coopDraft;
+ const repeatWords=!projectMode&&coopDraft.repeat&&kind==='purchase'?globalThis.FolkoopPurchaseJourney.receiptWords(lang()):null;
+ const createForm=guestDemo||(!projectMode&&!coopCreateOpen)?'':`<form id="netCoopCreate" class="editor card"><h3>${esc(repeatWords?repeatWords[4]:ct('newCoop'))}</h3>${repeatWords?`<p class="meta" data-repeat-info>${esc(repeatWords[5])}</p>`:''}${projectMode?`<input type="hidden" name="kind" value="project">`:`<label>${esc(ct('kind'))}<select name="kind">${['need','offer','purchase','resource'].map(k=>`<option value="${k}"${kind===k?' selected':''}>${esc(kindLabel(k))}</option>`).join('')}</select></label>`}<label>${esc(ct('title'))}<input name="title" maxlength="120" required value="${esc(formDraft.title||'')}"></label><label>${esc(ct('description'))}<textarea name="description" maxlength="3000" rows="3">${esc(formDraft.description||'')}</textarea></label><label>${esc(ct('location'))}<input name="location" maxlength="120" value="${esc(formDraft.location||'')}"></label><div data-purchase-fields ${kind==='purchase'?'':'hidden'}><label>${esc(ct('target'))}<input name="targetQuantity" type="number" min="0.001" step="0.001" value="${esc(formDraft.targetQuantity||'')}"></label><label>${esc(ct('unit'))}<input name="unit" maxlength="30" value="${esc(formDraft.unit||'')}"></label><p class="meta">${esc(ct('purchaseHelp'))}</p></div><button class="button">${esc(repeatWords?repeatWords[7]:ct('newCoop'))}</button>${repeatWords?`<button type="button" class="button secondary" data-coop="discardRepeat">${esc(ct('back'))}</button>`:''}</form>`;
  if(nearby){
   const limited=data.partialLoad?.some(x=>['blocks','fk_blocks','cooperations','fk_cooperations'].includes(x));
   const ordered=limited?[]:neighborhood.order(list,globalThis.FolkoopDiscovery.read(u.id,guestDemo),data.blocks,guestDemo);
@@ -1295,7 +1301,7 @@ function render(){
  else if(showSavings){
   html=savings.render({rows:data.savings,loadedAt:data.savingsAt,demo:guestDemo,lang:lang(),escape:esc,profile:t('profile'),refresh:t('refresh')});
  }
- else if(r==='home'||r==='me'){html=profileDomain.render(u,{profileDraft,guestDemo})+savings.link(lang())+(guestDemo?`<details class="for-you-demo" data-home-section="for-you"><summary>✦ ${esc(globalThis.FolkoopForYou.text(0))}</summary>${renderForYou(u)}</details>`+muraHomeDomain.render(u,{compact:true}):globalThis.FolkoopPublicProfile.editor(u.id,publicPageDraft||publicPageState,data.profile)+globalThis.FolkoopPublicProfile.render(Object.fromEntries(Object.entries(publicPageState?.content||{}).filter(([key])=>['thoughts','resources','ideas','achievements'].includes(key))),{identity:false})+renderHome(u)+(r==='me'?globalThis.FolkoopExchange.render({rows:data.cooperations,user:u,draft:exchangeDraft,packet:exchangePacket,readback:exchangeReadback,error:exchangeError,input:exchangeInput}):''));}
+ else if(r==='home'||r==='me'){html=profileDomain.render(u,{profileDraft,guestDemo})+savings.link(lang())+(guestDemo?`<details class="for-you-demo" data-home-section="for-you"><summary>✦ ${esc(globalThis.FolkoopForYou.text(0))}</summary>${renderForYou(u)}</details>`+muraHomeDomain.render(u,{compact:true}):globalThis.FolkoopPublicProfile.editor(u.id,publicPageDraft||publicPageState,data.profile)+globalThis.FolkoopPublicProfile.render(Object.fromEntries(Object.entries(publicPageState?.content||{}).filter(([key])=>['thoughts','resources','ideas','achievements'].includes(key))),{identity:false})+renderHome(u)+(r==='me'?globalThis.FolkoopExchange.render({rows:data.cooperations,user:u,draft:exchangeDraft,packet:exchangePacket,readback:exchangeReadback,changes:exchangeChanges,hasBaseline:!!exchangeBaseline,error:exchangeError,input:exchangeInput}):''));}
  else if(r==='settings'){html=guestDemo?'':profileDomain.render(u,{profileDraft,settings:true})+profileDomain.renderExportReport(exportReport);}
  else if(r==='messages'){html=renderMessages(u);}
  else if(r==='together'||r==='projects'){html=renderCooperation(u,r);}
@@ -1620,7 +1626,11 @@ async function run(fn){
 host.addEventListener('input',e=>{
  const f=e.target.form;if(!f)return;const v=Object.fromEntries(new FormData(f));
  if(f.id==='netExchange'){exchangeDraft=exchangeForm(f);exchangePacket=null;exchangeError='';host.querySelector('[data-net="exchangeDownload"]')?.setAttribute('disabled','');}
- if(f.id==='netExchangeRead'){exchangeInput=v.json||'';exchangeReadback=null;exchangeError='';f.parentElement.querySelector('.exchange-preview')?.remove();}
+ if(f.id==='netExchangeRead'&&e.target.name==='json'){
+  exchangeInput=v.json||'';exchangeReadback=null;exchangeChanges=null;exchangeError='';
+  f.querySelector('[data-exchange-file]').value='';
+  f.parentElement.querySelectorAll('.exchange-preview,[data-exchange-diff]').forEach(x=>x.remove());
+ }
  if(f.classList.contains('netWelcome'))welcomeDrafts[v.project]={...v,enabled:v.enabled==='on'};
  if(f.classList.contains('netMeetingBudget'))meetingBudgetDrafts[selectedCoop+':'+v.version]=Object.fromEntries(Object.entries(v).filter(([key])=>key.startsWith('need_')).map(([key,value])=>[key.slice(5),value]));
  if(f.classList.contains('netBudget')){
@@ -1654,7 +1664,7 @@ host.addEventListener('input',e=>{
  if(f.id==='netNewChat'){const fd=new FormData(f);chatDraft={title:String(fd.get('title')||''),members:fd.getAll('members').map(String)};}
  if(f.id==='netChatInvite')inviteTarget=v.user||'';
  if(f.id==='netMessage')messageDrafts[selectedChat]=v.body||'';
- if(f.id==='netCoopCreate'){coopDraft={kind:v.kind||'project',title:v.title||'',description:v.description||'',location:v.location||'',targetQuantity:v.targetQuantity||'',unit:v.unit||''};if(e.target.name==='kind')render();}
+ if(f.id==='netCoopCreate'){coopDraft={repeat:!!coopDraft.repeat&&v.kind==='purchase',fromPurchase:coopDraft.fromPurchase,kind:v.kind||'project',title:v.title||'',description:v.description||'',location:v.location||'',targetQuantity:v.targetQuantity||'',unit:v.unit||''};if(e.target.name==='kind')render();}
  if(f.id==='netCoopEdit')coopEditDraft={title:v.title||'',description:v.description||'',location:v.location||'',status:v.status||'open',targetQuantity:v.targetQuantity||'',unit:v.unit||''};
  if(f.id==='netCoopUpdate')coopUpdateDraft=v.body||'';
  if(f.id==='netForYouContribution')forYouDrafts[selectedCoop]=v.body||'';
@@ -1664,7 +1674,27 @@ host.addEventListener('input',e=>{
  if(f.classList.contains('netEconomicFlowEdit'))economicFlowEditDrafts[f.dataset.flow]={stage:v.stage||'planning',summary:v.summary||''};
  if(f.classList.contains('netEconomicRoleAdd'))economicRoleDrafts[f.dataset.flow]={user:v.user||'',role:v.role||'contributor'};
  if(f.id==='netPurchaseOffer')offerDraft={cooperationId:selectedCoop,expectedUpdatedAt:f.dataset.offerStamp,priceTiers:globalThis.FolkoopTierEditor.read(f),unitPrice:v.unitPrice||'',currency:(v.currency||'').toUpperCase(),minQuantity:v.minQuantity||'',availableQuantity:v.availableQuantity||'',deliveryMode:v.deliveryMode||'pickup',deliveryFee:v.deliveryFee||'0',leadTimeDays:v.leadTimeDays||'0',validUntil:v.validUntil||'',note:v.note||''};
+ if(e.target.matches('[data-explain-receipt]'))e.target.setCustomValidity(
+  Array.from(e.target.value.trim()).length<10?globalThis.FolkoopPurchaseJourney.receiptWords(lang())[3]:'');
  if(f.id?.startsWith('netPurchase')&&f.id!=='netPurchaseOffer')lifecycleDrafts[f.id]=v;
+});
+// File contents stay in this tab. The selected file is never sent with a request.
+host.addEventListener('change',async e=>{
+ const input=e.target;if(!input.matches('[data-exchange-file]')||guestDemo||busy)return;
+ const owner=currentUser()?.id,file=input.files?.[0];if(!owner||!file)return;
+ const valid=()=>input.isConnected&&input.files?.[0]===file&&owner===currentUser()?.id&&!guestDemo&&!busy;
+ try{
+  if(file.size>800000)throw Error('INVALID_EXCHANGE');
+  const raw=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+  if(!valid())return;
+  // Validate before the textarea can normalize or truncate the file.
+  globalThis.FolkoopExchange.parse(raw);
+  input.form.elements.namedItem('json').value=raw;
+  input.form.requestSubmit();
+ }catch{
+  if(!valid())return;
+  exchangeInput='';exchangeReadback=null;exchangeChanges=null;exchangeError='INVALID';render();
+ }
 });
 host.addEventListener('submit',e=>{e.preventDefault();if(guestDemo){guestRequireAccount();return;}const f=e.target,values=Object.fromEntries(new FormData(f)),op=e.submitter?.value;
  const priceTiers=f.id==='netPurchaseOffer'&&f.querySelector('[data-tier-editor]')?globalThis.FolkoopTierEditor.validate(f,lang()):undefined;
@@ -1696,7 +1726,15 @@ host.addEventListener('submit',e=>{e.preventDefault();if(guestDemo){guestRequire
    exchangeDraft=exchangeForm(f);exchangePacket=null;exchangeError='';
    try{exchangePacket=globalThis.FolkoopExchange.build({rows:data.cooperations,user:currentUser(),...exchangeDraft,loadedAt:data.loadedAt});exchangeLoadedAt=data.loadedAt;exchangeOwner=currentUser()?.id;}catch{exchangeError=Date.now()-data.loadedAt>=60000?'STALE':'INVALID';}return;
   }
-  if(f.id==='netExchangeRead'){exchangeInput=values.json||'';exchangeReadback=null;exchangeError='';try{exchangeReadback=globalThis.FolkoopExchange.parse(exchangeInput);}catch{exchangeError='INVALID';}return;}
+  if(f.id==='netExchangeRead'){
+   exchangeInput=values.json||'';exchangeReadback=null;exchangeChanges=null;exchangeError='';
+   try{
+    const packet=globalThis.FolkoopExchange.parse(exchangeInput);
+    if(exchangeBaseline)exchangeChanges=globalThis.FolkoopExchange.compare(exchangeBaseline,packet);
+    exchangeBaseline=packet;exchangeReadback=packet;
+   }catch{exchangeError='INVALID';}
+   return;
+  }
 
   if(f.classList.contains('netMeetingBudget')){
    const key=selectedCoop+':'+values.version;
@@ -1957,6 +1995,28 @@ host.addEventListener('click',e=>{const db=e.target.closest('[data-demo]');if(db
   if(a==='removeRole'){if(!confirm(t('confirm')))return;await api.removeEconomicFlowRole(flow,eb.dataset.user,eb.dataset.role);}
   await load();notice='';
  });return;}const cb=e.target.closest('[data-coop]');if(cb){const a=cb.dataset.coop,id=cb.dataset.id;const guestAllowed=new Set(['back','open','openLinkedChat','openNotify']);if(guestDemo&&!guestAllowed.has(a)){guestRequireAccount();return;}run(async()=>{
+  if(a==='discardRepeat'&&coopDraft.repeat){
+   const sourceId=coopDraft.fromPurchase;
+   coopDraft={kind:'need',title:'',description:'',location:'',targetQuantity:'',unit:''};
+   coopCreateOpen=false;selectedCoop=sourceId;await load();notice='';return;
+  }
+  if(a==='repeatPurchase'){
+   const source=data.cooperations.find(x=>x.id===id&&x.id===selectedCoop);
+   const draft=globalThis.FolkoopPurchaseJourney.repeatDraft(source,data.purchaseProcess?.[0],currentUser());
+   if(!draft||guestDemo)return;
+   if(['title','description','location','targetQuantity','unit'].some(k=>coopDraft[k])&&
+     !confirm(globalThis.FolkoopPurchaseJourney.receiptWords(lang())[6]))return;
+   draft.fromPurchase=id;coopDraft=draft;coopCreateOpen=true;selectedCoop=null;dealOrigin=null;
+   commitDraft={quantity:'',note:''};offerDraft=null;lifecycleDrafts={};coopEditDraft=null;
+   coopUpdateDraft='';taskDraft={title:'',details:'',assignee:''};resetEconomicFlowState();
+   notice='';navigateNetwork('#/together');
+   requestAnimationFrame(()=>{
+    if(coopDraft!==draft)return;
+    const form=host.querySelector('#netCoopCreate');
+    form?.scrollIntoView({block:'start'});form?.elements.namedItem('title')?.focus({preventScroll:true});
+   });
+   return;
+  }
   if(a==='handoffHistory'){const r=data.roomRequests?.find(r=>r.id===id);if(!r)return;const token=version,uid=currentUser()?.id;try{const rows=await api.resourceHandoffHistory(id);if(token!==version||uid!==currentUser()?.id)return;handoffHistories[id]={rows,revision:r.handoff_revision};}catch{if(token===version&&uid===currentUser()?.id)handoffHistories[id]={error:true};}return;}
   if(a==='back'){if(dealOrigin&&dealOrigin===selectedCoop)navigateNetwork('#/together/deals');dealOrigin=null;selectedCoop=null;coopEditDraft=null;coopUpdateDraft='';taskDraft={title:'',details:'',assignee:''};commitDraft={quantity:'',note:''};offerDraft=null;lifecycleDrafts={};resetEconomicFlowState();}
   if(a==='open'&&cb.hasAttribute('data-peer-match')&&selectedCoop!==id){
@@ -2035,6 +2095,7 @@ host.addEventListener('click',e=>{const db=e.target.closest('[data-demo]');if(db
   if(a==='block')await api.block(id);if(a==='unblock')await api.block(id,false);
   if(a==='ban'){if(!confirm(t('ban')+'?'))return;await api.ban(selected,id);}
   if(a==='report'){const reason=prompt(t('reason'));if(reason===null)return;await api.report(id,reason);notice=t('reported');return;}
+  if(a==='exchangeClear'){resetExchangeRead();notice='';return;}
   if(a==='exchangeDownload'){
    if(!exchangePacket||exchangeOwner!==currentUser()?.id||exchangeLoadedAt!==data.loadedAt||Date.now()<exchangeLoadedAt||Date.now()-exchangeLoadedAt>=60000){exchangePacket=null;exchangeError='STALE';return;}
    globalThis.FolkoopExchange.validate(exchangePacket);
@@ -2342,10 +2403,17 @@ document.addEventListener('click',e=>{
  const reopen=b.dataset.purchaseAction==='consent'&&document.querySelector('#netPurchaseReopen');
  const section=document.querySelector('[data-coop-section="'+key+'"]');if(!section)return;if(!reopen)section.open=true;
  const selectors={quantity:'#netCommitment:not([hidden])',consent:'#netPurchaseConfirm:not([hidden]), #netPurchaseStart:not([hidden])',collection:'#netPurchaseCollected:not([hidden]), #netPurchaseDeliveryPlan:not([hidden]), #netPurchaseDelivered:not([hidden])',outcome:'.card'};
- const target=reopen||section.querySelector(selectors[b.dataset.purchaseAction]||'summary')||section.querySelector('summary');
+ // A selector list uses document order. Focus the next action before any plan edit.
+ const receipt=section.querySelector('[data-purchase-outcome]');
+ const collection=section.querySelector('#netPurchaseDelivered')||
+  (!section.querySelector('#netPurchaseCollected [value=no]')&&section.querySelector('#netPurchaseCollected'))||
+  section.querySelector('#netPurchaseFinish')||receipt;
+ const target=reopen||(b.dataset.purchaseAction==='outcome'&&receipt)||
+  (b.dataset.purchaseAction==='collection'&&collection)||
+  section.querySelector(selectors[b.dataset.purchaseAction]||'summary')||section.querySelector('summary');
  if(!target)return;
  const control=[...target.querySelectorAll('input:not([type=hidden]),select,textarea,button')].find(el=>!el.disabled&&!el.closest('[hidden],[inert]')&&el.getClientRects().length);
- const destination=control||target;
+ const destination=target===receipt?target:control||target;
  if(!destination.matches('summary,input,select,textarea,button,a[href],[tabindex]'))destination.tabIndex=-1;
  destination.focus({preventScroll:true});
  destination.scrollIntoView({block:'center',behavior:'instant'});

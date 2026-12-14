@@ -11,3 +11,22 @@ test('unknown versions and private fields are rejected, not stripped into appare
 test('quantities preserve units and reject zero, exponent, binary number, excessive precision and absent unit',()=>{for(const value of ['0','-1','1e3','1.0001','1000000001',1.25]){const p=fresh();p.records[0].quantity.value=value;assert.throws(()=>E.validate(p));}const a=args();a.fields[id].unit='';assert.throws(()=>E.build(a));const p=fresh();p.records[0].quantity.unit=' ';assert.throws(()=>E.validate(p));});
 test('invalid, reversed and incomplete periods never get guessed',()=>{for(const from of ['2030-02-30T10:00:00.000Z','2030-01-02T10:00:00.000Z','2030-01-01T10:00:00+00:00']){const p=fresh();p.records[2].period.from=from;assert.throws(()=>E.validate(p));}const a=args();a.fields[id].from='2030-01-01';assert.throws(()=>E.build(a));});
 test('readback is escaped, noninteractive and bounded',()=>{const p=fresh();p.records[0].title='<img src=x onerror=alert(1)>';const html=E.preview(p);assert.match(html,/&lt;img/);assert.doesNotMatch(html,/<img|<form|href=/);assert.throws(()=>E.parse(' '.repeat(200001)));assert.throws(()=>E.parse('{broken'));assert.equal(c.fetch,undefined);});
+
+test('repeat preview matches stable identities and compares the stated terms, not formatting or file date',()=>{
+ const first=E.build(args()),next=structuredClone(first),record=next.records[0];
+ record.id=record.id.toUpperCase();record.source.object_id=record.id;
+ record.quantity.value='1.25';
+ next.generated_at=new Date(now+1234).toISOString();
+ assert.equal(E.compare(first,next)[0].status,'same');
+ record.quantity.value='2';record.quantity.unit='piece';record.conditions='<img src=x>';
+ record.source.updated_at=new Date(now-2000).toISOString();
+ const changes=E.compare(first,next);
+ assert.equal(changes[0].status,'changed');assert.equal(changes[0].older,true);
+ assert.deepEqual(Array.from(changes[0].changes,x=>x.field),[2,3,7]);
+ const html=E.render({user:{id:'viewer'},readback:next,changes,hasBaseline:true});
+ assert.match(html,/data-file-state="changed"/);assert.match(html,/&lt;img/);assert.doesNotMatch(html,/<img/);
+ assert.equal(first.records[0].quantity.value,'1.250');
+ record.id=record.source.object_id='901385d1-891a-4a14-9e45-c4d7240e3cae';
+ assert.deepEqual(Array.from(E.compare(first,next),x=>x.status),['new','absent']);
+ assert.throws(()=>E.compare(first,{...next,unexpected:true}),/INVALID_EXCHANGE/);
+});

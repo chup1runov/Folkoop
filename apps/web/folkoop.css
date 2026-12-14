@@ -1457,3 +1457,22 @@ body:has([data-compare-solo]:focus) #onboarding.is-folded{display:none!important
  #networkPanel .deal-feed .deal-picks button{flex:1 0 auto;font-size:.76rem;padding-inline:3px}
  #networkPanel .deal-feed .deal-options{gap:4px}
 }
+
+/* Purchase handoff. Reuse theme tokens in both color schemes. */
+.purchase-receipt{display:grid;gap:10px;padding:12px;margin-block:10px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;overflow-wrap:anywhere;scroll-margin-block:85px 145px}
+.purchase-receipt p{margin:0}
+.purchase-receipt progress{display:block;width:100%;height:8px;accent-color:var(--teal,var(--accent));margin:7px 0}
+.purchase-receipt summary{padding-block:10px;cursor:pointer;font-weight:600}
+.purchase-receipt .coop-compact-row{gap:10px}
+.purchase-receipt .coop-compact-row>bdi{flex:0 1 auto;max-width:45%;text-align:end}
+.purchase-receipt .button{width:100%;white-space:normal}
+
+.purchase-receipt progress::-webkit-progress-bar{background:var(--line);border-radius:8px}
+.purchase-receipt progress::-webkit-progress-value{background:var(--teal,var(--accent));border-radius:8px}
+.purchase-receipt progress::-moz-progress-bar{background:var(--teal,var(--accent));border-radius:8px}
+[data-exchange-reader]{margin-block:12px;overflow-wrap:anywhere}
+[data-exchange-reader] summary{font-weight:600;cursor:pointer;padding-block:10px}
+[data-exchange-reader] :is(input,textarea){box-sizing:border-box;max-width:100%;min-width:0;width:100%}
+[data-exchange-diff] article{border-inline-start:3px solid var(--teal,var(--accent));padding-inline:10px;margin-block:10px}
+[data-exchange-diff] p{margin-block:6px;white-space:pre-wrap}
+[data-exchange-diff] ins{font-weight:600}
