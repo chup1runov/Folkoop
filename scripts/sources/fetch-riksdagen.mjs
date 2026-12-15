@@ -1,4 +1,5 @@
 import { fetchBounded } from './http.mjs';
+import { recoverPublishedDecisions } from './published-plans-fallback.mjs';
 const API_URL = new URL('https://data.riksdagen.se/dokumentlista/');
 
 const params = {
@@ -66,7 +67,7 @@ function normalize(document) {
   };
 }
 
-async function main() {
+async function fetchDecisions() {
   const response = await fetchBounded(API_URL, {
     headers: {
       accept: 'application/json',
@@ -88,7 +89,7 @@ async function main() {
     throw new Error('Riksdagen API returned no decided committee reports');
   }
 
-  const output = {
+  return {
     schemaVersion: 1,
     sourceId: 'riksdagen_open_data',
     sourceName: 'Sveriges riksdag',
@@ -97,11 +98,18 @@ async function main() {
     adapterVersion: 'riksdagen-decisions-v2',
     items: documents
   };
+}
 
+async function main() {
+  const output = await fetchDecisions().catch(async error => {
+    const cached = await recoverPublishedDecisions(error, API_URL.href);
+    console.warn(`Keeping the last validated Riksdagen feed from ${cached.fetchedAt} during a temporary outage.`);
+    return cached;
+  });
   const { mkdir, writeFile } = await import('node:fs/promises');
   await mkdir('data', { recursive: true });
   await writeFile('data/riksdagen-decisions.json', JSON.stringify(output, null, 2) + '\n', 'utf8');
-  console.log(`Wrote ${documents.length} Riksdagen decisions to data/riksdagen-decisions.json`);
+  console.log(`Wrote ${output.items.length} Riksdagen decisions to data/riksdagen-decisions.json`);
 }
 
 main().catch(error => {

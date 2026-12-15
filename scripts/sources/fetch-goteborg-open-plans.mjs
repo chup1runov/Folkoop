@@ -1,7 +1,7 @@
 import '../../apps/web/civic-core.js';
 import { fetchBounded } from './http.mjs';
 import { pathToFileURL } from 'node:url';
-import {recoverPublishedPlans} from './published-plans-fallback.mjs';
+import {recoverPublishedPlans,isTemporarySourceError} from './published-plans-fallback.mjs';
 const SOURCE_URL = 'https://goteborg.se/planochbyggprojekt';
 const PROJECT_PATH = '/wps/portal/start/goteborg-vaxer/sa-planeras-staden/plan-och-byggprojekt';
 const FILTERED_URL = 'https://goteborg.se' + PROJECT_PATH + '?openForComments=true';
@@ -150,6 +150,9 @@ async function fetchPage(url, send) {
   });
   if (!response.ok) throw new Error('Göteborgs Stad returned ' + response.status);
   if (response.url && !toAbsoluteUrl(response.url)) throw new Error('Unexpected Göteborg source URL');
+  if (response.url && /^\/avbrott\/?$/.test(new URL(response.url).pathname)) {
+    throw new Error('GOTEBORG_MAINTENANCE');
+  }
   return response.text();
 }
 
@@ -206,7 +209,7 @@ function projectDeadline(html, title) {
 }
 
 async function fetchOpenPlansSection(send) {
-  let lastError;
+  let lastError, contentError;
   for (const url of SOURCE_FETCH_URLS) {
     for (let attempt = 0; attempt < 2; attempt += 1) {
       try {
@@ -215,11 +218,12 @@ async function fetchOpenPlansSection(send) {
         return extractSection(html);
       } catch (error) {
         lastError = error;
+        if (!isTemporarySourceError(error) && error.message !== 'GOTEBORG_MAINTENANCE') contentError = error;
         if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 750));
       }
     }
   }
-  throw lastError || new Error('Göteborg open-plans source unavailable');
+  throw contentError || lastError || new Error('Göteborg open-plans source unavailable');
 }
 
 export async function fetchOpenPlans(send = fetchBounded, today = stockholmDate()) {
