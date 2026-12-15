@@ -1,6 +1,6 @@
 import {fetchBounded as fetchWithRetry} from './http.mjs';
-const ENDPOINT = 'https://geo-netinfo.trafikverket.se/MapService/wms.axd/NetInfo_1_8';
-const ORIGIN = 'https://chup1runov.github.io';
+const ENDPOINT = 'https://geo-netinfo.trafikverket.se/MapService/wms.axd/NetInfo';
+const ORIGIN = 'https://folkoop.pages.dev';
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -21,7 +21,7 @@ async function capabilities() {
   });
 
   assert(response.ok, `GetCapabilities returned ${response.status}`);
-  assert(response.headers.get('access-control-allow-origin') === '*', 'NetInfo CORS no longer allows GitHub Pages');
+  assert(response.headers.get('access-control-allow-origin') === '*', 'NetInfo CORS no longer allows FOLKOOP');
 
   const xml = await response.text();
   assert(/<Name>Vaghallare<\/Name>/i.test(xml), 'Vaghallare layer missing from NetInfo');
@@ -62,7 +62,7 @@ async function assertGothenburgMunicipalRoad() {
   });
 
   assert(response.ok, `GetFeatureInfo returned ${response.status}`);
-  assert(response.headers.get('access-control-allow-origin') === '*', 'GetFeatureInfo CORS no longer allows GitHub Pages');
+  assert(response.headers.get('access-control-allow-origin') === '*', 'GetFeatureInfo CORS no longer allows FOLKOOP');
 
   const payload = await response.json();
   const features = Array.isArray(payload?.features) ? payload.features : [];

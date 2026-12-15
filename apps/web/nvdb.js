@@ -1,5 +1,5 @@
 (() => {
-  const ENDPOINT = 'https://geo-netinfo.trafikverket.se/MapService/wms.axd/NetInfo_1_8';
+  const ENDPOINT = 'https://geo-netinfo.trafikverket.se/MapService/wms.axd/NetInfo';
   const SOURCE_URL = 'https://www.trafikverket.se/resa-och-trafik/vag/vem-ansvarar-for-vagen/';
   const MAP_URL = 'https://www.trafikverket.se/e-tjanster/sveriges-vagar-pa-karta-via-nvdb/';
   const HOLDER_TYPES = { 1: 'statlig', 2: 'kommunal', 3: 'enskild' };

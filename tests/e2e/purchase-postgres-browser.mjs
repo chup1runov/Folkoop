@@ -303,6 +303,17 @@ async function volumeScenario({db,owner,member,engine,due,open,reveal,progress,r
  const buyer=await open(member,id);
  // A fresh tab uses the account session and reads the same SQL as the feed.
  const cardSelector='[data-deal="'+id+'"]';
+ async function missingAfterPending(page,pattern){
+  let release;
+  const gate=new Promise(resolve=>{release=resolve;});
+  await page.route(pattern,async r=>{await gate;await r.fulfill({status:404,json:{code:'PGRST202'}});},{times:1});
+  try{
+   await page.locator('[data-net=refresh]').click();
+   await page.locator('[data-purchase-loading]').waitFor();
+   assert.equal(await page.locator('[data-deals-error],[data-savings-empty],[data-deal],[data-savings-item]').count(),0);
+   assert.doesNotMatch(await page.locator('[data-deals],[data-savings]').first().innerText(),/Could not load/);
+  }finally{release();}
+ }
  async function feed(account){
   const page=await account.context().newPage();
   page.setDefaultTimeout(7500);
@@ -396,8 +407,7 @@ async function volumeScenario({db,owner,member,engine,due,open,reveal,progress,r
  assert.equal(await seen.locator('progress').getAttribute('value'),'43000');
  assert.match(await seen.innerText(),/38\s*SEK/);
  assert.doesNotMatch(await seen.innerText(),/31[.,]40/);
- await observer.route('**/rpc/fk_purchase_opportunities',r=>r.fulfill({status:404,json:{code:'PGRST202'}}),{times:1});
- await observer.locator('[data-net=refresh]').click();
+ await missingAfterPending(observer,'**/rpc/fk_purchase_opportunities');
  await observer.locator('[data-deals-error]').waitFor();
  assert.equal(await seen.count(),0);
  await observer.close();
@@ -487,8 +497,7 @@ async function volumeScenario({db,owner,member,engine,due,open,reveal,progress,r
  await report(friend);
  await friend.locator('[data-savings-empty]').waitFor();
  const savingPath='**/rpc/fk_my_purchase_savings';
- await friend.route(savingPath,r=>r.fulfill({status:404,json:{code:'PGRST202'}}),{times:1});
- await friend.locator('[data-net=refresh]').click();
+ await missingAfterPending(friend,savingPath);
  await friend.locator('[data-savings]').getByText(/Could not load/).waitFor();
  assert.equal(await friend.locator('[data-savings-empty]').count(),0);
  await friend.locator('[data-net=refresh]').click();

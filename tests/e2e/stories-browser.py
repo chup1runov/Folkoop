@@ -89,10 +89,24 @@ async def main():
     await page.click('[data-story-report]')
    assert state['report']==1
    await page.click('[data-story-link]');await expect(page).to_have_url(__import__('re').compile(r'#/projects$'));await expect(page.locator('.coop-summary')).to_contain_text('Synthetic story project')
-   await page.goto(BASE+'#/me');await page.wait_for_load_state('networkidle');await expect(page.locator('.story-circle[data-story-author]')).to_have_count(1)
+   # Fragment navigation does not start a new document load. Wait for this
+   # account's request and settled rendering, not networkidle on the old page.
+   async def return_to_profile():
+    async with page.expect_response(lambda r:'/fk_profiles?' in r.url):
+     await page.goto(BASE+'#/me')
+    await expect(page.locator('#netStatus')).to_be_empty()
+    await expect(page.locator('.story-circle[data-story-author]')).to_have_count(1)
+   await return_to_profile()
    await page.locator(f'.story-circle[data-story-author="{OTHER}"]').click();await expect(page.locator('.story-paper')).to_be_visible();await page.click('[data-story-reply]')
    await expect(page).to_have_url(__import__('re').compile(r'#/messages$'));await expect(page.locator('#netMessage')).to_be_visible();assert state['reply']==1
-   await page.goto(BASE+'#/me');await page.wait_for_load_state('networkidle');await page.click('[data-story-new]')
+   await return_to_profile()
+   # A late language hydration can redraw the account between press and click.
+   add=page.locator('[data-story-new]')
+   await add.hover()
+   await page.mouse.down()
+   await page.evaluate("document.documentElement.lang=document.documentElement.lang")
+   await page.mouse.up()
+   await expect(page.locator('.story-compose textarea')).to_be_visible()
    await page.fill('.story-compose textarea','My useful story');await page.select_option('.story-compose [name=cooperation]',PROJECT);await page.select_option('.story-compose [name=audience]','project')
    await page.click('.story-compose [type=submit]')
    await page.click('[data-story-close]');await page.click('[data-story-new]')

@@ -88,7 +88,7 @@ function link(lang){
  return '<a class="savings-link" href="#/me/savings">'+icon+words(lang)[0]+'<span aria-hidden="true">›</span></a>';
 }
 
-function render({rows,loadedAt,demo,lang,escape:e,profile,refresh,now=Date.now()}){
+function render({rows,loadedAt,pending='',demo,lang,escape:e,profile,refresh,now=Date.now()}){
  const t=words(lang),v=V.terms(lang),c=globalThis.FolkoopPurchaseComparison.terms(lang);
  const n=new Intl.NumberFormat(lang,{maximumFractionDigits:3});
  const m=new Intl.NumberFormat(lang,{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -97,6 +97,7 @@ function render({rows,loadedAt,demo,lang,escape:e,profile,refresh,now=Date.now()
  const reload=demo?'<small>'+t[13]+'</small>':'<button type="button" data-net="refresh">'+e(refresh)+'</button>';
  const head='<section class="my-savings" data-savings><div class="savings-top">'+back+reload+'</div><h2>'+t[0]+'</h2>';
  const browse='<a class="savings-browse" data-savings-browse href="#/together">'+t[12]+'</a>';
+ if(pending)return head+'<p data-purchase-loading role="status" aria-busy="true">'+e(pending)+'</p></section>';
  const model=report(rows,now);
  const until=demo?Infinity:Math.min(model?.until??Infinity,(loadedAt||0)+60000);
  if(!model||until<=now||!demo&&globalThis.navigator?.onLine===false)

@@ -102,13 +102,14 @@ function link(lang){
  return '<a class="deals-link" href="#/together/deals"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5m0 14h18M6 8l5 5 4-4 6 6m-5 0h5v-5"/></svg>'+words(lang)[0]+'<span aria-hidden="true">›</span></a>';
 }
 
-function render({rows,loadedAt,demo,lang,escape:e,user,city,back,refresh,limit=6,now=Date.now()}){
+function render({rows,loadedAt,pending='',demo,lang,escape:e,user,city,back,refresh,limit=6,now=Date.now()}){
  const t=words(lang),c=globalThis.FolkoopPurchaseComparison.terms(lang),v=V.terms(lang);
  const a=globalThis.FolkoopSavings.words(lang),d=D.text;
  const preferences=D.read(user,demo),choice=prefs(user,demo);
  const head='<section data-deals class="my-savings deal-feed"><div class="savings-top">'+
   '<a href="#/together" data-deals-back><span aria-hidden="true">‹</span> '+e(back)+'</a>'+
   (demo?'<small>'+a[13]+'</small>':'<button type="button" data-net="refresh">'+e(refresh)+'</button>')+'</div><h2>'+t[0]+'</h2>';
+ if(pending)return head+'<p data-purchase-loading role="status" aria-busy="true">'+e(pending)+'</p></section>';
  if(!Array.isArray(rows))return head+'<p role="status" data-deals-error>'+a[7]+'</p></section>';
  const ranked=rank(rows,{choice,preferences,city,now});
  const until=demo?Infinity:ranked.reduce((n,x)=>Math.min(n,x.p.until),(loadedAt||0)+60000);

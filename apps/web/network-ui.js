@@ -1244,7 +1244,29 @@ function renderCooperation(u,r){
  return html;
 }
 
+// A background render must not detach a story button between pointerdown and click.
+// Account changes and route changes still take effect immediately.
+let storyPress=null;
+host.addEventListener('pointerdown',event=>{
+ if(!event.isPrimary||event.button!==0||!event.target.closest?.('#accountStories button'))return;
+ const control=new AbortController();
+ const release=setTimeout(()=>finish({}),5000);
+ const press={user:currentUser()?.id,hash:location.hash,demo:guestDemo,redraw:false};
+ storyPress=press;
+ function finish(e){
+  if(e.pointerId!=null&&e.pointerId!==event.pointerId)return;
+  clearTimeout(release);
+  control.abort();
+  if(storyPress!==press)return;
+  storyPress=null;
+  if(press.redraw)setTimeout(render,0);
+ }
+ for(const type of ['pointerup','pointercancel','blur'])window.addEventListener(type,finish,{capture:type!=='blur',signal:control.signal});
+});
 function render(){
+ if(storyPress&&storyPress.user===currentUser()?.id&&storyPress.hash===location.hash&&storyPress.demo===guestDemo){
+  storyPress.redraw=true;return;
+ }
  const showSavings=!!currentUser()&&savings.route();
  const showDeals=!!currentUser()&&deals.route();
  const r=route(),hasUser=!!currentUser(),relevant=['settings','me','people','communities','messages','together','projects'].includes(r)||(r==='home'&&hasUser),localMyPlace=r==='me'&&!hasUser&&!guestDemo&&showLocalGuest;host.hidden=!relevant||localMyPlace;
@@ -1296,10 +1318,10 @@ function render(){
  }
  else if(showDeals){
   const city=globalThis.FolkoopPreferences?.location?.()?.city||document.getElementById('locationLabel')?.textContent?.trim()||(guestDemo?'Göteborg':'');
-  html=deals.render({rows:data.deals,loadedAt:data.dealsAt,demo:guestDemo,lang:lang(),escape:esc,user:u.id,city,back:ct('togetherTitle'),refresh:t('refresh'),limit:dealLimit});
+  html=deals.render({rows:data.deals,pending:!guestDemo&&data.deals===undefined?t('busy'):'',loadedAt:data.dealsAt,demo:guestDemo,lang:lang(),escape:esc,user:u.id,city,back:ct('togetherTitle'),refresh:t('refresh'),limit:dealLimit});
  }
  else if(showSavings){
-  html=savings.render({rows:data.savings,loadedAt:data.savingsAt,demo:guestDemo,lang:lang(),escape:esc,profile:t('profile'),refresh:t('refresh')});
+  html=savings.render({rows:data.savings,pending:!guestDemo&&data.savings===undefined?t('busy'):'',loadedAt:data.savingsAt,demo:guestDemo,lang:lang(),escape:esc,profile:t('profile'),refresh:t('refresh')});
  }
  else if(r==='home'||r==='me'){html=profileDomain.render(u,{profileDraft,guestDemo})+savings.link(lang())+(guestDemo?`<details class="for-you-demo" data-home-section="for-you"><summary>✦ ${esc(globalThis.FolkoopForYou.text(0))}</summary>${renderForYou(u)}</details>`+muraHomeDomain.render(u,{compact:true}):globalThis.FolkoopPublicProfile.editor(u.id,publicPageDraft||publicPageState,data.profile)+globalThis.FolkoopPublicProfile.render(Object.fromEntries(Object.entries(publicPageState?.content||{}).filter(([key])=>['thoughts','resources','ideas','achievements'].includes(key))),{identity:false})+renderHome(u)+(r==='me'?globalThis.FolkoopExchange.render({rows:data.cooperations,user:u,draft:exchangeDraft,packet:exchangePacket,readback:exchangeReadback,changes:exchangeChanges,hasBaseline:!!exchangeBaseline,error:exchangeError,input:exchangeInput}):''));}
  else if(r==='settings'){html=guestDemo?'':profileDomain.render(u,{profileDraft,settings:true})+profileDomain.renderExportReport(exportReport);}
@@ -1465,22 +1487,24 @@ async function load(){
  if(guestDemo){data=demoSnapshot();return;}
  // Read only the account's own snapshot on demand. No saved public profile
  // content, stale fallback, ledger or request for every purchase.
- data.savings=null;
- data.deals=null;
- if(deals.route()){
+ // Undefined means no result yet. Null is reserved for an actual failed request.
+ data.savings=undefined;
+ data.deals=undefined;
+ const view=deals.route()?'deals':savings.route()?'savings':null;
+ if(view){
+  const current=()=>v===version&&currentUser()?.id===u.id&&(view==='deals'?deals:savings).route();
   const started=Date.now();
-  const rows=await api.purchaseOpportunities();
-  if(v!==version||currentUser()?.id!==u.id||!deals.route())return;
-  data.deals=rows;
-  data.dealsAt=started;
-  return;
- }
- if(savings.route()){
-  const started=Date.now();
-  const rows=await api.myPurchaseSavings();
-  if(v!==version||currentUser()?.id!==u.id||!savings.route())return;
-  data.savings=rows;
-  data.savingsAt=started;
+  render();
+  try{
+   const rows=await (view==='deals'?api.purchaseOpportunities():api.myPurchaseSavings());
+   if(!current())return;
+   data[view]=rows??null;
+   data[view+'At']=started;
+  }catch(error){
+   if(!current())return;
+   data[view]=null;
+   throw error;
+  }
   return;
  }
  api.takeCoverageWarnings?.();
