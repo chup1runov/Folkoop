@@ -55,6 +55,15 @@ Depending on how you use the pilot:
 - optional about text;
 - whether you choose to appear in the participant directory.
 
+### Optional photos
+You can attach a photo to your profile, a listing, a project or a result.
+The app sends a compressed JPEG without the original filename. It stores
+the image with your account ID and the linked record in the pilot database.
+Directory photos are visible to eligible signed-in participants when listed.
+Other photos follow access to their linked records. A task photo is shared
+with the project when submitted. Photos are included in your account export.
+You can remove your photo. Use only images you have permission to share.
+
 ### Cooperation and messaging
 - needs/offers/projects/resources you create;
 - memberships and participation state;

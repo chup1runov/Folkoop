@@ -51,8 +51,8 @@ async def main():
   await expect(page.locator('#folkoopEntryGate')).to_be_visible()
   assert await page.locator('[data-entry-language]').count()==11
   await set_fixture_language(page, 'ru')
-  await expect(page.locator('#entryGateTitle')).to_have_text('Что сделаем вместе?')
-  await expect(page.locator('#entryGateBody')).to_contain_text('как мы с соседями экономим')
+  await expect(page.locator('#entryGateTitle')).to_have_text('Вместе дешевле')
+  await expect(page.locator('#entryGateBody')).to_contain_text('берите вещи на время')
   await expect(page.locator('[data-entry="email"]')).to_be_hidden()
   await expect(page.locator('[data-entry="guest"]')).to_have_text('Экскурсия с Мурой')
   await page.screenshot(path=str(OUT/'folkoop-v037-entry-choice-mobile.png'),full_page=True)
@@ -345,8 +345,10 @@ async def main():
   await page.click('[data-entry="email"]')
   await expect(page.locator('#folkoopEntryGate')).to_be_hidden()
   await expect(page.locator('#netLogin')).to_be_visible()
-  await expect(page.locator('.pilot-login-shell h2')).to_have_text('Создать своё место в FOLKOOP')
-  await expect(page.locator('.pilot-login-intro')).to_contain_text('своими людьми, идеями и реальными делами')
+  await expect(page.locator('.pilot-login-shell h2')).to_have_text('Вход или регистрация')
+  await expect(page.locator('.pilot-login-intro')).to_have_count(0)
+  await expect(page.locator('#pilotInviteHint')).to_have_text('Код нужен только в первый раз')
+  await expect(page.locator('#netLogin [name=policyAccepted]')).not_to_be_checked()
   assert await page.locator('.pilot-login-shell').get_by_text('Вход в пилот',exact=True).count()==0
   await expect(page.locator('.folkoop-guide-actor')).to_be_hidden()
   assert await page.locator('.mobile-demo-chip').count()==0

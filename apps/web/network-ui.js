@@ -253,6 +253,9 @@ const demoLocaleCopy={
   'A local place for neighbours to exchange practical help, tools and small ideas.':'Место, где соседи обмениваются практической помощью, инструментами и небольшими идеями.',
   'Informal language practice, conversation tables and small meetups.':'Неформальная языковая практика, разговорные столы и небольшие встречи.',
   'We met through the firewood purchase; Omar makes pickup logistics feel simple.':'Мы познакомились через совместную закупку дров; с Omar логистика получения становится простой.',
+  'We met through the firewood purchase and a language exchange; Omar is good at making logistics simple.':'С Омаром мы вместе заказывали дрова и учили языки. Он помог разобраться, как забрать заказ.',
+  'We met at the plant swap. Anna knows which wood can be reused.':'Мы познакомились на обмене растениями. Анна знает, каким доскам можно дать вторую жизнь.',
+  'Linnea helps me plan small neighbourhood workshops.':'С Линнеей мы придумываем мастер-классы для соседей.',
   'Photographed the repair café':'Сфотографировала ремонтное кафе',
   'Made a small photo story from the repair café so the community could see what was fixed and who helped.':'Сделала небольшую фотоисторию о ремонтном кафе, чтобы сообщество увидело, что починили и кто помог.',
   'Set up the repair tables':'Подготовить столы для ремонта',
@@ -370,6 +373,9 @@ const demoLocaleCopy={
   'A local place for neighbours to exchange practical help, tools and small ideas.':'En lokal plats där grannar byter praktisk hjälp, verktyg och små idéer.',
   'Informal language practice, conversation tables and small meetups.':'Informell språkträning, samtalsbord och små träffar.',
   'We met through the firewood purchase; Omar makes pickup logistics feel simple.':'Vi lärde känna varandra genom vedköpet; Omar gör hämtningslogistiken enkel.',
+  'We met through the firewood purchase and a language exchange; Omar is good at making logistics simple.':'Omar och jag köpte ved ihop och träffades på språkcaféet. Han hjälpte oss att ordna hämtningen.',
+  'We met at the plant swap. Anna knows which wood can be reused.':'Vi träffades på växtbytet. Anna vet vilka brädor som går att återanvända.',
+  'Linnea helps me plan small neighbourhood workshops.':'Linnea och jag planerar små workshoppar för grannarna.',
   'Photographed the repair café':'Fotograferade reparationscafét',
   'Made a small photo story from the repair café so the community could see what was fixed and who helped.':'Gjorde en liten fotoberättelse från reparationscafét så gemenskapen kunde se vad som lagades och vem som hjälpte till.',
   'Set up the repair tables':'Ställ i ordning reparationsborden',
@@ -451,9 +457,9 @@ function demoSnapshot(all=false){
  const TASK='00000000-0000-4000-8000-000000000401',POFFER='00000000-0000-4000-8000-000000000501';
  const profiles=[
   {id:DEMO_UID,name:'Мура',city:'Göteborg',skills:demoText('Photography · neighbourhood help'),about:demoText('I like turning small neighbourhood ideas into things people can actually do together.'),connection:'',listed:true},
-  {id:A,name:'Anna',skills:demoText('Carpentry · reuse'),about:demoText('Interested in neighbourhood repair and shared tools.'),connection:demoText('She came to the first plant exchange and now helps me think one season ahead.'),listed:true},
+  {id:A,name:'Anna',skills:demoText('Carpentry · reuse'),about:demoText('Interested in neighbourhood repair and shared tools.'),connection:demoText('We met at the plant swap. Anna knows which wood can be reused.'),listed:true},
   {id:B,name:'Omar',skills:demoText('Logistics · Swedish/Arabic'),about:demoText('Can help with delivery planning and language exchange.'),connection:demoText('We met through the firewood purchase and a language exchange; Omar is good at making logistics simple.'),listed:true},
-  {id:C,name:'Linnea',skills:demoText('Design · facilitation'),about:demoText('Runs small community workshops.'),connection:demoText('She came to the first plant exchange and now helps me think one season ahead.'),listed:true},
+  {id:C,name:'Linnea',skills:demoText('Design · facilitation'),about:demoText('Runs small community workshops.'),connection:demoText('Linnea helps me plan small neighbourhood workshops.'),listed:true},
   {id:D,name:'Johan',skills:demoText('Bikes · practical repair'),about:demoText('We met at the repair café; he usually knows who has the right tool nearby.'),connection:demoText('We met at the repair café; he usually knows who has the right tool nearby.'),listed:true},
   {id:E,name:'Sara',skills:demoText('Gardening · seed saving'),about:demoText('She came to the first plant exchange and now helps me think one season ahead.'),connection:demoText('She came to the first plant exchange and now helps me think one season ahead.'),listed:true},
   {id:F,name:'Fatima',skills:demoText('Cooking · neighbourhood events'),about:demoText('We met through Olofstorp neighbours; she volunteered coffee for the repair café.'),connection:demoText('We met through Olofstorp neighbours; she volunteered coffee for the repair café.'),listed:true}
@@ -644,6 +650,34 @@ let revealSearchResult=()=>{};
 api?.onChange(()=>{revealSearchResult=()=>{};window.dispatchEvent(new CustomEvent('folkoop:search-scope-changed'));});
 window.addEventListener('folkoop:network-rendered',()=>revealSearchResult());
 let searchMessageTarget=null;
+// The assistant gets only visible listing labels. Never index messages or drafts here.
+window.addEventListener('folkoop:mura-listings',event=>{
+ const d=event.detail,u=currentUser(),demo=guestDemo;
+ if(!u||!d||d.demo!==demo)return;
+ if(busy){d.unavailable=true;return;}
+ function visible(){
+  if(guestDemo!==demo||currentUser()?.id!==u.id)return null;
+  if(!demo&&(data.muraOwner!==u.id||!navigator.onLine||!data.loadedAt||
+    Date.now()<data.loadedAt||Date.now()-data.loadedAt>=60000))return null;
+  if(data.partialLoad?.some(x=>['blocks','fk_blocks','cooperations','fk_cooperations'].includes(x)))return null;
+  const list=data.cooperations.filter(x=>['open','active'].includes(x.status));
+  return neighborhood.order(list,globalThis.FolkoopDiscovery.read(u.id,demo),data.blocks,demo);
+ }
+ const rows=visible();
+ if(!rows){d.unavailable=true;return;}
+ d.rows=rows.map(x=>({
+  kind:x.kind,title:x.title,place:x.location_text,
+  open(){
+   if(busy||!visible()?.some(y=>y.id===x.id&&y.title===x.title&&y.kind===x.kind&&y.location_text===x.location_text))return false;
+   run(async()=>{
+    resetEconomicFlowState();selectedCoop=x.id;economicSectionOpen=false;dealOrigin=null;
+    navigateNetwork(x.kind==='project'?'#/projects':'#/together');
+    if(demo)data=demoSnapshot();else await load();
+   });
+   return true;
+  }
+ }));
+});
 window.addEventListener('folkoop:search-index',event=>{
  revealSearchResult=()=>{};
  if(!guestDemo&&!currentUser())return;
@@ -782,7 +816,9 @@ const profileDomain=globalThis.FolkoopNetworkProfile.create({
  shellText:st,
  field,
  button:btn,
- renderActivityNotifications
+ renderActivityNotifications:user=>route()==='settings'
+  ?`<button type="button" class="button secondary" data-subsection="projects-updates">${esc(at('notifications'))}</button>`
+  :renderActivityNotifications(user)
 });
 
 const communitiesDomain=globalThis.FolkoopNetworkCommunities.create({
@@ -827,11 +863,23 @@ function renderMuraPeople(u){
  const card=p=>{
   const coopTitles=data.coopMembers.filter(m=>m.user_id===p.id).map(m=>data.cooperations.find(x=>x.id===m.cooperation_id)?.title).filter(Boolean).slice(0,2);
   const chatTitles=data.chatMembers.filter(m=>m.user_id===p.id).map(m=>data.chats.find(x=>x.id===m.conversation_id)).filter(Boolean).map(chat=>chat.kind==='direct'?mt('direct'):chat.title).slice(0,1);
-  return `<article class="card mura-person-page-card" data-demo-story="person"><div class="mura-person-page-head"><span class="mura-avatar" aria-hidden="true">${esc((p.name||'?').slice(0,1))}</span><div><h3>${esc(p.name)}</h3><p class="meta">${esc(p.skills||'')}</p></div></div><p>${esc(p.connection||p.about||'')}</p><div class="mura-connection-chips">${coopTitles.map(x=>`<span>${esc(x)}</span>`).join('')}${chatTitles.map(x=>`<span>${esc(x)}</span>`).join('')}</div></article>`;
+  return `<article class="card mura-person-page-card" data-demo-story="person"><div class="mura-person-page-head"><span class="mura-avatar" aria-hidden="true">${esc((p.name||'?').slice(0,1))}${neighborhood.storyPhoto(guestDemo,p.id)}</span><div><h3>${esc(p.name)}</h3><p class="meta">${esc(p.skills||'')}</p></div></div><p>${esc(p.connection||p.about||'')}</p><div class="mura-connection-chips">${coopTitles.map(x=>`<span>${esc(x)}</span>`).join('')}${chatTitles.map(x=>`<span>${esc(x)}</span>`).join('')}</div></article>`;
  };
  const currentLang=lang();
- const intro=currentLang==='ru'?'Не список контактов, а люди, с которыми меня уже связывает дело, место или разговор.':currentLang==='sv'?'Inte en kontaktlista, utan människor jag redan delar ett projekt, en plats eller ett samtal med.':currentLang==='en'?'Not a contact list: people I already share a project, place or conversation with.':(globalThis.FolkoopExtraCopy?.languages?.[currentLang]?.helper?.tips?.people||t('directory'));
- return `<section class="mura-people-page"><div class="mura-section-head"><div><p class="eyebrow">MURA · ${esc(t('directory'))}</p><h2>${esc(t('directory'))}</h2></div><p>${esc(intro)}</p></div><div class="mura-people-page-grid">${people.map(card).join('')}</div></section>`;
+ const intro=({
+  ru:'С кем я покупаю, чиню и меняюсь. Все герои и их портреты вымышлены.',
+  sv:'Vi handlar, lagar och byter saker ihop. Personerna och porträtten är fiktiva.',
+  en:'We buy, repair and swap things together. These people and portraits are fictional.',
+  uk:'Ми разом купуємо, ремонтуємо й обмінюємося. Персонажі та портрети вигадані.',
+  fi:'Ostamme, korjaamme ja vaihdamme tavaroita yhdessä. Henkilöt ja muotokuvat ovat kuvitteellisia.',
+  es:'Compramos, reparamos e intercambiamos cosas. Los personajes y sus retratos son ficticios.',
+  ar:'نشتري ونصلح ونتبادل الأشياء معًا. الشخصيات وصورها خيالية.',
+  fa:'با هم خرید، تعمیر و مبادله می‌کنیم. شخصیت‌ها و تصویرهایشان خیالی هستند.',
+  bs:'Zajedno kupujemo, popravljamo i razmjenjujemo stvari. Likovi i portreti su izmišljeni.',
+  ku:'Em bi hev re dikirin, tamîr dikin û diguherînin. Kes û portreyên wan xeyalî ne.',
+  so:'Wax baan wada iibsannaa, hagaajinnaa oo is dhaafsannaa. Dadka iyo sawirradoodu waa mala-awaal.'
+ })[currentLang]||t('directory');
+ return `<section class="mura-people-page"><div class="mura-section-head"><div><h2>${esc(t('directory'))}</h2></div><p>${esc(intro)}</p></div><div class="mura-people-page-grid">${people.map(card).join('')}</div></section>`;
 }
 
 let discoveryView='options',discoveryPage=0,discoveryLimit=false;
@@ -943,24 +991,41 @@ function mountNearby(user){
  const input=host.querySelector('[data-near-query]');
  if(!input||!user)return;
  const scope=guestDemo?'mura':user.id;
- if(nearView?.scope!==scope)nearView={scope,kind:'all',query:'',limit:12};
+ if(nearView?.scope!==scope)nearView={scope,kind:'all',area:'',query:'',limit:12};
  const rootPaths=host.querySelector('.near-paths');
  const state=nearView,filters=host.querySelectorAll('[data-together-kind]'),more=host.querySelector('[data-near-more]');
  const canon=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/ё/g,'е').trim();
- const items=[...host.querySelectorAll('[data-together-card]')].map(card=>({card,text:canon([...card.querySelectorAll('.near-text>*')].map(el=>el.textContent).join(' '))}));
+ const items=[...host.querySelectorAll('[data-together-card]')].map(card=>({card,place:neighborhood.placeOf(card.querySelector('.near-text')?.dataset.place,guestDemo),text:canon([...card.querySelectorAll('.near-text>*')].map(el=>el.textContent).join(' '))}));
+ const area=host.querySelector('[data-near-area]'),expand=host.querySelector('[data-near-expand]');
+ const home=guestDemo?{district:'Olofstorp',city:'Göteborg',country:'SE'}:globalThis.FolkoopPreferences?.location?.();
+ const places=neighborhood.places(items.map(x=>x.place),home,lang());
+ const words=neighborhood.quick(lang());
+ area.add(new Option(words[0],''));
+ for(const [id,place] of places)area.add(new Option(place.label,id));
+ // Keep a selected scope even if a refresh removed its last item.
+ if(state.area&&!places.has(state.area))area.add(new Option(state.areaLabel,state.area));
+ area.value=state.area;area.title=area.selectedOptions[0].text;
+ area.onchange=()=>{
+  state.area=area.value;state.areaLabel=area.selectedOptions[0].text;state.limit=12;draw();
+  area.title=state.areaLabel;
+ };
+ expand.onclick=()=>{area.value='';area.onchange();area.focus();};
  function draw(){
-  const q=canon(state.query);
-  let count=0;
-  for(const {card,text} of items){
-   const matches=(state.kind==='all'||card.dataset.kind===state.kind)&&(!q||text.includes(q))&&++count<=state.limit;
-   card.hidden=!matches;
+  const q=canon(state.query),queryPlace=neighborhood.placeKey(q),place=places.get(state.area);
+  let count=0,all=0;
+  for(const {card,text,place:location} of items){
+   const eligible=(state.kind==='all'||card.dataset.kind===state.kind)&&(!q||text.includes(q)||[location.city,location.district].some(x=>neighborhood.placeKey(x)===queryPlace));
+   if(eligible)all++;
+   card.hidden=!(eligible&&(!state.area||place?.matches(location))&&++count<=state.limit);
   }
+  expand.hidden=!!count||!all;
+  expand.textContent=words[4]+' · '+all;
   for(const b of filters){
    const current=b.dataset.togetherKind===state.kind;
    b.setAttribute('aria-pressed',String(current));b.classList.toggle('active',current);
   }
   more.hidden=count<=state.limit;
-  rootPaths.hidden=!!q||state.kind!=='all';
+  rootPaths.hidden=!!q||!!state.area||state.kind!=='all';
   host.querySelector('[data-near-empty]').hidden=count>0;
  }
  input.value=state.query;
@@ -969,7 +1034,7 @@ function mountNearby(user){
   state.kind=b.dataset.togetherKind===state.kind?'all':b.dataset.togetherKind;state.limit=12;draw();
  };
  more.onclick=()=>{const ix=state.limit;state.limit+=12;draw();host.querySelectorAll('[data-together-card]:not([hidden]) .near-open')[ix]?.focus();};
- host.querySelector('[data-near-reset]').onclick=()=>{state.kind='all';input.value='';input.oninput();input.focus();};
+ host.querySelector('[data-near-reset]').onclick=()=>{state.kind='all';input.value=state.query='';area.value='';area.onchange();input.focus();};
  draw();
 }
 api?.onChange(()=>{nearView=null;});
@@ -1052,6 +1117,88 @@ function savedShortcut(u,list){
  const link=x=>`<button type="button" data-home="openCoop" data-id="${esc(x.id)}"><span>${esc(x.title)}</span>${unread.get(x.id)>0?`<b>${esc(at('unread'))} · ${unread.get(x.id)}</b>`:''}</button>`;
  return `<section class="saved-shortcut" data-saved-shortcut><h3>${esc(t(0))} · ${items.length}</h3>${items.slice(0,3).map(link).join('')}${items.length>3?`<details><summary>${esc(t(0))} +${items.length-3}</summary>${items.slice(3).map(link).join('')}</details>`:''}</section>`;
 }
+window.addEventListener('folkoop:open-saved',()=>{
+ const user=currentUser();
+ if(!user||host.querySelector('dialog[open]'))return;
+ const dialog=document.createElement('dialog'),title=globalThis.FolkoopDiscovery.text(0);
+ dialog.className='saved-view';dialog.setAttribute('aria-label',title);
+ const items=savedShortcut(user,data.cooperations);
+ dialog.innerHTML=`<button type="button" aria-label="${esc(ct('back'))}" data-close-saved>×</button>`+
+  (items||`<h3>${esc(title)}</h3><p>${esc(globalThis.FolkoopDiscovery.text(9))}</p>`);
+ dialog.addEventListener('click',e=>{if(e.target.closest('[data-close-saved],[data-home]'))dialog.close();});
+ dialog.onclose=()=>dialog.remove();
+ host.append(dialog);dialog.showModal();
+});
+// Navigate to the live sections, without moving forms or hiding notifications.
+function mountProjectIndex(){
+ const title=host.querySelector('.coop-summary');
+ if(!title)return;
+ const nav=document.createElement('nav');
+ nav.className='project-index';nav.setAttribute('aria-label',ct('projectsTitle'));
+ const labels={
+  ru:['Обзор','Участники','Дела','Управление'],sv:['Översikt','Deltagare','Uppgifter','Hantera'],
+  en:['Overview','People','Work','Manage'],uk:['Огляд','Учасники','Справи','Керування'],
+  es:['Resumen','Participantes','Tareas','Gestión'],fi:['Yleiskuva','Osallistujat','Tehtävät','Hallinta'],
+  ar:['نظرة عامة','المشاركون','المهام','الإدارة'],fa:['نمای کلی','اعضا','کارها','مدیریت'],
+  bs:['Pregled','Učesnici','Zadaci','Upravljanje'],so:['Dulmar','Xubnaha','Hawlaha','Maamul'],ku:['Kurte','Beşdar','Kar','Rêvebirin']
+ }[lang()];
+ const groups=[
+  ['.coop-summary','.project-overview','.project-progress','[data-shared-progress]','[data-coop-section=activity]'],
+  ['[data-coop-section=members]','.meeting-confirmations','.project-readiness'],
+  ['[data-coop-section=tasks]','[data-coop-section=updates]','.room-requests','.resource-bookings'],
+  ['.project-decisions','.project-documents','.project-budget','[data-coop-section=manage]','[data-coop-section=economic-flow]']
+ ];
+ groups.forEach((selectors,i)=>{
+  const nodes=selectors.map(s=>host.querySelector(s)).filter(el=>el&&!el.closest('[hidden]'));
+  if(!nodes.length)return;
+  const section=document.createElement('details'),summary=document.createElement('summary');
+  summary.textContent=labels[i];section.append(summary);
+  const links=document.createElement('div');
+  for(const node of nodes){
+   if(guestDemo&&node.dataset.coopSection==='manage')continue;
+   const heading=node.querySelector(':scope > summary span')||node.querySelector('h2,h3,h4,summary');
+   if(!heading)continue;
+   const link=document.createElement('button');link.type='button';link.dataset.projectJump=String(i);
+   link.textContent=heading.textContent.trim();
+   link.dataset.destination=node.dataset.coopSection||node.classList[1]||node.classList[0];
+   link.onclick=()=>{
+    section.open=false;
+    if(node.matches('details'))node.open=true;
+    const target=node.querySelector(':scope > summary')||heading;
+    if(!target.matches('summary'))target.tabIndex=-1;
+    target.focus({preventScroll:true});node.scrollIntoView({block:'start',behavior:'instant'});
+   };
+   links.append(link);
+  }
+  if(!links.childElementCount)return;
+  section.append(links);nav.append(section);
+  summary.onclick=()=>{for(const other of nav.children)if(other!==section)other.open=false;};
+ });
+ nav.onkeydown=e=>{if(e.key==='Escape'){const active=nav.querySelector('details[open]');if(active){active.open=false;active.firstChild.focus();}}};
+ if(nav.children.length>1){
+  title.after(nav);
+  const desc=title.querySelector('.coop-summary-description');
+  if(desc?.textContent.trim()){
+   const details=document.createElement('details'),label=document.createElement('summary');
+   label.textContent=ct('description');
+   details.className='project-description';details.append(label);
+   title.append(details);details.append(desc);
+  }
+ }
+}
+// Same story as the authored repair update, never a production achievement.
+function storyResult(x){
+ if(!guestDemo||x.id!=='00000000-0000-4000-8000-000000000306'||x.status!=='done')return '';
+ const result={
+  ru:'Починили 11 вещей, ещё 3 проверили',en:'11 items fixed, 3 more diagnosed',
+  sv:'11 saker lagade, 3 till felsökta',uk:'11 речей полагодили, ще 3 перевірили',
+  es:'11 objetos reparados y 3 diagnosticados',fi:'11 tavaraa korjattiin, 3 tutkittiin',
+  bs:'11 stvari popravljeno, još 3 pregledane',ar:'أصلحنا 11 غرضًا وفحصنا 3 أخرى',
+  fa:'۱۱ وسیله تعمیر و ۳ وسیله دیگر عیب‌یابی شد',so:'11 shay ayaa la hagaajiyey, 3 kalena waa la baaray',
+  ku:'11 tişt hatin çêkirin, 3 yên din hatin kontrolkirin'
+ };
+ return '<span class="story-result">'+esc(result[lang()]||result.en)+'</span>';
+}
 function renderCooperation(u,r){
  const projectMode=r==='projects',allowed=projectMode?['project']:['need','offer','purchase','resource','project'];
  const list=data.cooperations.filter(x=>allowed.includes(x.kind));
@@ -1059,27 +1206,11 @@ function renderCooperation(u,r){
  const nearby=!projectMode&&!coop;
  const w=neighborhood.words(lang());
  let html=`<div class="row"><div><h2>${esc(ct(projectMode?'projectsTitle':'togetherTitle'))}</h2><p class="meta">${esc(ct(projectMode?'projectDesc':'networkDesc'))}</p></div>${guestDemo?'':`<div>${btn('refresh','refresh')}${btn('logout','out')}</div>`}</div>`;
- if(projectMode&&!coop){
-  const section=currentSubsection('projects');
-  html+=`<nav class="project-view-tabs" aria-label="${esc(ct('projectsTitle'))}">
-   ${[['projects-overview',ct('projectsTitle')],['projects-mine',({ru:'Мои',sv:'Mina',en:'Mine'})[lang()]||'Mine'],['projects-tasks',ct('tasks')],['projects-updates',ct('updates')]].map(([key,title])=>`<a href="#/projects" data-subsection="${key}"${section===key?' aria-current="page"':''}>${esc(title)}</a>`).join('')}
-  </nav>`;
- }
  if(nearby){
   html='<section class="neighborhood">'+neighborhood.controls(lang(),guestDemo,esc)+
-   ['purchase','resource','project','need','offer'].map(k=>`<button type="button" data-together-kind="${k}">${esc(k==='purchase'?w[14]:k==='resource'?w[13]:k==='project'?w[15]:kindLabel(k))}</button>`).join('')+'</div>';
+   ['purchase','resource','project','need','offer'].map(k=>`<button type="button" data-together-kind="${k}">${esc(k==='purchase'?w[14]:k==='resource'?w[13]:k==='project'?w[15]:neighborhood.quick(lang())[k==='need'?5:6])}</button>`).join('')+'</div>';
   html+=priceActions.inbox({data,user:u,language:lang(),escape:esc,demo:guestDemo})+'<div class="deal-links">'+deals.link(lang())+savings.link(lang())+'</div>'+savedShortcut(u,list);
-  if(!guestDemo)html+=`<details class="together-hub near-create"><summary>${neighborhood.glyph('plus')}${esc(w[16])}</summary>
-   <div class="together-hub-head"><p class="eyebrow">FOLKOOP</p><h3 id="togetherHubTitle">${esc(ct('togetherTitle'))}</h3><p>${esc(ct('networkDesc'))}</p></div>
-   <div class="together-action-grid">
-    <button type="button" data-home="createCoop" data-kind="need"><span aria-hidden="true">↘</span><strong>${esc(homeModeText('needAction'))}</strong></button>
-    <button type="button" data-home="createCoop" data-kind="offer"><span aria-hidden="true">↗</span><strong>${esc(homeModeText('offerAction'))}</strong></button>
-    <button type="button" data-home="createCoop" data-kind="project"><span aria-hidden="true">✦</span><strong>${esc(homeModeText('organizeAction'))}</strong></button>
-    <a href="#/people"><span aria-hidden="true">👥</span><strong>${esc(t('directory'))}</strong></a>
-    <button type="button" data-home="createCoop" data-kind="resource"><span aria-hidden="true">🧰</span><strong>${esc(kindLabel('resource'))}</strong></button>
-    <button type="button" data-home="createCoop" data-kind="purchase"><span aria-hidden="true">🛒</span><strong>${esc(kindLabel('purchase'))}</strong></button>
-   </div>
-  </details>`;
+
  }
  if(guestDemo&&coop?.id===globalThis.FolkoopWorkshop.ids.project)return html+cbtn('back','back')+globalThis.FolkoopWorkshop.render({lang:document.documentElement.lang,escape:esc});
  if(coop){
@@ -1098,6 +1229,7 @@ function renderCooperation(u,r){
   const unreadActivity=Number(data.activityInbox.find(x=>x.cooperation_id===coop.id)?.unread_count||0);
   const prefs=globalThis.FolkoopDiscovery.read(u.id,guestDemo),dt=globalThis.FolkoopDiscovery.text,saved=prefs.saved.includes(coop.id);
   if(coop.kind==='purchase')html='';
+  else if(coop.kind==='project')html=guestDemo?'':`<div class="actions">${btn('refresh','refresh')}${btn('logout','out')}</div>`;
   html+=`<div class="detail-tools" data-detail-kind="${esc(coop.kind)}">${cbtn('back','back')}
    <button type="button" data-bookmark data-discovery="save" data-id="${esc(coop.id)}" aria-pressed="${saved}" title="${esc(dt(10))}">
     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3.5h12v17L12 16l-6 4.5z"/></svg><span>${esc(dt(saved?2:1))}</span></button>
@@ -1110,7 +1242,10 @@ function renderCooperation(u,r){
    if(owner)html+=globalThis.FolkoopWelcome.editor(coop,data.projectWelcomes,welcomeDrafts[coop.id]);
   }
   if(!guestDemo&&!member&&!frozen&&['open','active'].includes(coop.status))html+=`<p class="notice">${esc(globalThis.FolkoopForYou.text(18))}</p>`;
-  html+=`<article class="card coop-summary"><div class="row"><div><span class="badge">${esc(kindLabel(coop.kind))}</span> <span class="badge muted-badge">${esc(statusLabel(coop.status))}</span></div><span class="meta">${esc(coop.location_text||'')}</span></div><h2>${esc(coop.title)}</h2><p class="coop-summary-description" style="white-space:pre-wrap">${esc(coop.description)}</p><div class="coop-summary-stats"><span><strong>${esc(String(members.length))}</strong><small>${esc(ct('members'))}</small></span>${coop.kind==='project'?`<span><strong>${esc(String(openTasks.length))}</strong><small>${esc(ct('todo'))}</small></span><span><strong>${esc(String(doneTasks.length))}</strong><small>${esc(ct('done'))}</small></span>`:coop.kind==='purchase'?`<span><strong>${esc(String(sum))} / ${esc(String(coop.target_quantity))}</strong><small>${esc(globalThis.FolkoopPurchaseComparison.terms(lang())[1])} · ${esc(coop.unit)}</small></span>`:`<span><strong>${esc(String(data.coopUpdates.length))}</strong><small>${esc(ct('updates'))}</small></span>`}${unreadActivity?`<span><strong>${esc(String(unreadActivity))}</strong><small>${esc(at('unread'))}</small></span>`:''}</div>${!member&&!frozen&&['open','active'].includes(coop.status)?`<div class="actions">${stageHidden?`<button class="button secondary" type="button" data-coop="join" data-id="${esc(coop.id)}">${esc(globalThis.FolkoopPurchaseJourney.joinLabel(lang()))}</button>`:cbtn('join','join',coop.id)}</div>`:''}</article>`;
+  const badges=`<div class="row"><div><span class="badge">${esc(kindLabel(coop.kind))}</span> <span class="badge muted-badge">${esc(statusLabel(coop.status))}</span></div><span class="meta">${esc(coop.location_text||'')}</span></div>`;
+  const lotInfo=coop.kind==='purchase'&&member;
+  const description=`<p class="coop-summary-description" style="white-space:pre-wrap">${esc(coop.description)}</p>`;
+  html+=`<article class="card coop-summary${coop.kind==='purchase'&&member?' lot-overview':''}">${lotInfo?'':badges}<h2>${neighborhood.storyPhoto(guestDemo,coop.id)}<span>${esc(coop.title)}${storyResult(coop)}</span></h2>${lotInfo?`<span class="lot-state">${esc([statusLabel(coop.status),coop.location_text].filter(Boolean).join(' · '))}</span>`:description}${coop.kind==='purchase'?`<details class="lot-members"><summary>${lotInfo?esc(ct('description'))+' · ':''}${esc(ct('members'))} · ${members.length}${unreadActivity?' · '+esc(at('unread'))+' '+esc(String(unreadActivity)):''}</summary>`:''}${lotInfo?badges+description:''}<div class="coop-summary-stats"><span><strong>${esc(String(members.length))}</strong><small>${esc(ct('members'))}</small></span>${coop.kind==='project'?`<span><strong>${esc(String(openTasks.length))}</strong><small>${esc(ct('todo'))}</small></span><span><strong>${esc(String(doneTasks.length))}</strong><small>${esc(ct('done'))}</small></span>`:coop.kind==='purchase'?`<span><strong>${esc(String(sum))} / ${esc(String(coop.target_quantity))}</strong><small>${esc(globalThis.FolkoopPurchaseComparison.terms(lang())[1])} · ${esc(coop.unit)}</small></span>`:`<span><strong>${esc(String(data.coopUpdates.length))}</strong><small>${esc(ct('updates'))}</small></span>`}${unreadActivity?`<span><strong>${esc(String(unreadActivity))}</strong><small>${esc(at('unread'))}</small></span>`:''}</div>${coop.kind==='purchase'?'</details>':''}${!member&&!frozen&&['open','active'].includes(coop.status)?`<div class="actions">${stageHidden?`<button class="button secondary" type="button" data-coop="join" data-id="${esc(coop.id)}">${esc(globalThis.FolkoopPurchaseJourney.joinLabel(lang()))}</button>`:cbtn('join','join',coop.id)}</div>`:''}</article>`;
   if(['need','offer','resource'].includes(coop.kind)){
    html+=globalThis.FolkoopDiscovery.renderPeers({coop,items:data.cooperations,blocks:data.blocks,
     hidden:globalThis.FolkoopDiscovery.read(u.id,guestDemo).hidden,kindLabel,
@@ -1129,7 +1264,7 @@ function renderCooperation(u,r){
    const comparison=globalThis.FolkoopPurchaseComparison.render(args);
    if(comparison)html+=coopDisclosure('compare',globalThis.FolkoopPurchaseComparison.label(lang()),'',comparison);
   }
-  if(myNextTask&&!(guestDemo&&coop.id===MEETING_PROJECT))html+=`<aside class="coop-next-step"><span class="eyebrow">${esc(ht('nextStep'))}</span><strong>${esc(myNextTask.title)}</strong>${myNextTask.details?`<p>${esc(myNextTask.details)}</p>`:''}</aside>`;
+  if(myNextTask&&!(guestDemo&&coop.id===MEETING_PROJECT))html+=`<aside class="coop-next-step"><span class="eyebrow">${esc(ht('nextStep'))}</span><strong>${esc(myNextTask.title)}</strong>${myNextTask.details?`<p>${esc(myNextTask.details)}</p>`:''}<button type="button" class="button" data-shared-step="tasks" data-focus-next-task>${esc(ct('tasks'))} ${neighborhood.glyph('arrow')}</button></aside>`;
   if(!guestDemo&&member&&coop.kind==='project')html+=globalThis.FolkoopDecisions.renderOverview({coop,decisions:data.decisions,meeting:data.meeting,tasks:data.projectTasks,members,name:id=>coopProfile(id)?.name||ct('noProfile'),loadedAt:data.loadedAt,online:navigator.onLine,taskBases:data.taskBases});
   if(!guestDemo&&member&&coop.kind==='project')html+=globalThis.FolkoopDecisions.renderProgress({coop,user:u,tasks:data.projectTasks,taskBases:data.taskBases,roomRequests:data.roomRequests,roomRequestsError:data.roomRequestsError,resources:data.cooperations,meeting:data.meeting,loadedAt:data.loadedAt,online:navigator.onLine,name:id=>coopProfile(id)?.name||ct('noProfile')});
   if(!guestDemo&&member&&coop.kind==='project')html+=globalThis.FolkoopBudget.renderOverview({coop,snapshot:data.projectBudget,name:id=>coopProfile(id)?.name||ct('noProfile')});
@@ -1157,7 +1292,7 @@ function renderCooperation(u,r){
   if(!guestDemo&&member&&coop.kind==='project')html+=globalThis.FolkoopDecisions.renderDocuments({project:coop.id,snapshot:data.projectDocuments,decisions:data.decisions,tasks:data.projectTasks,user:u,owner,members,active:['open','active'].includes(coop.status),drafts:documentDrafts,histories:documentHistories,name:id=>coopProfile(id)?.name||ct('noProfile')});
   if(owner){
    const d=coopEditDraft||{title:coop.title,description:coop.description,location:coop.location_text,status:coop.status,targetQuantity:coop.target_quantity??'',unit:coop.unit||''};
-   const editBody=`<form id="netCoopEdit" class="editor card"><label>${esc(ct('title'))}<input name="title" maxlength="120" required value="${esc(d.title)}"></label><label>${esc(ct('description'))}<textarea name="description" maxlength="3000" rows="3">${esc(d.description)}</textarea></label><label>${esc(ct('location'))}<input name="location" maxlength="120" value="${esc(d.location)}"></label><label>${esc(ct('status'))}<select name="status">${['open','active','done','cancelled'].map(s=>`<option value="${s}"${d.status===s?' selected':''}>${esc(statusLabel(s))}</option>`).join('')}</select></label>${coop.kind==='purchase'?`<label>${esc(ct('target'))}<input name="targetQuantity" type="number" min="0.001" step="0.001" required value="${esc(d.targetQuantity)}"></label><label>${esc(ct('unit'))}<input name="unit" maxlength="30" required value="${esc(d.unit)}"></label>`:''}<div class="actions"><button class="button">${esc(t('save'))}</button>${cbtn('delete','delete',coop.id)}</div></form>`;
+   const editBody=`<form id="netCoopEdit" class="editor card"><label>${esc(ct('title'))}<input name="title" maxlength="120" required value="${esc(d.title)}"></label><label>${esc(ct('description'))}<textarea name="description" maxlength="3000" rows="3">${esc(d.description)}</textarea></label><label>${esc(ct('location'))}<input name="location" maxlength="120" value="${esc(d.location)}"></label>${neighborhood.placeButton(lang(),esc)}<label>${esc(ct('status'))}<select name="status">${['open','active','done','cancelled'].map(s=>`<option value="${s}"${d.status===s?' selected':''}>${esc(statusLabel(s))}</option>`).join('')}</select></label>${coop.kind==='purchase'?`<label>${esc(ct('target'))}<input name="targetQuantity" type="number" min="0.001" step="0.001" required value="${esc(d.targetQuantity)}"></label><label>${esc(ct('unit'))}<input name="unit" maxlength="30" required value="${esc(d.unit)}"></label>`:''}<div class="actions"><button class="button">${esc(t('save'))}</button>${cbtn('delete','delete',coop.id)}</div></form>`;
    html+=coopDisclosure('manage',ct('edit'),'',frozen&&data.purchaseProcess?.[0]?.round_number!==undefined?'<p class="meta">'+esc(lt('frozen'))+'</p>'+cbtn('delete','delete',coop.id):editBody);
   }
   if(coop.kind==='purchase'){
@@ -1197,7 +1332,7 @@ function renderCooperation(u,r){
     const basis=workflow&&!guestDemo?work.renderBasis({task,state:data.taskBases,documents:data.projectDocuments,decisions:data.decisions,members,user:u,owner,active:['open','active'].includes(coop.status),name:id=>coopProfile(id)?.name||ct('noProfile'),draft:taskBasisDrafts[task.id]}):'';
     const statusForm=`<form class="netTaskStatus"><input type="hidden" name="task" value="${esc(task.id)}"><label>${esc(ct('status'))}<select name="status">${['todo','doing','done'].map(s=>`<option value="${s}"${task.status===s?' selected':''}>${esc(ct(s))}</option>`).join('')}</select></label><button class="button secondary">${esc(t('save'))}</button></form>`;
     const assignForm=`<form class="netTaskAssign"><input type="hidden" name="task" value="${esc(task.id)}"><label>${esc(workflow?work.text(17):ct('assignee'))}<select name="assignee"><option value="">${esc(ct('unassigned'))}</option>${members.map(m=>`<option value="${esc(m.user_id)}"${task.assignee_id===m.user_id?' selected':''}>${esc(m.user_id===u.id?mt('you'):(coopProfile(m.user_id)?.name||ct('noProfile')))}</option>`).join('')}</select></label><button class="button secondary">${esc(ct('assign'))}</button></form>`;
-    return `<article class="coop-task-row"><div class="coop-task-main"><span class="badge">${esc(workflow?work.label(task):ct(task.status))}</span><strong>${esc(task.title)}</strong><span class="meta">${esc(workflow&&task.work_stage==='available'?work.text(17):ct('assignee'))}: ${esc(task.assignee_id?(task.assignee_id===u.id?mt('you'):(p?.name||ct('noProfile'))):ct('unassigned'))}</span></div>${task.details?`<p>${esc(task.details)}</p>`:''}${basis}${workflow?work.render({task,user:u,organizer:coop.owner_id,name:id=>coopProfile(id)?.name||ct('noProfile'),draft:taskWorkDrafts[task.id],history:taskHistories[task.id],active:!guestDemo&&['open','active'].includes(coop.status),basisState:guestDemo?undefined:data.taskBases}):statusForm}${canManage?`${!workflow||task.work_stage==='available'?assignForm:''}${cbtn('deleteTask','deleteTask',task.id)}`:''}</article>`;
+    return `<article class="coop-task-row" data-photo-task="${esc(task.id)}"${task===myNextTask?' data-next-task-row':''}><div class="coop-task-main"><span class="badge">${esc(workflow?work.label(task):ct(task.status))}</span><strong>${esc(task.title)}</strong><span class="meta">${esc(workflow&&task.work_stage==='available'?work.text(17):ct('assignee'))}: ${esc(task.assignee_id?(task.assignee_id===u.id?mt('you'):(p?.name||ct('noProfile'))):ct('unassigned'))}</span></div>${task.details?`<p>${esc(task.details)}</p>`:''}${basis}${workflow?work.render({task,user:u,organizer:coop.owner_id,name:id=>coopProfile(id)?.name||ct('noProfile'),draft:taskWorkDrafts[task.id],history:taskHistories[task.id],active:!guestDemo&&['open','active'].includes(coop.status),basisState:guestDemo?undefined:data.taskBases}):statusForm}${canManage?`${!workflow||task.work_stage==='available'?assignForm:''}${cbtn('deleteTask','deleteTask',task.id)}`:''}</article>`;
    }).join('')||`<div class="empty"><p>${esc(ct('empty'))}</p></div>`}</div><form id="netTaskCreate" class="editor card"><h3>${esc(ct('newTask'))}</h3><label>${esc(ct('taskTitle'))}<input name="title" maxlength="160" required value="${esc(taskDraft.title||'')}"></label><label>${esc(ct('taskDetails'))}<textarea name="details" maxlength="2000" rows="3">${esc(taskDraft.details||'')}</textarea></label><label>${esc(work.text(17))}<select name="assignee"><option value="">${esc(ct('unassigned'))}</option>${members.map(m=>`<option value="${esc(m.user_id)}"${taskDraft.assignee===m.user_id?' selected':''}>${esc(m.user_id===u.id?mt('you'):(coopProfile(m.user_id)?.name||ct('noProfile')))}</option>`).join('')}</select></label><p class="meta">${esc(work.text(14))}</p><button class="button">${esc(ct('saveTask'))}</button></form>`;
    html+=coopDisclosure('tasks',ct('tasks'),openTasks.length,tasksBody);
   }
@@ -1215,8 +1350,9 @@ function renderCooperation(u,r){
   if(view==='projects-updates'){
    html+=activityDomain.renderRoomNotifications();
    html+=activityDomain.renderTaskActions();
-   const updates=data.activityInbox.filter(x=>x.cooperation_kind==='project'&&x.last_activity_at).sort((a,b)=>String(b.last_activity_at).localeCompare(String(a.last_activity_at)));
-   html+=`<section class="project-workspace" data-project-view="updates"><h3>${esc(ct('updates'))}</h3><p class="meta">${esc(at('recentActivity'))}</p><div class="project-timeline">${updates.map(x=>{const line=activityLabel({actor_id:x.last_actor_id,event_type:x.last_event_type,label:x.last_label},u);return `<article class="card project-work-card"><time class="meta" datetime="${esc(x.last_activity_at)}">${esc(formatWhen(x.last_activity_at))}</time><div class="row"><h3>${esc(x.cooperation_title)}</h3>${Number(x.unread_count||0)?`<span class="net-count">${esc(String(x.unread_count))}</span>`:''}</div><p>${esc(line)}</p>${abtn('openNotify','openActivity',x.cooperation_id)}</article>`;}).join('')||`<div class="empty"><p>${esc(at('noActivity'))}</p></div>`}</div></section>`;
+   if(!guestDemo)html+=priceActions.inbox({data,user:u,language:lang(),escape:esc,demo:false});
+   const updates=data.activityInbox.filter(x=>x.last_activity_at&&(guestDemo?x.cooperation_kind==='project':true)).sort((a,b)=>String(b.last_activity_at).localeCompare(String(a.last_activity_at)));
+   html+=`<section class="project-workspace" data-project-view="updates"><h3>${esc(ct('updates'))}</h3><p class="meta">${esc(at('recentActivity'))}</p>${guestDemo?'':`<div class="updates-scope"><button type="button" data-update-scope="all" aria-pressed="true">${esc(w[11])}</button><button type="button" data-update-scope="project" aria-pressed="false">${esc(ct('projectsTitle'))}</button><a href="#/messages">${esc(st('messages'))}</a></div>`}<div class="project-timeline"><p hidden data-no-project-updates>${esc(at('noActivity'))}</p>${updates.map(x=>{const line=activityLabel({actor_id:x.last_actor_id,event_type:x.last_event_type,label:x.last_label},u);return `<article class="card project-work-card" data-update-kind="${esc(x.cooperation_kind)}"><time class="meta" datetime="${esc(x.last_activity_at)}">${esc(formatWhen(x.last_activity_at))}</time><div class="row"><h3>${esc(x.cooperation_title)}</h3>${Number(x.unread_count||0)?`<span class="net-count">${esc(String(x.unread_count))}</span>`:''}</div><p>${esc(line)}</p>${abtn('openNotify','openActivity',x.cooperation_id)}</article>`;}).join('')||`<div class="empty"><p>${esc(at('noActivity'))}</p></div>`}</div></section>`;
    return html;
   }
  }
@@ -1224,23 +1360,24 @@ function renderCooperation(u,r){
  const needs=!projectMode&&!guestDemo?globalThis.FolkoopNeeds.template():'';
  const rawListView=projectMode?currentSubsection('projects'):'',view=guestDemo&&rawListView==='projects-mine'?'projects-overview':rawListView;
  const memberIds=projectMode?new Set(data.coopMembers.filter(m=>m.user_id===u.id).map(m=>m.cooperation_id)) : new Set();
- if(projectMode&&!guestDemo)html+=`<nav class="messages-filter-row project-mobile-filters"><a href="#/projects" data-subsection="projects-overview">${esc(ct('projectsTitle'))}</a><a href="#/projects" data-subsection="projects-mine">${esc(({ru:'Мои',sv:'Mina',en:'Mine'})[lang()]||'Mine')}</a></nav>`;
  const displayList=projectMode&&view==='projects-mine'?list.filter(x=>x.owner_id===u.id||memberIds.has(x.id)):list;
  const formDraft=projectMode&&coopDraft.repeat?{}:coopDraft;
  const repeatWords=!projectMode&&coopDraft.repeat&&kind==='purchase'?globalThis.FolkoopPurchaseJourney.receiptWords(lang()):null;
- const createForm=guestDemo||(!projectMode&&!coopCreateOpen)?'':`<form id="netCoopCreate" class="editor card"><h3>${esc(repeatWords?repeatWords[4]:ct('newCoop'))}</h3>${repeatWords?`<p class="meta" data-repeat-info>${esc(repeatWords[5])}</p>`:''}${projectMode?`<input type="hidden" name="kind" value="project">`:`<label>${esc(ct('kind'))}<select name="kind">${['need','offer','purchase','resource'].map(k=>`<option value="${k}"${kind===k?' selected':''}>${esc(kindLabel(k))}</option>`).join('')}</select></label>`}<label>${esc(ct('title'))}<input name="title" maxlength="120" required value="${esc(formDraft.title||'')}"></label><label>${esc(ct('description'))}<textarea name="description" maxlength="3000" rows="3">${esc(formDraft.description||'')}</textarea></label><label>${esc(ct('location'))}<input name="location" maxlength="120" value="${esc(formDraft.location||'')}"></label><div data-purchase-fields ${kind==='purchase'?'':'hidden'}><label>${esc(ct('target'))}<input name="targetQuantity" type="number" min="0.001" step="0.001" value="${esc(formDraft.targetQuantity||'')}"></label><label>${esc(ct('unit'))}<input name="unit" maxlength="30" value="${esc(formDraft.unit||'')}"></label><p class="meta">${esc(ct('purchaseHelp'))}</p></div><button class="button">${esc(repeatWords?repeatWords[7]:ct('newCoop'))}</button>${repeatWords?`<button type="button" class="button secondary" data-coop="discardRepeat">${esc(ct('back'))}</button>`:''}</form>`;
+ const createForm=guestDemo||!coopCreateOpen||projectMode!==(coopDraft.kind==='project')?'':`<form id="netCoopCreate" class="editor card"><h3>${esc(repeatWords?repeatWords[4]:ct('newCoop'))}</h3>${repeatWords?`<p class="meta" data-repeat-info>${esc(repeatWords[5])}</p>`:''}${projectMode?`<input type="hidden" name="kind" value="project">`:`<label>${esc(ct('kind'))}<select name="kind">${['need','offer','purchase','resource'].map(k=>`<option value="${k}"${kind===k?' selected':''}>${esc(kindLabel(k))}</option>`).join('')}</select></label>`}<label>${esc(ct('title'))}<input name="title" maxlength="120" required value="${esc(formDraft.title||'')}"></label><label>${esc(ct('description'))}<textarea name="description" maxlength="3000" rows="3">${esc(formDraft.description||'')}</textarea></label><label>${esc(ct('location'))}<input name="location" maxlength="120" value="${esc(formDraft.location||'')}"></label>${neighborhood.placeButton(lang(),esc)}<div data-purchase-fields ${kind==='purchase'?'':'hidden'}><label>${esc(ct('target'))}<input name="targetQuantity" type="number" min="0.001" step="0.001" value="${esc(formDraft.targetQuantity||'')}"></label><label>${esc(ct('unit'))}<input name="unit" maxlength="30" value="${esc(formDraft.unit||'')}"></label><p class="meta">${esc(ct('purchaseHelp'))}</p></div><button class="button">${esc(repeatWords?repeatWords[7]:ct('newCoop'))}</button>${repeatWords?`<button type="button" class="button secondary" data-coop="discardRepeat">${esc(ct('back'))}</button>`:''}</form>`;
  if(nearby){
   const limited=data.partialLoad?.some(x=>['blocks','fk_blocks','cooperations','fk_cooperations'].includes(x));
   const ordered=limited?[]:neighborhood.order(list,globalThis.FolkoopDiscovery.read(u.id,guestDemo),data.blocks,guestDemo);
   const unread=new Map(data.activityInbox.map(a=>[a.cooperation_id,Number(a.unread_count)||0]));
-  const rows=ordered.map(x=>`<article class="card" data-together-card data-kind="${esc(x.kind)}"${guestDemo&&['need','offer','project'].includes(x.kind)?` data-demo-story="${esc(x.kind)}"`:''}>${
-   neighborhood.row(x,{lang:lang(),demo:guestDemo,e:esc,label:kindLabel(x.kind),unread:unread.get(x.id),status:statusLabel(x.status)})
+  // Only the illustrative account has a frozen, verified example in this view.
+  const sample=guestDemo?savings.report(data.savings)?.groups.next[0]:null;
+  const rows=ordered.map(x=>`<article class="card" data-photo-item="${esc(x.id)}" data-together-card data-kind="${esc(x.kind)}"${guestDemo&&['need','offer','project'].includes(x.kind)?` data-demo-story="${esc(x.kind)}"`:''}>${
+   neighborhood.row(x,{lang:lang(),demo:guestDemo,estimate:sample?.id===x.id?sample:null,e:esc,label:kindLabel(x.kind),unread:unread.get(x.id),status:statusLabel(x.status)})
   }</article>`);
   const aside=neighborhood.routes(lang(),esc);
   return html+createForm+'<div class="near-list">'+rows.slice(0,3).join('')+aside+rows.slice(3).join('')+'</div>'+neighborhood.footer(lang(),esc)+needs+
    (guestDemo?'':'<div class="near-account">'+btn('refresh','refresh')+btn('logout','out')+'</div><p class="meta">'+esc(ct('localBelow'))+'</p>')+'</section>';
  }
- html+=createForm+`<div class="draft-grid">${displayList.map(x=>{const unread=Number(data.activityInbox.find(a=>a.cooperation_id===x.id)?.unread_count||0);return `<article class="card" data-together-card data-kind="${esc(x.kind)}"${guestDemo&&['need','offer','project'].includes(x.kind)?` data-demo-story="${esc(x.kind)}"`:''}><div class="row"><span><span class="badge">${esc(kindLabel(x.kind))}</span> <span class="badge muted-badge">${esc(statusLabel(x.status))}</span></span>${unread?`<span class="net-count">${esc(String(unread))}</span>`:''}</div><h3>${esc(x.title)}</h3><details class="compact-description"><summary>${esc(ct('description'))}</summary><p>${esc(x.description)}</p></details><p class="meta">${esc(x.location_text||'')}</p>${cbtn('open','open',x.id)}</article>`;}).join('')||`<div class="empty"><p>${esc(ct('empty'))}</p></div>`}</div>`+(guestDemo?'':`<p class="meta">${esc(ct('localBelow'))}</p>`);
+ html+=createForm+`<div class="draft-grid">${displayList.map(x=>{const unread=Number(data.activityInbox.find(a=>a.cooperation_id===x.id)?.unread_count||0);return `<article class="card" data-photo-item="${esc(x.id)}" data-together-card data-kind="${esc(x.kind)}"${guestDemo&&['need','offer','project'].includes(x.kind)?` data-demo-story="${esc(x.kind)}"`:''}><div class="row"><span><span class="badge">${esc(kindLabel(x.kind))}</span> <span class="badge muted-badge">${esc(statusLabel(x.status))}</span></span>${unread?`<span class="net-count">${esc(String(unread))}</span>`:''}</div><h3>${neighborhood.storyPhoto(guestDemo,x.id)}<span>${esc(x.title)}${storyResult(x)}</span></h3><details class="compact-description"><summary>${esc(ct('description'))}</summary><p>${esc(x.description)}</p></details><p class="meta">${esc(x.location_text||'')}</p>${cbtn('open','open',x.id)}</article>`;}).join('')||`<div class="empty"><p>${esc(ct('empty'))}</p></div>`}</div>`+(guestDemo?'':`<p class="meta">${esc(ct('localBelow'))}</p>`);
  return html;
 }
 
@@ -1269,13 +1406,14 @@ function render(){
  }
  const showSavings=!!currentUser()&&savings.route();
  const showDeals=!!currentUser()&&deals.route();
- const r=route(),hasUser=!!currentUser(),relevant=['settings','me','people','communities','messages','together','projects'].includes(r)||(r==='home'&&hasUser),localMyPlace=r==='me'&&!hasUser&&!guestDemo&&showLocalGuest;host.hidden=!relevant||localMyPlace;
+ const r=route(),hasUser=!!currentUser(),relevant=['settings','me','people','communities','messages','together','projects'].includes(r)||(r==='home'&&hasUser),localMyPlace=['me','together','projects'].includes(r)&&!hasUser&&!guestDemo&&showLocalGuest;host.hidden=!relevant||localMyPlace;
  document.body.classList.toggle('network-login-open',!!(api?.enabled&&r==='me'&&!hasUser&&!guestDemo&&!showLocalGuest));
  document.body.classList.toggle('guest-preview-open',!!(guestDemo&&relevant));
  const guestNetworkRoute=guestDemo&&['home','me','people','communities','messages','together','projects'].includes(r);
  document.getElementById('workspace').hidden=!!(showDeals||guestNetworkRoute||((api?.enabled||guestDemo)&&(['people','communities','messages'].includes(r)||(r==='home'&&hasUser)||(['home','me'].includes(r)&&hasUser)||(r==='me'&&!hasUser&&!showLocalGuest))));
- // Local device drafts remain available, but do not duplicate the account profile.
- if(!showSavings&&['home','me'].includes(r)&&hasUser&&!guestDemo){
+ // Separate local drafts from sign-in and the account, without hiding an active editor.
+ const foldDrafts=api?.enabled&&!hasUser&&!showLocalGuest&&['together','projects'].includes(r);
+ if(foldDrafts||(!showSavings&&['home','me'].includes(r)&&hasUser&&!guestDemo)){
   const local=document.getElementById('workspace');local.hidden=false;
   if(!local.querySelector(':scope > .private-device-space')){
    const pane=document.createElement('details');pane.className='compact-section private-device-space';
@@ -1295,25 +1433,31 @@ function render(){
   const row=input?.closest('article');
   if(row){row.tabIndex=-1;row.focus({preventScroll:true});row.scrollIntoView({block:'center',behavior:'instant'});}
  }
+ if(localMyPlace){
+  const pane=document.querySelector('#workspace > .private-device-space');
+  if(pane)pane.open=true;
+ }
  if(!relevant||localMyPlace)return;host.lang=lang();host.dir=document.documentElement.dir||'ltr';
  if(!api?.enabled&&!guestDemo){host.innerHTML=`<aside class="notice"><strong>${esc(t('title'))}</strong><p>${esc(configError?t('error'):t('off'))}</p></aside>`;return;}
  let html='';const u=currentUser();
  if(!u&&r==='settings'){html='';}
  else if(!u){
   let accountEntry=false;try{accountEntry=sessionStorage.getItem('folkoop-entry-mode-v1')==='account';}catch{}
-  const loginText=k=>accountEntry?accountEntryText(k):t(k);
+  const fast=neighborhood.quick(lang());
+  const loginText=k=>accountEntry?(k==='login'?fast[12]:accountEntryText(k)):t(k);
+  const intro=accountEntry?'':'<p class="pilot-login-intro">'+esc(t('invite'))+'</p>';
   const termsUrl=lang()==='sv'?api.policy.termsUrlSv:api.policy.termsUrlEn;
   const policyBlock=`<div class="pilot-policy"><label class="checkbox policy-consent"><input type="checkbox" name="policyAccepted"${policyAccepted?' checked':''}><span>${esc(t('policyAccept'))}</span></label><p class="pilot-policy-links"><a class="text-link" target="_blank" rel="noopener noreferrer" href="${esc(termsUrl)}">${esc(t('termsLink'))}</a><span aria-hidden="true">·</span><a class="text-link" target="_blank" rel="noopener noreferrer" href="${esc(api.policy.privacyUrl)}">${esc(t('privacyLink'))}</a><span class="policy-version">v1 · 29.09.2026</span></p></div>`;
-  const inviteField=`<label>${esc(t('inviteCode'))}<input name="inviteCode" autocomplete="off" minlength="0" maxlength="120" value="${esc(pilotInvite)}" aria-describedby="pilotInviteHint"></label><p id="pilotInviteHint" class="meta pilot-field-hint">${esc(t('inviteCodeHint'))}</p>`;
+  const inviteField=`<label>${esc(t('inviteCode'))}<input name="inviteCode" autocomplete="off" minlength="0" maxlength="120" value="${esc(pilotInvite)}" aria-describedby="pilotInviteHint"></label><p id="pilotInviteHint" class="meta pilot-field-hint">${esc(fast[13])}</p>`;
   const emailStart=`<label>${esc(loginText('email'))}<input type="email" name="email" maxlength="254" autocomplete="email" required value="${esc(email)}"></label><button name="operation" value="code" class="${codeRequested?'button secondary':'button'}">${esc(linkText(0))}</button>${codeRequested?`<p role="status">${esc(linkText(1))}</p>`:''}`;
   const emailCodeOnly=`<div class="pilot-login-step"><label>${esc(t('code'))}<input name="code" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="10" value="${esc(otpCode)}"></label><button name="operation" value="verify" class="button">${esc(t('verify'))}</button></div>`;
   const emailFinish=`<div class="pilot-login-step"><label>${esc(t('code'))}<input name="code" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="10" value="${esc(otpCode)}"></label>${inviteField}${policyBlock}<button name="operation" value="verify" class="button">${esc(t('verify'))}</button></div>`;
   if(emailLink){
    html=`<section class="pilot-login-shell"><h2>${esc(t('login'))}</h2>${emailLinkIdentity?`<p>${esc(linkText(2))} <strong>${esc(emailLinkIdentity.email)}</strong></p><form id="netEmailLink" class="editor card">${inviteField}${policyBlock}<button class="button">${esc(t('verify'))}</button></form>`:`<p role="status">${esc(emailLink.error?linkText(3):busy?t('loading'):'')}</p>${!emailLink.error?`<button type="button" class="button" data-email-link-retry>${esc(authRecoveryText(3))}</button>`:''}`}<button type="button" class="text-button" data-email-link-cancel>${esc(emailLink.error?linkText(0):linkText(4))}</button></section>`;
   }else if(api.googleOAuthEnabled){
-   html=`<section class="pilot-login-shell"><h2>${esc(loginText('login'))}</h2><p class="pilot-login-intro">${esc(loginText('invite'))}</p><form id="netLogin" class="editor card pilot-login-card">${inviteField}${policyBlock}<button type="button" class="button pilot-google" data-auth="google">${esc(t('google'))}</button><details class="pilot-alt-auth"${codeRequested?' open':''}><summary>${esc(t('email'))}</summary><div class="pilot-alt-auth-body">${emailStart}${codeRequested?emailCodeOnly:''}</div></details></form><button type="button" class="text-button pilot-local-toggle" data-net="localGuest">${esc(loginText('localContinue'))}</button></section>`;
+   html=`<section class="pilot-login-shell"><h2>${esc(loginText('login'))}</h2>${intro}<form id="netLogin" class="editor card pilot-login-card">${inviteField}${policyBlock}<button type="button" class="button pilot-google" data-auth="google">${esc(t('google'))}</button><details class="pilot-alt-auth"${codeRequested?' open':''}><summary>${esc(t('email'))}</summary><div class="pilot-alt-auth-body">${emailStart}${codeRequested?emailCodeOnly:''}</div></details></form><button type="button" class="text-button pilot-local-toggle" data-net="localGuest">${esc(loginText('localContinue'))}</button></section>`;
   }else{
-   html=`<section class="pilot-login-shell"><h2>${esc(loginText('login'))}</h2><p class="pilot-login-intro">${esc(loginText('invite'))}</p><form id="netLogin" class="editor card pilot-login-card">${emailStart}${codeRequested?emailFinish:''}</form><button type="button" class="text-button pilot-local-toggle" data-net="localGuest">${esc(loginText('localContinue'))}</button></section>`;
+   html=`<section class="pilot-login-shell"><h2>${esc(loginText('login'))}</h2>${intro}<form id="netLogin" class="editor card pilot-login-card">${emailStart}${codeRequested?emailFinish:''}</form><button type="button" class="text-button pilot-local-toggle" data-net="localGuest">${esc(loginText('localContinue'))}</button></section>`;
   }
  }
  else if(showDeals){
@@ -1328,7 +1472,7 @@ function render(){
  else if(r==='messages'){html=renderMessages(u);}
  else if(r==='together'||r==='projects'){html=renderCooperation(u,r);}
  else if(r==='people'){
-  html=guestDemo?renderMuraPeople(u):`<div class="row"><h2>${esc(t('directory'))}</h2><div>${btn('refresh','refresh')}${btn('logout','out')}</div></div><div class="draft-grid">${data.directory.map(p=>`<article class="card"><h3>${esc(p.name)}</h3><p>${esc(p.skills)}</p><p>${esc(p.about)}</p>${p.id!==u.id?btn('block','block',p.id):''}</article>`).join('')||esc(t('empty'))}</div>`;
+  html=guestDemo?renderMuraPeople(u):`<div class="row"><h2>${esc(t('directory'))}</h2><div>${btn('refresh','refresh')}${btn('logout','out')}</div></div><div class="draft-grid">${data.directory.map(p=>`<article class="card" data-photo-person="${esc(p.id)}"><h3>${esc(p.name)}</h3><p>${esc(p.skills)}</p><p>${esc(p.about)}</p>${p.id!==u.id?btn('block','block',p.id):''}</article>`).join('')||esc(t('empty'))}</div>`;
  }else if(r==='communities'){
   html=communitiesDomain.render(u,{selected,groupDraft,postDrafts,guestDemo});
  }
@@ -1336,6 +1480,7 @@ function render(){
   const demoBanner='';
  const meetingScope=(!guestDemo&&selectedCoop&&u)?r+':'+u.id+':'+selectedCoop:'';
  const sameMeeting=!!meetingScope&&host.dataset.meetingScope===meetingScope;
+ const keepProgress=sameMeeting&&host.querySelector('.progress-breakdown')?.open;
  const meetingOpen={};
  if(sameMeeting){
   for(const id of ['netMeetingTerms','netMeetingRepeat']){
@@ -1346,21 +1491,50 @@ function render(){
  const homeScope=['home','me'].includes(r)&&u?`home:${u.id}`:'';
  const openProfileEditors=homeScope&&host.dataset.homeScope===homeScope?['.profile-editor','.public-profile-editor','.public-preview'].filter(selector=>host.querySelector(selector)?.open):[];
  const openHomeSections=homeScope&&host.dataset.homeScope===homeScope?[...host.querySelectorAll('details[data-home-section][open]')].map(el=>el.dataset.homeSection):[];
- // Preserve the create menu and search caret across a pending list refresh.
+ // Preserve the search caret across a pending list refresh.
  const sameList=u&&nearView?.scope===(guestDemo?'mura':u.id)&&r==='together'&&!selectedCoop;
- const openCreator=sameList&&host.querySelector('.near-create')?.open&&!coopCreateOpen;
  const oldSearch=sameList&&host.querySelector('[data-near-query]');
  const caret=oldSearch&&oldSearch===document.activeElement?[oldSearch.selectionStart,oldSearch.selectionEnd]:null;
+ const access=u?'yes':'no';
+ if(document.body.dataset.savedAccess!==access){
+  document.body.dataset.savedAccess=access;window.dispatchEvent(new CustomEvent('folkoop:saved-access'));
+ }
  const showStories=!showSavings&&!showDeals&&u&&['home','me'].includes(r);
  if(u&&['me','home'].includes(r)&&!showSavings&&!showDeals)html='<div class="near-profile-route"><a href="#/together">'+neighborhood.glyph('arrow')+esc(neighborhood.words(lang())[6])+'</a></div>'+html;
- if(showStories)html+='<section id="accountStories"></section>';
+ if(showStories)html='<section id="accountStories"></section>'+html;
  host.innerHTML=demoBanner+muraProfilePractice(r)+muraCenterPractice(r)+html+`<p id="netStatus" role="status" aria-live="polite">${esc(notice)}</p>`;
  host.querySelectorAll('form[id^="netPurchase"],[data-coop="resetConfirmation"]').forEach(el=>{el.dataset.roundStamp=purchaseStamp();});
  globalThis.FolkoopPurchaseJourney.watchEstimate();
  globalThis.FolkoopPurchaseComparison.watch();
+ for(const filter of host.querySelectorAll('[data-update-scope]'))filter.onclick=()=>{
+  const scope=filter.dataset.updateScope;
+  for(const item of host.querySelectorAll('[data-update-kind]'))item.hidden=scope!=='all'&&scope!==item.dataset.updateKind;
+  for(const item of host.querySelectorAll('[data-update-scope]'))item.setAttribute('aria-pressed',String(item===filter));
+  const empty=host.querySelector('[data-no-project-updates]');
+  if(empty)empty.hidden=scope==='all'||!!host.querySelector('[data-update-kind="project"]');
+ };
+ if(host.querySelector('[data-detail-kind="project"]'))mountProjectIndex();
+ const progressPane=host.querySelector('.progress-breakdown');
+ if(keepProgress&&progressPane)progressPane.open=true;
  globalThis.FolkoopVolumePrices.watch();
  savings.watch();deals.watch();mountNearby(u);
- if(openCreator)host.querySelector('.near-create')?.setAttribute('open','');
+ if(u&&!guestDemo&&api?.user()?.id===u.id)globalThis.FolkoopPhotos?.mount(host,api,u.id,data,selectedCoop,lang());
+ for(const button of host.querySelectorAll('[data-place-tag]')){
+  const field=button.form.elements.location;
+  const tagged=()=>{
+   const value=field.value.trim(),tag=button.dataset.placeTag;
+   if(!value||neighborhood.placeKey(value)===neighborhood.placeKey(tag.split(' · ')[0]))return tag;
+   return value.includes('·')?'':value+' · '+tag;
+  };
+  const sync=()=>{const value=tagged();button.hidden=!value||value.length>field.maxLength;};
+  field.addEventListener('input',sync);sync();
+  button.onclick=()=>{
+   const value=tagged();
+   if(!value||value.length>field.maxLength)return;
+   field.value=value;
+   field.dispatchEvent(new Event('input',{bubbles:true}));field.focus();
+  };
+ }
  if(caret){
   const next=host.querySelector('[data-near-query]');
   next?.focus({preventScroll:true});next?.setSelectionRange(...caret);
@@ -1407,7 +1581,7 @@ function render(){
   host.querySelectorAll('[data-coop-section="manage"]').forEach(x=>x.hidden=true);
   host.querySelectorAll('[data-net="refresh"]').forEach(b=>b.hidden=true);
   host.querySelectorAll('[data-net="logout"]').forEach(b=>{b.textContent=ht('demoExit');b.hidden=r!=='me';b.disabled=false;b.removeAttribute('aria-disabled');});
-  const keep='[data-near-more],[data-near-reset],[data-together-kind],[data-deal-action],[data-price-action],[data-volume-pick],[data-volume-mode],[data-feedback],[data-workshop],[data-for-you-wish],[data-for-you-back],[data-for-you-sample],[data-discovery],[data-shared-step],[data-purchase-jump],[data-home="openCoop"],[data-home="openCommunity"],[data-net="open"],[data-net="back"],[data-net="openChat"],[data-net="backChats"],[data-net="logout"],[data-coop="open"],[data-coop="back"],[data-coop="openLinkedChat"],[data-coop="openNotify"]';
+  const keep='[data-project-jump],[data-near-expand],[data-practice-start],[data-practice-compare],[data-near-more],[data-near-reset],[data-together-kind],[data-deal-action],[data-price-action],[data-volume-pick],[data-volume-mode],[data-share-step],[data-feedback],[data-workshop],[data-for-you-wish],[data-for-you-back],[data-for-you-sample],[data-discovery],[data-shared-step],[data-purchase-jump],[data-home="openCoop"],[data-home="openCommunity"],[data-net="open"],[data-net="back"],[data-net="openChat"],[data-net="backChats"],[data-net="logout"],[data-coop="open"],[data-coop="back"],[data-coop="openLinkedChat"],[data-coop="openNotify"]';
   const practice='[data-mura-answer],[data-mura-center-answer],[data-mura-profile-return],[data-mura-message-return],[data-mura-center-return],[data-mura-together-return]';
   // Stories own their local-only Mura actions; keep those controls usable.
   host.querySelectorAll('button').forEach(b=>{if(!b.matches(keep)&&!b.matches(practice)&&!b.closest('#accountStories'))b.hidden=true;});
@@ -1618,7 +1792,7 @@ async function load(){
  data.priceWatches=priceWatches;
  data.meetingActions=meetingActions;data.meetingActionsError=meetingActionsError;
  data.meetingReminders=meetingReminders;data.meetingRemindersError=meetingRemindersError;
- data.loadedAt=Date.now();liveRefreshError=false;
+ data.loadedAt=Date.now();data.muraOwner=u.id;liveRefreshError=false;
  if(forYouPending[selectedCoop]&&data.coopUpdates.some(x=>x.id===forYouPending[selectedCoop]))delete forYouPending[selectedCoop];
  data.projectDocuments=projectDocuments;
  data.taskBases=taskBases;
@@ -2170,8 +2344,9 @@ host.addEventListener('click',e=>{
  const selector=selectors[button.dataset.sharedStep],target=selector&&host.querySelector(selector);if(!target)return;
  e.preventDefault();e.stopImmediatePropagation();
  for(let node=target;node&&node!==host;node=node.parentElement)if(node.tagName==='DETAILS')node.open=true;
- const destination=target.tagName==='DETAILS'?target.querySelector('summary'):target.querySelector('h3')||target;
- destination.tabIndex=-1;destination.focus({preventScroll:true});target.scrollIntoView({block:'start',behavior:'instant'});
+ const row=button.hasAttribute('data-focus-next-task')?target.querySelector('[data-next-task-row]'):null;
+ const destination=row||(target.tagName==='DETAILS'?target.querySelector('summary'):target.querySelector('h3')||target);
+ destination.tabIndex=-1;destination.focus({preventScroll:true});(row||target).scrollIntoView({block:'start',behavior:'instant'});
 });
 host.addEventListener('click',e=>{
  const button=e.target.closest?.('[data-project-next]');
@@ -2198,7 +2373,9 @@ window.addEventListener('folkoop:start-cooperation',e=>{
  detail.handled=true;
  coopDraft={kind,title:'',description:'',location:'',targetQuantity:'',unit:''};
  coopCreateOpen=true;selectedCoop=null;resetEconomicFlowState();
- navigateNetwork(kind==='project'?'#/projects':'#/together');
+ const target=kind==='project'?'#/projects':'#/together';
+ if(location.hash!==target)navigateNetwork(target);
+ loadCurrentRoute();
 });
 document.addEventListener('click',e=>{
  const contact=e.target.closest?.('[data-contact-id]');

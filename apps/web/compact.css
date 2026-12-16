@@ -129,3 +129,14 @@ html[data-folkoop-embedded-city="1"][data-theme="dark"]{--bg:#000;--surface:#101
 html[data-folkoop-embedded-city="1"] .app-shell .screen{padding:6px 0 16px}
 html[data-folkoop-embedded-city="1"] .app-shell .screen h1{font-size:1.42rem;line-height:1.15}
 html[data-folkoop-embedded-city="1"] .app-shell .screen :is(.action,.card,.panel){border-radius:16px;box-shadow:none}
+
+/* The host already adds gutters and a page title. Keep all source warnings. */
+@media(max-width:700px){
+ html[data-folkoop-embedded-city="1"] .compact-today{padding:8px 2px 16px}
+ html[data-folkoop-embedded-city="1"] .compact-today .today-heading{margin:0 0 6px}
+ html[data-folkoop-embedded-city="1"] .compact-today .today-heading h1{font-size:1.3rem;letter-spacing:-.02em}
+ html[data-folkoop-embedded-city="1"] .city-entry-grid{margin:6px 0}
+ html[data-folkoop-embedded-city="1"] .compact-today :is(.compact-area,.compact-row-group,.compact-weather,.compact-warning){margin-block:7px}
+ html[data-folkoop-embedded-city="1"] .compact-today :is(.compact-row,.compact-area>summary,.compact-weather>summary){padding:9px 10px;min-height:44px}
+ html[data-folkoop-embedded-city="1"] .compact-today .source-unavailable{font-size:.84rem;margin-block:4px}
+}

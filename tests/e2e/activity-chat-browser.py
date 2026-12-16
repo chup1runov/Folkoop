@@ -95,6 +95,8 @@ async def main():
   await page.click('#netProfile button')
 
   await page.evaluate("location.hash='#/projects'")
+  await page.locator('#mobileCreateButton:visible, #globalStartButton:visible').first.click()
+  await page.click('[data-shell-create="project"]')
   await page.fill('#netCoopCreate [name=title]','Shared Workshop')
   await page.fill('#netCoopCreate [name=description]','Linked chat test')
   await page.click('#netCoopCreate button')
@@ -120,6 +122,10 @@ async def main():
   await expect(page.locator('#networkPanel .net-count').first).to_have_text('2')
   passed.append('Activity and chat unread counts are independent and visible in navigation')
 
+  await page.locator('#mobileContextDock [data-subsection="projects-updates"]').click()
+  await page.click('[data-update-scope=project]')
+  await page.click('[data-update-scope=all]')
+  await expect(page.locator('.project-timeline').first).to_contain_text('Shared Workshop')
   await page.evaluate("location.hash='#/me'")
   await expect(page.locator('#networkPanel')).to_contain_text('Progress from another member')
   await expect(page.locator('#networkPanel')).to_contain_text('Shared Workshop')

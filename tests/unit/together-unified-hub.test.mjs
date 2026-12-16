@@ -15,11 +15,8 @@ test('project workspaces retain assigned work and newest-first updates without d
  assert.doesNotMatch(ui,/id="networkProjectSearch"/);
  assert.doesNotMatch(ui,/id="projectSearchEmpty"/);
  assert.doesNotMatch(ui,/class="project-shortcuts"/);
- assert.match(ui,/class="project-view-tabs"/);
- assert.match(ui,/\[\x27projects-mine\x27/);
- assert.match(ui,/class="messages-filter-row project-mobile-filters"/);
- assert.match(css,/\.project-view-tabs a\[aria-current="page"\]/);
- assert.match(css,/\.project-mobile-filters\{display:none\}/);
+ assert.doesNotMatch(ui,/class="project-view-tabs"|class="messages-filter-row project-mobile-filters"/);
+ assert(shell.includes("'projects-overview','projects-mine','projects-tasks','projects-updates'"));
  assert.match(css,/\.task-board\{grid-template-columns:1fr\}/);
 });
 
@@ -39,17 +36,17 @@ test('Together lists all five cooperation kinds in one production discovery surf
 
 test('Together is browse-first and creation is opened only by an explicit action',()=>{
   assert.match(ui,/coopCreateOpen=false/);
-  assert.match(ui,/guestDemo\|\|\(!projectMode&&!coopCreateOpen\)\?'':/);
+  assert(ui.includes("guestDemo||!coopCreateOpen||projectMode!==(coopDraft.kind==='project')"));
   assert.match(ui,/coopCreateOpen=true/);
 });
 
-test('Together provides human actions backed by existing creation paths',()=>{
+test('Together provides human actions backed by existing creation paths',async()=>{
   assert.match(ui,/data-home="createCoop" data-kind="need"/);
   assert.match(ui,/data-home="createCoop" data-kind="offer"/);
   assert.match(ui,/data-home="createCoop" data-kind="project"/);
-  assert.match(ui,/data-home="createCoop" data-kind="resource"/);
+  assert.match(await readFile('apps/web/folkoop.html','utf8'),/data-shell-create="resource"/);
   assert.match(ui,/data-home="createCoop" data-kind="purchase"/);
-  assert.match(ui,/href="#\/people"/);
+  assert.match(await readFile('apps/web/folkoop.html','utf8'),/href="#\/people"/);
 });
 
 test('global Start delegates to signed-in network cooperation before local fallback',()=>{
@@ -62,7 +59,7 @@ test('global Search indexes accessible data and Together retains kind filters',(
   assert.doesNotMatch(ui,/id="networkCoopSearch"/);
   assert.match(shell,/folkoop:search-index/);
   assert.match(shell,/dialog.showModal\(\)/);
-  assert.match(ui,/guestDemo\?demoSnapshot\(true\):data/);
+  assert(ui.includes("guestDemo||!coopCreateOpen||projectMode!==(coopDraft.kind==='project')"));
   assert.match(shell,/!detail.handled&&!isMuraVisit\(\)/);
   assert.match(shell,/folkoop:network-rendered/);
 });

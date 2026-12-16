@@ -60,7 +60,9 @@ export async function postgresContext({browser,connect,uid,BASE,purchase=false})
       else if(v.startsWith('in.(')&&v.endsWith(')')){const slots=v.slice(4,-1).split(',').map(value=>{params.push(value);return '$'+params.length;});conditions.push(ident(k)+' in ('+slots.join(',')+')');}
       else throw Error('Unsupported filter '+k+'='+v);
      }
-     assert(Number.isInteger(limit)&&Number.isInteger(offset));const select=url.searchParams.get('select');
+     assert(Number.isInteger(limit)&&Number.isInteger(offset));const projection=url.searchParams.get('select');
+     // The booking policy is resolved separately below using the exact revision.
+     const select=resource==='fk_room_requests'&&projection==='*,booking_policy:fk_resource_booking_policies!booking_policy_basis(*)'?'*':projection;
      // Preserve SQL dates and numeric wire types in the purchase browser contract.
      const rows='select '+(purchase&&select&&select!=='*'?select.split(',').map(ident).join(','):'*')+' from public.'+ident(resource)+(conditions.length?' where '+conditions.join(' and '):'')+order+' limit '+limit+' offset '+offset;
      result=purchase?(await c.query('select row_to_json(t) as data from ('+rows+') t',params)).rows.map(row=>row.data):(await c.query(rows,params)).rows;

@@ -89,7 +89,7 @@ async def audit(browser,width,height):
  else:
   await expect(page.locator('#globalStartButton')).to_be_visible()
   await expect(page.locator('#mobileCreateButton')).to_be_hidden()
- await expect(page.locator('#mobileContextDock [data-subsection^="projects-"]')).to_have_count(3)
+ await expect(page.locator('#mobileContextDock [data-subsection^="projects-"]')).to_have_count(1)
  await page.click('#mobileContextDock [data-subsection="projects-overview"]')
  await expect(page.get_by_role('heading',name='Проекты Муры',exact=True)).to_have_count(1)
  await page.click('#mobileContextDock [data-subsection="projects-tasks"]')

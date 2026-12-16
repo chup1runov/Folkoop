@@ -78,7 +78,7 @@ def check(browser,lang,width,height,theme):
    p.goto(BASE+'#/me')
    expect(el('.demo-profile-card')).to_be_visible()
    expect(el('#accountStories')).to_be_visible()
-   assert el('#accountStories').evaluate("e=>e.getBoundingClientRect().top>=document.querySelector('.demo-profile-card').getBoundingClientRect().bottom-1")
+   assert el('#accountStories').evaluate("e=>e.getBoundingClientRect().bottom<=document.querySelector('.demo-profile-card').getBoundingClientRect().top+1 && e.getBoundingClientRect().top<innerHeight/3")
    el('.near-profile-route a').click()
    expect(q).to_be_visible()
    p.goto(BASE+'#/settings')

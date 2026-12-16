@@ -82,8 +82,8 @@ async def main():
   await page.click('#netProfile button')
   await page.evaluate("location.hash='#/together'")
   # Together is browse-first: creation appears only after an explicit participant action.
-  await page.locator('.near-create > summary').click()
-  await page.click('[data-home="createCoop"][data-kind="purchase"]')
+  await page.locator('#mobileCreateButton:visible, #globalStartButton:visible').click()
+  await page.click('[data-shell-create="purchase"]')
   await expect(page.locator('#netCoopCreate')).to_be_visible()
   await expect(page.locator('#netCoopCreate [name=kind]')).to_have_value('purchase')
   await page.fill('#netCoopCreate [name=title]','Совместные дрова')

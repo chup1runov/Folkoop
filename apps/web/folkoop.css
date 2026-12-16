@@ -1476,3 +1476,15 @@ body:has([data-compare-solo]:focus) #onboarding.is-folded{display:none!important
 [data-exchange-diff] article{border-inline-start:3px solid var(--teal,var(--accent));padding-inline:10px;margin-block:10px}
 [data-exchange-diff] p{margin-block:6px;white-space:pre-wrap}
 [data-exchange-diff] ins{font-weight:600}
+
+/* Mura's local action picker */
+[data-mura-ask]{display:grid;gap:8px;margin-block:8px;min-width:0}
+[data-mura-ask] form{display:flex;align-items:end;gap:6px;margin:0}
+[data-mura-ask] label{flex:1;min-width:0;font-size:14px;font-weight:600}
+[data-mura-ask] input{display:block;width:100%;min-width:0;font-size:16px;margin:5px 0 0;padding:8px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);height:42px}
+[data-mura-ask] button{width:auto;min-height:40px;padding:7px 10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;border-radius:14px;overflow-wrap:anywhere;max-width:100%}
+[data-mura-ask] form button{background:#176b65;color:white;min-height:42px}
+[data-mura-ask] button:active{opacity:.75}
+.mura-options{display:flex;flex-wrap:wrap;gap:5px}
+[data-mura-ask] [role=status]{font-size:14px;line-height:1.35}
+[data-mura-ask] [role=status]:empty,[data-mura-ask]~#folkoopHelperIntro{display:none}

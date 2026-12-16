@@ -22,6 +22,10 @@ OFFLINE = os.getenv('OFFLINE_SITE')
 async def scenario(browser, kind, partial):
     context = await browser.new_context(service_workers='block', locale='en-GB',
                                         viewport={'width': 390, 'height': 844})
+    if partial and not OFFLINE:
+        await context.add_init_script('''localStorage.setItem('folkoop-place-v1', JSON.stringify({
+            city:'Göteborg',country:'SE',region:'Västra Götaland'
+        }))''')
     page = await context.new_page()
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
@@ -112,11 +116,11 @@ async def scenario(browser, kind, partial):
             },true);
         }""")
         await page.evaluate("location.hash='#/projects'" if kind == 'project' else "location.hash='#/together'")
-        if kind != 'project':
-            await page.locator('.near-create > summary').click()
-            action = page.locator(f'[data-home="createCoop"][data-kind="{kind}"]').first
-            await expect(action).to_be_visible()
-            await action.click()
+        await expect(page.locator('#netCoopCreate')).to_have_count(0)
+        await page.locator('#mobileCreateButton:visible, #globalStartButton:visible').click()
+        action = page.locator(f'[data-shell-create="{kind}"]')
+        await expect(action).to_be_visible()
+        await action.click()
         await expect(page.locator('#netCoopCreate')).to_be_visible()
         if kind != 'project':
             await expect(page.locator('#netCoopCreate [name=kind]')).to_have_value(kind)
@@ -141,7 +145,7 @@ async def scenario(browser, kind, partial):
         await expect(title).to_be_focused()
         result['before'] = await title.evaluate('(e)=>({value:e.value,start:e.selectionStart,end:e.selectionEnd})')
         release.set()
-        await expect(page.locator('#netCoopCreate button')).to_be_enabled()
+        await expect(page.locator('#netCoopCreate button:not([type=button])')).to_be_enabled()
         result['after'] = await title.evaluate('(e)=>({focused:document.activeElement===e,value:e.value,start:e.selectionStart,end:e.selectionEnd})')
         assert result['after']['focused'], result
         assert {k: result['after'][k] for k in ('value','start','end')} == result['before'], result
@@ -152,13 +156,21 @@ async def scenario(browser, kind, partial):
         if kind == 'purchase':
             await page.fill('#netCoopCreate [name=targetQuantity]', '10')
             await page.fill('#netCoopCreate [name=unit]', 'items')
+        if partial and not OFFLINE:
+            location = page.locator('#netCoopCreate [name=location]')
+            await expect(location).to_have_value('')
+            await location.fill('Olofstorp')
+            await page.locator('#netCoopCreate [data-place-tag]').click()
+            await expect(location).to_have_value('Olofstorp · Göteborg · SE')
+            await expect(page.locator('#netCoopCreate [data-place-tag]')).to_be_hidden()
+            assert not state['writes']
         # Native validation must still prevent a write with an empty title.
         await title.fill('')
-        await page.click('#netCoopCreate button')
+        await page.click('#netCoopCreate button:not([type=button])')
         assert not state['writes']
         assert await page.evaluate("formEvents.some(e=>e.type==='invalid')")
         await title.fill(expected_title)
-        await page.click('#netCoopCreate button')
+        await page.click('#netCoopCreate button:not([type=button])')
         # Creation triggers a server read-back and a final render. Wait for
         # that confirmed state before opening the v0.38 progressive-disclosure
         # owner controls; otherwise an intermediate render can be replaced by
@@ -171,6 +183,9 @@ async def scenario(browser, kind, partial):
         assert len(state['writes']) == 1, state['writes']
         assert state['writes'][0]['p_title'] == expected_title
         assert state['writes'][0]['p_kind'] == kind
+        if partial and not OFFLINE:
+            assert state['writes'][0]['p_location'] == 'Olofstorp · Göteborg · SE'
+            await expect(page.locator('#netCoopEdit [name=location]')).to_have_value('Olofstorp · Göteborg · SE')
         events = await page.evaluate('formEvents')
         assert any(e['type']=='submit' and e['trusted'] for e in events), events
         assert not errors, errors

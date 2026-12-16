@@ -70,6 +70,7 @@ function create({
     const text=copy(language);
     const initials=name=>escape(Array.from(String(name||'?').trim())[0]||'?');
 
+    const storyAvatar=id=>guestDemo?globalThis.FolkoopNeighborhood?.storyPhoto?.(true,id)||'':'';
     if(!chat&&view==='messages-calls')return `<section class="messages-empty-call"><span class="messages-call-symbol" aria-hidden="true">☎</span><h2>${escape(text[1])}</h2><h3>${escape(text[3])}</h3><p>${escape(text[4])}</p><a class="button" href="#/messages" data-subsection="messages-chats">${escape(text[5])}</a></section>`;
     if(!chat&&view==='messages-contacts'){
       const ids=new Set(discoverable.map(p=>p.id));
@@ -77,7 +78,7 @@ function create({
       const contacts=[...ids].map(id=>getProfile(id)||directory.find(p=>p.id===id)).filter(Boolean).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),language));
       return `<section class="messages-contacts"><h2>${escape(text[0])}</h2><p class="meta">${escape(text[6])}</p><div class="messenger-contact-list">${contacts.map(person=>{
         const direct=chats.find(c=>c.kind==='direct'&&chatMembers.some(m=>m.conversation_id===c.id&&m.user_id===user.id)&&chatMembers.some(m=>m.conversation_id===c.id&&m.user_id===person.id));
-        return `<article class="messenger-contact" data-contact-card><span class="messenger-avatar" aria-hidden="true">${initials(person.name)}</span><div><h3>${escape(person.name||'—')}</h3><p class="meta">${escape(person.skills||'')}</p></div>${direct?`<button type="button" class="messenger-open" data-net="openChat" data-id="${escape(direct.id)}" aria-label="${escape(chatText('conversation')+' · '+person.name)}"><span aria-hidden="true">›</span></button>`:guestDemo?'':`<a class="text-button" href="#/messages" data-subsection="messages-direct" data-contact-id="${escape(person.id)}">${escape(chatText('startDirect'))}</a>`}</article>`;
+        return `<article class="messenger-contact" data-contact-card><span class="messenger-avatar" aria-hidden="true">${initials(person.name)}${storyAvatar(person.id)}</span><div><h3>${escape(person.name||'—')}</h3><p class="meta">${escape(person.skills||'')}</p></div>${direct?`<button type="button" class="messenger-open" data-net="openChat" data-id="${escape(direct.id)}" aria-label="${escape(chatText('conversation')+' · '+person.name)}"><span aria-hidden="true">›</span></button>`:guestDemo?'':`<a class="text-button" href="#/messages" data-subsection="messages-direct" data-contact-id="${escape(person.id)}">${escape(chatText('startDirect'))}</a>`}</article>`;
       }).join('')||`<p class="empty">${escape(chatText('noPeople'))}</p>`}</div></section>`;
     }
 
@@ -138,7 +139,7 @@ function create({
 
     const invitationView=`<h3 id="messagesInvitationHeading">${escape(chatText('invitations'))}</h3><div class="draft-grid">${invitations.map(chatItem=>`<article class="card"><h3>${escape(chatLabel(chatItem,user))}</h3><span class="badge">${escape(chatText('invitePending'))}</span><div class="actions">${networkButton('openChat','open',chatItem.id)}${networkButton('acceptChat','accept',chatItem.id)}${networkButton('declineChat','decline',chatItem.id)}</div></article>`).join('')||`<div class="empty"><p>${escape(chatText('noChats'))}</p></div>`}</div>`;
 
-    const messagesHub=guestDemo?`<nav class="messages-filter-row" aria-label="${escape(text[2])}"><a href="#/messages" data-subsection="messages-chats">${escape(text[2])}</a><a href="#/messages" data-subsection="messages-direct">${escape(chatText('direct'))}</a><a href="#/messages" data-subsection="messages-groups">${escape(chatText('groupChat'))}</a></nav>`:`<section class="messages-hub" aria-labelledby="messagesHubTitle">
+    const messagesHub=guestDemo?`<nav class="messages-filter-row" aria-label="${escape(text[2])}"><a href="#/messages" data-subsection="messages-chats" aria-current="${view==='messages-chats'?'true':'false'}">${escape(text[2])}</a><a href="#/messages" data-subsection="messages-direct" aria-current="${view==='messages-direct'?'true':'false'}">${escape(chatText('direct'))}</a><a href="#/messages" data-subsection="messages-groups" aria-current="${view==='messages-groups'?'true':'false'}">${escape(chatText('groupChat'))}</a></nav>`:`<section class="messages-hub" aria-labelledby="messagesHubTitle">
       <div class="messages-hub-head"><p class="eyebrow">FOLKOOP</p><h3 id="messagesHubTitle">${escape(chatText('messagesTitle'))}</h3><p>${escape(chatText('messagesDesc'))}</p></div>
       <div class="messages-action-grid">
         <a href="#/messages" data-subsection="messages-direct"><span aria-hidden="true">👤</span><strong>${escape(chatText('direct'))}</strong><small>${escape(chatText('startDirect'))}</small></a>
@@ -159,7 +160,8 @@ function create({
       const link=coopChats.find(item=>item.conversation_id===chatItem.id);
       const preview=[...chatMessages].filter(message=>message.conversation_id===chatItem.id).sort((a,b)=>Date.parse(b.created_at||0)-Date.parse(a.created_at||0))[0];
       const messageType=link?'work':chatItem.kind;
-      return `<article class="card mura-chat-card" data-message-card data-message-type="${escape(messageType)}"${guestDemo&&link?' data-demo-story="chat"':''}><span class="messenger-avatar" aria-hidden="true">${initials(chatLabel(chatItem,user))}</span><div class="messenger-chat-copy"><div class="row"><h3>${escape(chatLabel(chatItem,user))}</h3>${unread?`<span class="net-count">${escape(String(unread))}</span>`:''}</div><p class="meta">${escape(link?activityText('linkedChat'):(chatItem.kind==='group'?chatText('groupChat'):chatText('direct')))}</p>${preview?`<p class="mura-chat-preview">${escape(preview.body)}</p>`:''}</div><button type="button" class="messenger-open" data-net="openChat" data-id="${escape(chatItem.id)}" aria-label="${escape(chatText('conversation')+' · '+chatLabel(chatItem,user))}"><span aria-hidden="true">›</span></button></article>`;
+      const storyId=guestDemo&&(link?.cooperation_id||(messageType==='direct'&&chatMembers.find(m=>m.conversation_id===chatItem.id&&m.user_id!==user.id)?.user_id));
+      return `<article class="card mura-chat-card" data-message-card data-message-type="${escape(messageType)}"${guestDemo&&link?' data-demo-story="chat"':''}><span class="messenger-avatar" aria-hidden="true">${initials(chatLabel(chatItem,user))}${storyAvatar(storyId)}</span><div class="messenger-chat-copy"><div class="row"><h3>${escape(chatLabel(chatItem,user))}</h3>${unread?`<span class="net-count">${escape(String(unread))}</span>`:''}</div><p class="meta">${escape(link?activityText('linkedChat'):(chatItem.kind==='group'?chatText('groupChat'):chatText('direct')))}</p>${preview?`<p class="mura-chat-preview">${escape(preview.body)}</p>`:''}</div><button type="button" class="messenger-open" data-net="openChat" data-id="${escape(chatItem.id)}" aria-label="${escape(chatText('conversation')+' · '+chatLabel(chatItem,user))}"><span aria-hidden="true">›</span></button></article>`;
     }).join('')||`<div class="empty"><p>${escape(chatText('noChats'))}</p></div>`}</div>`;
 
     if(guestDemo){

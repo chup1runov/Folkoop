@@ -139,6 +139,10 @@ try{
  await expectBlockedBuyer("select public.fk_finish_purchase($1,'')",[returned],'RESULT_NOTE_REQUIRED');
  assert.equal((await db.query("select stage from public.fk_purchase_process where cooperation_id=$1",[returned])).rows[0].stage,'distributing');
  console.log('PASS concurrent undo requires explicit reason for incomplete collection');
+ if(process.env.FK_PHOTO_BROWSER_MODULE){
+  const {checkPhotos}=await import('../../tests/e2e/photos-postgres-browser.mjs');
+  await checkPhotos({db,connect,owner,member});
+ }
  if(process.env.FK_PURCHASE_BROWSER_MODULE){
   const {checkPurchaseBrowser}=await import('../../tests/e2e/purchase-postgres-browser.mjs');
   await checkPurchaseBrowser({connect,db,owner,member,cid});

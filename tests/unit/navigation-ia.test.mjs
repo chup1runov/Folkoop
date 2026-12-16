@@ -70,7 +70,7 @@ test('mobile header keeps only corner search and Together owns the second-row cr
  assert(html.includes('id="globalSearchButton"'));
  assert(js.includes("const create=active==='together'?"));
  assert(js.includes('id="mobileCreateButton"'));
- assert(js.includes('dock.innerHTML=create+items'));
+ assert(js.includes('dock.innerHTML=items+create'));
  assert(js.includes("if(action==='create'){e.stopPropagation();toggleStartMenu();return;}"));
  assert(css.includes('.topbar .brand,.topbar .location,.topbar .mobile-menu-toggle,.topbar #globalStartButton{display:none!important}'));
  assert(css.includes('.topbar #globalSearchButton{width:44px;height:44px'));

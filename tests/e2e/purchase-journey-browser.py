@@ -16,6 +16,7 @@ async def main():
    await p.locator('#mobilePrimaryNav [href="#/together"]').click();await p.locator('[data-coop="open"][data-id="00000000-0000-4000-8000-000000000302"]').click()
    shared=p.locator('[data-shared-progress]');await expect(shared).to_contain_text('вымышленные данные');await expect(shared.locator('[data-shared-key=terms]')).to_have_attribute('data-shared-state','done')
    await shared.locator('.shared-progress-next [data-shared-step]').click();await expect(p.locator('[data-coop-section=purchase-progress]')).to_have_attribute('open','')
+   if await shared.locator('.progress-breakdown:not([open])').count():await shared.locator('.progress-breakdown > summary').click()
    await shared.locator('[data-shared-key=consent] summary').click();await shared.locator('[data-shared-key=consent] [data-shared-step]').click()
    await expect(p.locator('[data-coop-section=purchase-progress]')).to_have_attribute('open','')
    assert await p.locator('#networkPanel form:visible').count()==0
@@ -57,6 +58,7 @@ async def main():
    shared=p.locator('[data-shared-progress]');await expect(shared).to_contain_text('вымышленные данные')
    await expect(shared).not_to_contain_text('Нужно обновить данные');await shared.locator('.shared-progress-next [data-shared-step]').click();assert await p.locator('#meetingReadinessTitle').evaluate('(n)=>n===document.activeElement')
    for key,target in [('people','.project-readiness'),('room','.project-readiness'),('resources','.project-budget'),('outcome','.meeting-outcome-story')]:
+    if await shared.locator('.progress-breakdown:not([open])').count():await shared.locator('.progress-breakdown > summary').click()
     await shared.locator(f'[data-shared-key={key}] summary').click();await shared.locator(f'[data-shared-key={key}] [data-shared-step]').click()
     assert await p.locator(target+' h3').first.evaluate('(n)=>n===document.activeElement'),key
    assert await p.locator('#networkPanel form:visible').count()==0

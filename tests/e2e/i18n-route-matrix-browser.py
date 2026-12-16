@@ -16,10 +16,10 @@ EXTRA={'ar','so','fa','fi','bs','ku','es','uk'}
 RTL={'ar','fa'}
 # Together now opens the mixed list. Its heading is separate from the create menu.
 NEARBY_TITLES={
- 'ru':'Возможности рядом','sv':'I närheten','en':'Opportunities nearby',
- 'uk':'Можливості поруч','ar':'فرص قريبة','fa':'فرصت‌های نزدیک',
- 'fi':'Lähelläsi','bs':'U blizini','ku':'Derfetên nêzîk',
- 'so':'Fursado dhow','es':'Cerca de ti',
+ 'ru':'Все возможности','sv':'Alla möjligheter','en':'All opportunities',
+ 'uk':'Усі можливості','ar':'كل الفرص','fa':'همه فرصت‌ها',
+ 'fi':'Kaikki mahdollisuudet','bs':'Sve mogućnosti','ku':'Hemû derfet',
+ 'so':'Dhammaan fursadaha','es':'Oportunidades',
 }
 ROUTES=['home','together','projects','messages','people','communities','city','center','me','settings','about']
 NETWORK={'home','together','projects','messages','people','communities','me'}

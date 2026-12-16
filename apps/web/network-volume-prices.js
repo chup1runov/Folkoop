@@ -3,7 +3,7 @@
 (()=>{
 'use strict';
 const copy={
- ru:'Цена от объёма|Ещё|Вы сэкономите|На товаре|На доставке|Лучшая цена|По сравнению с базовой ценой товара|Нужен новый раунд|Расчёт не меняет вашу заявку.|Если после отказа сумма вырастет, нужно подтвердить заново.|Как считали|Если группа соберёт',
+ ru:'Цена от объёма|Ещё|Возможная экономия|На товаре|На доставке|Лучшая цена|По сравнению с базовой ценой товара|Нужен новый раунд|Расчёт не меняет вашу заявку.|Если после отказа сумма вырастет, нужно подтвердить заново.|Как считали|Если группа соберёт',
  en:'Volume price|Still needed|You save|On goods|On delivery|Best price|Compared to the base item price|New round needed|Preview only. Your pledge stays the same.|If a withdrawal raises the total, confirm again.|Show calculation|Choose quantity',
  sv:'Mängdpris|Kvar|Du sparar|På varan|På frakten|Bästa pris|Jämfört med varans grundpris|Ny omgång krävs|Förhandsvisningen ändrar inte din anmälan.|Om ett avhopp höjer beloppet krävs en ny bekräftelse.|Visa beräkning|Välj mängd',
  uk:'Ціна від обсягу|Ще потрібно|Ваша економія|На товарі|На доставці|Найкраща ціна|Порівняно з базовою ціною товару|Потрібен новий раунд|Перегляд не змінює заявку.|Якщо після відмови сума зросте, підтвердьте знову.|Показати розрахунок|Виберіть обсяг',
@@ -113,36 +113,104 @@ function render(args){
  const fraction=new Intl.NumberFormat(lang,{minimumFractionDigits:2,maximumFractionDigits:2});
  const money=x=>'<bdi>'+(x%100?fraction:n).format(x/100)+' '+e(o.currency)+'</bdi>';
  const per=x=>money(x)+' / '+e(coop.unit);
+ const quick=globalThis.FolkoopNeighborhood?.quick(lang);
+ const group=label===3?qty(volume-mine)+' + '+qty(mine):qty(volume);
+ const basis='<p class="volume-basis">'+(lang==='ru'&&label===3?(demo?'С заявкой Муры у группы':'С вашей заявкой у группы'):c[label])+' · '+qty(volume)+'</p>';
+ const adjustable=demo&&mine>0&&mine%1000===0&&volume%1000===0&&volume>=2000&&volume<=10000&&coop.unit==='m³';
  function panel(target,mode){
   const v=preview(target,mode);
   if(!v)return '<p>'+c[21]+'</p>';
   const head=best?t[5]:t[1]+' <strong data-volume-gap>'+qty(v.gap)+'</strong>';
   const bar='<progress value="'+volume+'" max="'+target+'" aria-label="'+e(c[14])+'"></progress>';
-  const price='<div class="volume-rate"><span>'+head+'</span><b data-volume-next>'+per(v.to)+'</b></div>';
   const band=best?t[6]:t[8];
-  const saving=v.after?'<div class="volume-total"><span>'+t[2]+'</span><strong data-volume-saving>'+money(v.saving)+'</strong></div>'+
-    '<p class="volume-mine"><span>'+c[11]+' · '+qty(mine)+'</span><span dir="ltr">'+money(v.before.cents)+' → <b>'+money(v.after.cents)+'</b></span></p>'+
-    '<p class="volume-split">'+t[3]+' '+money(v.goods)+(mode==='delivery'?' · '+t[4]+' '+money(v.delivery):'')+'</p>':'';
-  return '<div class="volume-meter">'+price+bar+'<div class="volume-bracket">'+qty(volume)+'<span>'+qty(target)+'</span></div></div>'+
-   '<div class="volume-personal">'+saving+'<p class="volume-note">'+(v.reopen?'<b>'+t[7]+'.</b> ':'')+(short?c[16]:band)+'</p></div>';
+  const price='<b data-volume-next>'+per(v.to)+'</b>';
+  const basisLabel=lang==='ru'&&label===3?(demo?'С заявкой Муры':'С вашей заявкой'):c[label];
+  const meter='<div class="volume-meter"><div class="volume-bracket"><small>'+e(basisLabel)+'</small>'+qty(volume)+' / <span>'+qty(target)+'</span><b>'+head+'</b></div>'+bar+'</div>';
+  function breakdown(split){
+   return '<details class="volume-detail"><summary>'+t[10]+'</summary>'+split+basis+(demo?'<p>'+t[8]+'</p>':'')+
+    '<div class="volume-heading"><h3>'+t[0]+'</h3>'+(current!==null?'<b data-volume-current>'+per(current)+'</b>':'')+'</div>'+
+    (split?'<div class="volume-rate"><span>'+qty(target)+'</span>'+price+'</div>':'')+
+    (label===3?'<p>'+c[label]+' · '+group+' = '+qty(volume)+'</p>':'')+'<p>'+c[19]+'</p><p>'+t[9]+'</p><p>'+c[12]+' '+qty(units(o.min_quantity))+' · '+per(cents(o.unit_price))+' · '+schedule(o,coop.unit,lang,e)+'</p></details>';
+  }
+  // These are two fixed group sizes. Vary only the illustrative share.
+  function split(q){
+   const parts=globalThis.FolkoopPurchaseJourney;
+   const before=q===mine?v.before:parts.quote(best?{...o,price_tiers:[]}:o,volume,q,mode);
+   const after=q===mine?v.after:parts.quote(o,target,q,mode);
+   if(!before||!after)return '';
+   const comparison='<p class="volume-compare" dir="ltr">'+money(before.cents)+' → '+money(after.cents)+'</p>'+
+    '<p class="volume-split">'+t[3]+' '+money(before.goods-after.goods)+(mode==='delivery'?' · '+t[4]+' '+money(before.delivery-after.delivery):'')+'</p>';
+   return '<div class="volume-figures"><div class="volume-mine"><span>'+e(quick?.[7]||c[11])+' · '+qty(q)+'</span><span dir="ltr"><b>'+money(after.cents)+'</b></span></div>'+
+    '<div class="volume-total"><span>'+e(quick?.[17]||t[2])+'</span><strong data-volume-saving>'+money(before.cents-after.cents)+'</strong></div></div>'+
+    breakdown(comparison);
+  }
+  let saving=v.after?split(mine):'';
+  const shares=volume/1000;
+  if(adjustable&&saving){
+   const example=lang==='ru'?'Доля в примере':globalThis.FolkoopNeighborhood?.words(lang)?.[8]||t[8];
+   saving='<div class="share-estimate" data-limit="'+shares+'" data-initial="'+mine/1000+'">'+
+    '<div class="share-control"><span>'+e(example)+'</span>'+
+    '<button type="button" data-share-step="-1" aria-label="− 1 m³"'+(mine===1000?' disabled':'')+'>−</button><output>'+mine/1000+' m³</output>'+
+    '<button type="button" data-share-step="1" aria-label="+ 1 m³"'+(mine===volume?' disabled':'')+'>+</button></div>'+
+    '<div data-share-result>'+saving+'</div>'+
+    Array.from({length:shares},(_,i)=>i+1).map(q=>'<template data-share="'+q+'">'+split(q*1000)+'</template>').join('')+'</div>';
+  }
+  const note=(v.reopen?'<b>'+t[7]+'.</b> ':'')+(short?c[16]:best||!demo?band:'');
+  return meter+'<div class="volume-personal"><p class="volume-note">'+note+'</p>'+
+   (saving||'<div class="volume-rate">'+price+'</div>'+breakdown(''))+'</div>';
  }
  const options=(key,a,f,title)=>a.length<2?'':'<div class="volume-options" role="group" aria-label="'+e(title)+'">'+
   a.map((v,i)=>'<button type="button" data-volume-'+key+'="'+i+'" aria-pressed="'+(i===0)+'">'+f(v)+'</button>').join('')+'</div>';
  const templates=targets.length*modes.length===1?'':targets.map((q,i)=>modes.map((m,j)=>
   '<template data-volume-panel="'+i+'-'+j+'">'+panel(q,m)+'</template>').join('')).join('');
- const group=label===3?qty(volume-mine)+' + '+qty(mine):qty(volume);
- return '<section class="volume-card" data-volume-pricing data-until="'+s.until+'" data-volume-demo="'+!!demo+'" data-volume-lang="'+lang+'" aria-label="'+e(t[0])+'">'+
-  '<div class="volume-choices"><div class="volume-heading"><h3>'+t[0]+'</h3>'+(current!==null?'<b data-volume-current>'+per(current)+'</b>':'')+'</div>'+
-  '<p class="volume-basis">'+c[label]+' · '+group+'</p>'+
-  (targets.length>1?'<p class="volume-target">'+t[11]+'</p>':'')+options('pick',targets,qty,t[11])+(mine&&!short?options('mode',modes,m=>m==='pickup'?c[7]:c[8],c[8]):'')+
-  '</div><div data-volume-result aria-live="polite" aria-atomic="true">'+panel(targets[0],modes[0])+'</div>'+templates+
-  '<details><summary>'+t[10]+'</summary><p>'+c[19]+'</p><p>'+t[9]+'</p><p>'+c[12]+' '+qty(units(o.min_quantity))+' · '+per(cents(o.unit_price))+' · '+schedule(o,coop.unit,lang,e)+'</p></details></section>';
+ const practice=adjustable&&quick&&targets.length>1&&!short&&preview(targets[0],modes[0])?.after?
+  '<div class="volume-practice"><button type="button" data-practice-start>'+e(quick[8])+'</button><span role="status"></span>'+
+  '<button type="button" data-practice-compare hidden>'+e(globalThis.FolkoopPurchaseComparison.label(lang))+'</button></div>':'';
+ return '<section class="volume-card volume-compact" data-volume-pricing data-until="'+s.until+'" data-volume-demo="'+!!demo+'" data-volume-lang="'+lang+'" aria-label="'+e(t[0])+'">'+
+  '<div class="volume-choices"><div class="volume-goal"><span>'+e(best?t[5]:t[11])+'</span>'+
+  (targets.length>1?options('pick',targets,qty,t[11]):qty(targets[0]))+'</div>'+
+  (mine&&!short?options('mode',modes,m=>m==='pickup'?c[7]:c[8],c[8]):'')+
+  '</div><div data-volume-result aria-live="polite" aria-atomic="true">'+panel(targets[0],modes[0])+'</div>'+practice+templates+'</section>';
+}
+function practice(card,action){
+ const start=card.querySelector('[data-practice-start]');
+ if(!start||!card.querySelector('.share-estimate'))return;
+ const t=globalThis.FolkoopNeighborhood.quick(card.dataset.volumeLang);
+ const status=card.querySelector('.volume-practice [role=status]');
+ const compare=card.querySelector('[data-practice-compare]');
+ const selected=()=>card.querySelector('[data-volume-pick][aria-pressed=true]')?.dataset.volumePick;
+ if(action==='start'){
+  card.dataset.lesson='share';compare.hidden=true;start.hidden=true;
+  status.textContent=t[9];
+  const first=card.querySelector('[data-share-step]:enabled');
+  first?.focus({preventScroll:true});
+  // Keep the next target clear of the floating search and bottom navigation.
+  if(innerWidth<=760)card.scrollIntoView({block:'center',behavior:'instant'});
+ }else if(card.dataset.lesson==='share'&&action==='share'){
+  card.dataset.lesson='target';card.dataset.fromTarget=selected();status.textContent=t[10];
+  if(innerWidth<=760)card.scrollIntoView({block:'center',behavior:'instant'});
+ }else if(card.dataset.lesson==='target'&&action==='goal'&&selected()!==card.dataset.fromTarget){
+  delete card.dataset.lesson;
+  status.textContent=t[17]+' · '+card.querySelector('[data-volume-saving]').textContent+' · '+t[18];
+  start.textContent=t[11];start.hidden=false;
+  compare.hidden=!card.parentElement.querySelector('[data-coop-section="compare"]');
+ }else if(!card.dataset.lesson&&status.textContent){
+  status.textContent=t[17]+' · '+card.querySelector('[data-volume-saving]').textContent+' · '+t[18];
+ }
 }
 let timer;
 function watch(){
  clearTimeout(timer);
  const card=globalThis.document?.querySelector?.('#networkPanel [data-volume-pricing]');
  if(!card)return;
+ if(!card.dataset.swipe){
+  card.dataset.swipe='true';
+  if(card.querySelector('[data-volume-pick]'))globalThis.FolkoopNeighborhood?.swipe(card,dir=>{
+   const goals=[...card.querySelectorAll('[data-volume-pick]')];
+   const i=goals.findIndex(b=>b.getAttribute('aria-pressed')==='true');
+   if(i>=0)goals[i+dir]?.click();
+  });
+ }
  const left=Number(card.dataset.until)-Date.now();
  if(left>=0&&(card.dataset.volumeDemo==='true'||globalThis.navigator?.onLine!==false)){
   if(Number.isFinite(left))timer=setTimeout(watch,Math.min(left+1,2147483647));
@@ -153,15 +221,41 @@ function watch(){
  if(live)live.textContent='—';
 }
 globalThis.document?.addEventListener?.('click',event=>{
- const button=event.target.closest?.('[data-volume-pick],[data-volume-mode]');
+ const step=event.target.closest?.('[data-share-step]');
+ const button=step||event.target.closest?.('[data-volume-pick],[data-volume-mode],[data-practice-start],[data-practice-compare]');
  const card=button?.closest('[data-volume-pricing]');
  if(!card)return;
  watch();
  if(!card.contains(button))return;
+ if(button.hasAttribute('data-practice-start')){practice(card,'start');return;}
+ if(button.hasAttribute('data-practice-compare')){
+  const pane=card.parentElement.querySelector('[data-coop-section="compare"]');
+  if(pane){pane.open=true;pane.querySelector('summary').focus();pane.scrollIntoView({block:'center'});}
+  return;
+ }
+ const expanded=card.querySelector('details')?.open;
+ const restore=()=>{const info=card.querySelector('details');if(info&&expanded)info.open=true;};
+ const adjust=(box,q)=>{
+  const panel=box.querySelector('template[data-share="'+q+'"]');
+  if(!panel)return;
+  box.querySelector('[data-share-result]').replaceChildren(panel.content.cloneNode(true));
+  box.querySelector('output').textContent=q+' m³';
+  box.querySelector('[data-share-step="-1"]').disabled=q===1;
+  box.querySelector('[data-share-step="1"]').disabled=q===Number(box.dataset.limit);
+  card.dataset.previewShare=String(q);
+ };
+ if(step){
+  const box=step.closest('.share-estimate');
+  adjust(box,Number(card.dataset.previewShare||box.dataset.initial)+Number(step.dataset.shareStep));
+  restore();practice(card,'share');return;
+ }
  for(const b of button.parentElement.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===button));
  const choice=key=>card.querySelector('[data-volume-'+key+'][aria-pressed="true"]')?.getAttribute('data-volume-'+key)||'0';
  const template=card.querySelector('template[data-volume-panel="'+choice('pick')+'-'+choice('mode')+'"]');
  if(template)card.querySelector('[data-volume-result]').replaceChildren(template.content.cloneNode(true));
+ const share=card.querySelector('.share-estimate');
+ if(share&&card.dataset.previewShare)adjust(share,Number(card.dataset.previewShare));
+ restore();practice(card,'goal');
 });
 globalThis.addEventListener?.('offline',watch);
 globalThis.addEventListener?.('pageshow',watch);

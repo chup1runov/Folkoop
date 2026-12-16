@@ -37,17 +37,17 @@ const plants=svg('<ellipse fill="#e5b693" cx="110" cy="130" rx="98" ry="5"/>'+
  '<path fill="none" stroke="#fdbd78" stroke-width="4" d="m61 104 4 14m11-14 3 14m13-14-1 14"/>');
 const art={purchase:wood,project:plants,resource:bike};
 const copy={
- ru:'Что сделаем вместе?|Я Мура. Покажу на примерах, как мы с соседями экономим и помогаем друг другу.|Дрова с доставкой|Возможная экономия|Грузовой велосипед|Обмен растениями|Все возможности|Экскурсия с Мурой|Примеры Муры|Возможности рядом|Поиск по названию или месту|Все|Помощь|Вещи|Закупки|Проекты|Создать|Ничего не найдено|Сбросить фильтры|Люди и встречи|Городские услуги|Смотреть|Только пример • Вы ничего не заказываете|Показать ещё|За 2 м³, если соберём 8 м³|Посмотреть расчёт',
- sv:'Vad gör vi ihop?|Jag heter Mura. Se hur vi grannar sparar pengar och hjälper varandra.|Ved med leverans|Du kan spara|Lastcykel|Växtbyte|Alla möjligheter|Rundtur med Mura|Muras exempel|I närheten|Sök efter namn eller plats|Alla|Hjälp|Saker|Inköp|Projekt|Skapa|Inga träffar|Rensa filter|Folk och träffar|Kommunal service|Visa|Ett exempel • Du beställer inget|Visa fler|För 2 m³ om vi når 8 m³|Se uträkning',
- en:'What shall we do together?|I’m Mura. See how my neighbours and I save money and help each other.|Firewood with delivery|Potential savings|Cargo bike|Plant swap|Browse all opportunities|Tour with Mura|Mura’s examples|Opportunities nearby|Search by name or place|All|Help|Things|Group buys|Projects|Create|No matches|Clear filters|People and events|City services|View|Example only • No order is placed|Show more|On 2 m³ if we reach 8 m³|See calculation',
- uk:'Що зробимо разом?|Я Мура. Покажу, як ми з сусідами заощаджуємо й допомагаємо одне одному.|Дрова з доставкою|Можна заощадити|Вантажний велосипед|Обмін рослинами|Усі можливості|Екскурсія з Мурою|Приклади Мури|Можливості поруч|Шукати за назвою чи місцем|Усі|Допомога|Речі|Закупівлі|Проєкти|Створити|Нічого не знайдено|Скинути фільтри|Люди та зустрічі|Міські послуги|Переглянути|Приклад • Ви нічого не замовляєте|Показати ще|За 2 м³, якщо зберемо 8 м³|Переглянути розрахунок',
- fi:'Mitä tehdään yhdessä?|Olen Mura. Näytän, miten säästämme rahaa ja autamme toisiamme naapurustossa.|Polttopuut toimitettuna|Mahdollinen säästö|Tavarapyörä|Kasvien vaihto|Kaikki mahdollisuudet|Kierros Muran kanssa|Muran esimerkit|Lähelläsi|Hae nimellä tai paikalla|Kaikki|Apu|Tavarat|Ostot|Projektit|Luo|Ei osumia|Tyhjennä suodattimet|Ihmiset ja tapaamiset|Kaupungin palvelut|Näytä|Esimerkki • Et tee tilausta|Näytä lisää|2 m³, jos saamme kokoon 8 m³|Katso laskelma',
- bs:'Šta ćemo zajedno?|Ja sam Mura. Pogledaj kako komšije štede i pomažu jedni drugima.|Drva s dostavom|Moguća ušteda|Teretni bicikl|Razmjena biljaka|Sve mogućnosti|Obilazak s Murom|Murini primjeri|U blizini|Traži po nazivu ili mjestu|Sve|Pomoć|Stvari|Kupovine|Projekti|Kreiraj|Nema rezultata|Poništi filtere|Ljudi i susreti|Gradske usluge|Prikaži|Primjer • Ništa ne naručuješ|Još|Za 2 m³ ako skupimo 8 m³|Vidi izračun',
- es:'¿Qué hacemos juntos?|Soy Mura. Te enseño cómo ahorramos y nos ayudamos entre vecinos.|Leña a domicilio|Ahorro posible|Bici de carga|Intercambio de plantas|Ver todas las oportunidades|Recorrido con Mura|Ejemplos de Mura|Cerca de ti|Busca por nombre o lugar|Todo|Ayuda|Objetos|Compras|Proyectos|Crear|Sin resultados|Quitar filtros|Gente y encuentros|Servicios municipales|Ver|Ejemplo • No se hace ningún pedido|Ver más|Por 2 m³ si llegamos a 8 m³|Ver cálculo',
- ar:'ماذا نفعل معاً؟|أنا مورا. سأريك كيف نوفر المال ونتعاون مع جيراننا.|حطب مع التوصيل|توفير محتمل|دراجة شحن|تبادل النباتات|كل الفرص|جولة مع مورا|أمثلة مورا|فرص قريبة|ابحث بالاسم أو المكان|الكل|مساعدة|أغراض|مشتريات|مشاريع|إنشاء|لا نتائج|مسح الفلاتر|أشخاص ولقاءات|خدمات المدينة|عرض|مثال فقط • لن يتم طلب شيء|عرض المزيد|على ٢ م³ إذا وصلنا إلى ٨ م³|عرض الحساب',
- fa:'با هم چه کار کنیم؟|من مورا هستم. ببینید چطور با همسایه‌ها صرفه‌جویی می‌کنیم و به هم کمک می‌کنیم.|هیزم با تحویل|صرفه‌جویی احتمالی|دوچرخه باری|تبادل گیاهان|همه فرصت‌ها|گشت با مورا|مثال‌های مورا|فرصت‌های نزدیک|جستجو بر اساس نام یا مکان|همه|کمک|وسایل|خرید|پروژه‌ها|ایجاد|چیزی پیدا نشد|حذف فیلترها|افراد و دیدارها|خدمات شهری|دیدن|فقط مثال است • سفارشی ثبت نمی‌شود|بیشتر|برای ۲ متر مکعب اگر به ۸ برسیم|مشاهده محاسبه',
- so:'Maxaan wada samaynaa?|Waxaan ahay Mura. Eeg sida aan deriska ula kaydsado lacag oo aan isu caawinno.|Qoryo la keenayo|Kayd suurtagal ah|Baaskiil xamuul|Isweydaarsiga dhirta|Dhammaan fursadaha|Dalxiis la soco Mura|Tusaalooyinka Mura|Fursado dhow|Ku raadi magac ama goob|Dhammaan|Caawin|Alaab|Iibsi|Mashaariic|Abuur|Waxba lama helin|Ka saar shaandhada|Dadka iyo kulamada|Adeegyada magaalada|Arag|Tusaale keliya • Waxba ma dalbanaysid|Arag in ka badan|2 m³ haddii aan gaarno 8 m³|Arag xisaabta',
- ku:'Em bi hev re çi bikin?|Ez Mura me. Bibîne ka em bi cîranan re çawa pere didin alî û alîkariya hev dikin.|Dar bi radestkirinê|Teserûfa gengaz|Bisîkleta barê|Guhertina nebatan|Hemû derfet|Ger bi Mura re|Mînakên Mura|Derfetên nêzîk|Li nav an cih bigere|Hemû|Alîkarî|Tişt|Kirrîn|Proje|Çêke|Tiştek nehat dîtin|Parzûnan rake|Mirov û hevdîtin|Xizmetên bajêr|Bibîne|Tenê mînak • Tu tiştekî naxwazî|Zêdetir|Ji bo 2 m³ heke em bigihîjin 8 m³|Hesabê bibîne'
+ ru:'Вместе дешевле|Покупайте вместе, берите вещи на время и помогайте соседям.|Дрова с доставкой|Возможная экономия|Грузовой велосипед|Обмен растениями|Все возможности|Экскурсия с Мурой|Примеры Муры|Возможности рядом|Поиск по названию или месту|Все|Помощь|Взять на время|Купить вместе|Проекты|Создать|Ничего не найдено|Сбросить фильтры|Люди и встречи|Городские услуги|Смотреть|Только пример • Вы ничего не заказываете|Показать ещё|За 2 м³, если соберём 8 м³|Посмотреть расчёт',
+ sv:'Billigare tillsammans|Handla ihop, låna saker och hjälp dina grannar.|Ved med leverans|Du kan spara|Lastcykel|Växtbyte|Alla möjligheter|Rundtur med Mura|Muras exempel|I närheten|Sök efter namn eller plats|Alla|Hjälp|Saker|Inköp|Projekt|Skapa|Inga träffar|Rensa filter|Folk och träffar|Kommunal service|Visa|Ett exempel • Du beställer inget|Visa fler|För 2 m³ om vi når 8 m³|Se uträkning',
+ en:'Spend less together|Buy together, borrow things and help your neighbours.|Firewood with delivery|Potential savings|Cargo bike|Plant swap|Browse all opportunities|Tour with Mura|Mura’s examples|Opportunities nearby|Search by name or place|All|Help|Things|Group buys|Projects|Create|No matches|Clear filters|People and events|City services|View|Example only • No order is placed|Show more|On 2 m³ if we reach 8 m³|See calculation',
+ uk:'Разом дешевше|Купуйте разом, позичайте речі й допомагайте сусідам.|Дрова з доставкою|Можна заощадити|Вантажний велосипед|Обмін рослинами|Усі можливості|Екскурсія з Мурою|Приклади Мури|Можливості поруч|Шукати за назвою чи місцем|Усі|Допомога|Речі|Закупівлі|Проєкти|Створити|Нічого не знайдено|Скинути фільтри|Люди та зустрічі|Міські послуги|Переглянути|Приклад • Ви нічого не замовляєте|Показати ще|За 2 м³, якщо зберемо 8 м³|Переглянути розрахунок',
+ fi:'Yhdessä edullisemmin|Ostakaa yhdessä, lainatkaa tavaroita ja auttakaa naapureita.|Polttopuut toimitettuna|Mahdollinen säästö|Tavarapyörä|Kasvien vaihto|Kaikki mahdollisuudet|Kierros Muran kanssa|Muran esimerkit|Lähelläsi|Hae nimellä tai paikalla|Kaikki|Apu|Tavarat|Ostot|Projektit|Luo|Ei osumia|Tyhjennä suodattimet|Ihmiset ja tapaamiset|Kaupungin palvelut|Näytä|Esimerkki • Et tee tilausta|Näytä lisää|2 m³, jos saamme kokoon 8 m³|Katso laskelma',
+ bs:'Zajedno je jeftinije|Kupujte zajedno, posuđujte stvari i pomažite komšijama.|Drva s dostavom|Moguća ušteda|Teretni bicikl|Razmjena biljaka|Sve mogućnosti|Obilazak s Murom|Murini primjeri|U blizini|Traži po nazivu ili mjestu|Sve|Pomoć|Stvari|Kupovine|Projekti|Kreiraj|Nema rezultata|Poništi filtere|Ljudi i susreti|Gradske usluge|Prikaži|Primjer • Ništa ne naručuješ|Još|Za 2 m³ ako skupimo 8 m³|Vidi izračun',
+ es:'Juntos ahorramos|Compra en grupo, pide cosas prestadas y ayuda a tus vecinos.|Leña a domicilio|Ahorro posible|Bici de carga|Intercambio de plantas|Ver todas las oportunidades|Recorrido con Mura|Ejemplos de Mura|Cerca de ti|Busca por nombre o lugar|Todo|Ayuda|Objetos|Compras|Proyectos|Crear|Sin resultados|Quitar filtros|Gente y encuentros|Servicios municipales|Ver|Ejemplo • No se hace ningún pedido|Ver más|Por 2 m³ si llegamos a 8 m³|Ver cálculo',
+ ar:'معاً نوفر المال|اشتروا معاً واستعيروا الأغراض وساعدوا الجيران.|حطب مع التوصيل|توفير محتمل|دراجة شحن|تبادل النباتات|كل الفرص|جولة مع مورا|أمثلة مورا|فرص قريبة|ابحث بالاسم أو المكان|الكل|مساعدة|أغراض|مشتريات|مشاريع|إنشاء|لا نتائج|مسح الفلاتر|أشخاص ولقاءات|خدمات المدينة|عرض|مثال فقط • لن يتم طلب شيء|عرض المزيد|على ٢ م³ إذا وصلنا إلى ٨ م³|عرض الحساب',
+ fa:'با هم ارزان‌تر|گروهی خرید کنید، وسایل قرض بگیرید و به همسایه‌ها کمک کنید.|هیزم با تحویل|صرفه‌جویی احتمالی|دوچرخه باری|تبادل گیاهان|همه فرصت‌ها|گشت با مورا|مثال‌های مورا|فرصت‌های نزدیک|جستجو بر اساس نام یا مکان|همه|کمک|وسایل|خرید|پروژه‌ها|ایجاد|چیزی پیدا نشد|حذف فیلترها|افراد و دیدارها|خدمات شهری|دیدن|فقط مثال است • سفارشی ثبت نمی‌شود|بیشتر|برای ۲ متر مکعب اگر به ۸ برسیم|مشاهده محاسبه',
+ so:'Wadajir ayaa ka jaban|Si wadajir ah wax u iibsada, alaab amaahda oo deriska caawiya.|Qoryo la keenayo|Kayd suurtagal ah|Baaskiil xamuul|Isweydaarsiga dhirta|Dhammaan fursadaha|Dalxiis la soco Mura|Tusaalooyinka Mura|Fursado dhow|Ku raadi magac ama goob|Dhammaan|Caawin|Alaab|Iibsi|Mashaariic|Abuur|Waxba lama helin|Ka saar shaandhada|Dadka iyo kulamada|Adeegyada magaalada|Arag|Tusaale keliya • Waxba ma dalbanaysid|Arag in ka badan|2 m³ haddii aan gaarno 8 m³|Arag xisaabta',
+ ku:'Bi hev re erzantir e|Bi hev re bikirin, tiştan deyn bikin û alîkariya cîranan bikin.|Dar bi radestkirinê|Teserûfa gengaz|Bisîkleta barê|Guhertina nebatan|Hemû derfet|Ger bi Mura re|Mînakên Mura|Derfetên nêzîk|Li nav an cih bigere|Hemû|Alîkarî|Tişt|Kirrîn|Proje|Çêke|Tiştek nehat dîtin|Parzûnan rake|Mirov û hevdîtin|Xizmetên bajêr|Bibîne|Tenê mînak • Tu tiştekî naxwazî|Zêdetir|Ji bo 2 m³ heke em bigihîjin 8 m³|Hesabê bibîne'
 };
 const words=lang=>(copy[lang]||copy.en).split('|');
 const centerCopy={
@@ -75,6 +75,14 @@ const paths={
 };
 const glyph=k=>'<svg class="near-icon i-'+k+'" aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>';
 
+// Fictional story only. Never resolve a person from a display name or a partial ID.
+const scenes=new Map([[2,'anna'],[3,'omar'],[4,'linnea'],[5,'johan'],[6,'sara'],[7,'fatima'],[301,'plants'],[302,'wood'],[305,'bike'],[306,'repair'],[307,'tools'],[310,'language']]
+ .map(([n,key])=>['00000000-0000-4000-8000-'+String(n).padStart(12,'0'),key]));
+function storyPhoto(demo,id){
+ const key=demo&&scenes.get(id);
+ return key?'<span class="story-photo" data-photo="'+key+'" aria-hidden="true"></span>':'';
+}
+const entryScenes=['wood','bike','plants'];
 // Illustrative amounts come from the same frozen demo round as the detail view.
 function invitation(lang,labels,estimate,escape){
  const w=words(lang),e=escape;
@@ -85,7 +93,7 @@ function invitation(lang,labels,estimate,escape){
    '<span class="tile-type">'+glyph(kind)+e(labels[i])+'</span>'+
    '<strong>'+e(w[lead?2:i+3])+'</strong>'+
    (lead&&money?'<span class="tile-value">'+e(w[3])+'<bdi>'+e(money)+'</bdi></span><small>'+e(w[24])+'</small>':'')+
-   art[kind]+'<span class="tile-go">'+(lead?e(w[25]):'')+glyph('arrow')+'</span></button>';
+   '<span class="tile-scene" aria-hidden="true">'+art[kind]+'<span class="story-photo" data-photo="'+entryScenes[i]+'"></span></span><span class="tile-go">'+(lead?e(w[25]):'')+glyph('arrow')+'</span></button>';
  }).join('')+'<button type="button" class="browse-near" data-browse-near>'+e(w[6])+glyph('arrow')+'</button>';
 }
 const canon=x=>String(x||'').normalize('NFKC').toLowerCase().replace(/ё/g,'е').trim();
@@ -103,30 +111,113 @@ function order(rows,prefs,blocks,demo){
  for(let i=0;i<Math.max(...lanes.map(l=>l.length));i++)for(const lane of lanes)if(lane[i])result.push(lane[i]);
  return result.concat(pool.filter(x=>!['active','open'].includes(x.status)));
 }
+// Compact discovery, purchase practice and account entry. Only public locality
+// labels from available cards are used here, never coordinates or a profile.
+const quickCopy={
+ ru:'Везде|Рядом|Город|Страна|Искать везде|Попросить|Предложить|За долю|Попробовать без заказа|Измени долю кнопками − или +|Теперь выбери другой объём группы|Ещё раз|Вход или регистрация|Код нужен только в первый раз|Указать город|Все возможности|Где искать|Экономия|Без заказа|Район или город',
+ en:'Everywhere|Nearby|City|Country|Search everywhere|Ask|Offer|Your total|Try without ordering|Change the share with − or +|Now pick another group volume|Try again|Sign in or join|Code required on first visit only|Add city|All opportunities|Search area|Savings|No order|Area or city',
+ sv:'Överallt|Nära|Stad|Land|Sök överallt|Be om hjälp|Erbjud|Din summa|Testa utan att beställa|Ändra andelen med − eller +|Välj nu en annan gruppvolym|Försök igen|Logga in eller gå med|Kod behövs bara första gången|Ange stad|Alla möjligheter|Sökområde|Besparing|Ingen beställning|Område eller stad',
+ uk:'Усюди|Поруч|Місто|Країна|Шукати всюди|Попросити|Запропонувати|Ваша сума|Спробувати без замовлення|Змініть частку кнопками − або +|Тепер виберіть інший обсяг групи|Ще раз|Вхід або реєстрація|Код лише для першого входу|Вказати місто|Усі можливості|Де шукати|Економія|Без замовлення|Район або місто',
+ fi:'Kaikkialla|Lähellä|Kaupunki|Maa|Hae kaikkialta|Pyydä|Tarjoa|Yhteensä|Kokeile tilaamatta|Muuta osuutta painikkeilla − tai +|Valitse toinen ryhmän määrä|Uudelleen|Kirjaudu tai liity|Koodi tarvitaan vain ensimmäisellä kerralla|Lisää kaupunki|Kaikki mahdollisuudet|Hakualue|Säästö|Ei tilausta|Alue tai kaupunki',
+ es:'En todas partes|Cerca|Ciudad|País|Buscar en todas partes|Pedir|Ofrecer|Tu total|Probar sin pedir|Cambia tu parte con − o +|Elige otro volumen del grupo|Otra vez|Entrar o registrarse|Código solo para el primer acceso|Añadir ciudad|Oportunidades|Zona de búsqueda|Ahorro|Sin pedido|Zona o ciudad',
+ bs:'Svuda|U blizini|Grad|Država|Traži svuda|Zatraži|Ponudi|Tvoj iznos|Probaj bez narudžbe|Promijeni udio pomoću − ili +|Sad izaberi drugu količinu grupe|Ponovo|Prijava ili registracija|Kod je potreban samo prvi put|Dodaj grad|Sve mogućnosti|Područje pretrage|Ušteda|Bez narudžbe|Naselje ili grad',
+ ar:'كل الأماكن|بالقرب|المدينة|البلد|ابحث في كل مكان|اطلب|قدّم|مجموعك|جرّب دون طلب|غيّر حصتك باستخدام − أو +|اختر الآن كمية أخرى للمجموعة|مرة أخرى|دخول أو تسجيل|الرمز مطلوب للمرة الأولى فقط|إضافة المدينة|كل الفرص|نطاق البحث|التوفير|دون طلب|المنطقة أو المدينة',
+ fa:'همه جا|نزدیک|شهر|کشور|جستجو در همه جا|درخواست|پیشنهاد|جمع شما|بدون سفارش امتحان کنید|سهم را با − یا + تغییر دهید|حالا حجم دیگری برای گروه انتخاب کنید|دوباره|ورود یا ثبت نام|کد فقط برای ورود اول لازم است|افزودن شهر|همه فرصت‌ها|محدوده جستجو|صرفه‌جویی|بدون سفارش|محله یا شهر',
+ so:'Meel kasta|Dhow|Magaalo|Dal|Meel kasta ka raadi|Codso|Soo jeedi|Wadartaada|Tijaabi dalab la’aan|Saamiga ku beddel − ama +|Hadda dooro mug kale oo kooxda ah|Mar kale|Gal ama isdiiwaangeli|Koodhka waxaa loo baahan yahay marka ugu horreysa keliya|Ku dar magaalada|Dhammaan fursadaha|Aagga raadinta|Kaydka|Dalab la’aan|Degmo ama magaalo',
+ ku:'Her der|Nêzîk|Bajar|Welat|Li her derê bigere|Bixwaze|Pêşniyar bike|Tevahiya te|Bê siparîş biceribîne|Para xwe bi − an + biguherîne|Niha qaseke din ji bo komê hilbijêre|Dîsa|Têkeve an tomar bibe|Kod tenê cara yekem lazim e|Bajar zêde bike|Hemû derfet|Qada lêgerînê|Teserûf|Bê siparîş|Herêm an bajar',
+};
+const shortSearch={ru:'Что или где?',sv:'Vad eller var?',en:'What or where?',uk:'Що або де?',ar:'ماذا أو أين؟',fa:'چی یا کجا؟',fi:'Mitä tai missä?',es:'¿Qué o dónde?',bs:'Šta ili gdje?',so:'Maxaa ama halkee?',ku:'Çi an li ku?'};
+const quick=lang=>(quickCopy[lang]||quickCopy.en).split('|');
+
+function swipe(node,move){
+ if(!node)return;
+ let origin;
+ node.addEventListener('touchstart',ev=>{
+  origin=ev.touches.length===1&&!ev.target.closest('button,a,input,select,summary,textarea')?ev.touches[0]:null;
+ },{passive:true});
+ node.addEventListener('touchcancel',()=>{origin=null;},{passive:true});
+ node.addEventListener('touchend',ev=>{
+  const from=origin;origin=null;
+  const to=ev.changedTouches[0];
+  if(!from||!to||from.identifier!==to.identifier||ev.touches.length)return;
+  const dx=from.clientX-to.clientX,dy=from.clientY-to.clientY;
+  if(Math.abs(dx)>=48&&Math.abs(dx)>2*Math.abs(dy))move(Math.sign(dx)*(getComputedStyle(node).direction==='rtl'?-1:1));
+ },{passive:true});
+}
+
+// Format for a user-selected place is [district · ]city · ISO country.
+// Preserve older plain labels for exact searches. Never infer their country.
+const placeKey=value=>canon(value).replace(/^(goteborg|гетеборг|gothenburg)$/u,'göteborg')
+ .replace(/^(molndal|мельндаль|мельндале)$/u,'mölndal').replace(/^гетеборге$/u,'göteborg')
+ .replace(/^(олофсторп|олофсторпе)$/u,'olofstorp');
+function placeOf(raw,demo=false){
+ const text=String(raw||'').trim();
+ const key=placeKey(text);
+ if(demo&&key==='olofstorp')return {city:'Göteborg',district:text,country:'SE'};
+ if(demo&&['göteborg','mölndal'].includes(key))return {city:text,country:'SE'};
+ const parts=text.split('·').map(x=>x.trim());
+ if((parts.length===2||parts.length===3)&&parts.every(Boolean)&&/^[A-Z]{2}$/.test(parts.at(-1)))
+  return {city:parts.at(-2),district:parts.length===3?parts[0]:'',country:parts.at(-1)};
+ return {city:text,country:''};
+}
+function places(rows,home,lang){
+ const t=quick(lang),list=new Map();
+ function add(place){
+  if(!place?.city)return;
+  const {country,city,district}=place,key=placeKey(city);
+  const cityID=JSON.stringify([key,country||'']);
+  if(district)list.set('near:'+JSON.stringify([cityID,placeKey(district)]),{
+   label:district+' · '+t[1]+' · '+city,
+   matches:p=>placeKey(p.district)===placeKey(district)&&placeKey(p.city)===key&&p.country===country
+  });
+  const here=placeKey(home?.city)===key&&country===home?.country;
+  list.set('city:'+cityID,{
+   label:city+(here?' · '+t[2]:country?' · '+country:''),
+   matches:p=>placeKey(p.city)===key&&(p.country===country||!!country&&!p.country&&here)
+  });
+  if(country)list.set('country:'+country,{label:t[3]+' · '+country,matches:p=>p.country===country});
+ }
+ add(home);rows.filter(p=>p.country||!home?.country||placeKey(p.city)!==placeKey(home.city)).forEach(add);
+ return list;
+}
+function placeButton(lang,e){
+ const loc=globalThis.FolkoopPreferences?.location?.();
+ if(!loc?.city||!loc.country)return '';
+ const tag=loc.city+' · '+loc.country;
+ if(tag.length>120||loc.city.includes('·'))return '';
+ return '<button type="button" class="location-tag" data-place-tag="'+e(tag)+'">'+glyph('pin')+e(quick(lang)[14])+' · '+e(tag)+'</button>';
+}
+
 function controls(lang,demo,e){
  const w=words(lang);
- return '<div class="near-head"><h2>'+e(w[9])+'</h2>'+(demo?'<span class="near-mura">'+e(w[8])+'</span>':'')+'</div>'+
- '<label class="near-search">'+glyph('search')+'<input type="search" autocomplete="off" maxlength="96" data-near-query placeholder="'+e(w[10])+'" aria-label="'+e(w[10])+'"></label>'+
- '<div class="near-filters" role="group" aria-label="'+e(w[9])+'">'+
+ return '<div class="near-head"><h2>'+e(quick(lang)[15])+'</h2>'+(demo?'<span class="near-mura">'+e(w[8])+'</span>':'')+'</div>'+
+ '<div class="near-find"><label class="near-search">'+glyph('search')+'<input type="search" autocomplete="off" maxlength="96" data-near-query placeholder="'+e(shortSearch[lang]||w[10])+'" aria-label="'+e(w[10])+'"></label>'+
+ '<select data-near-area aria-label="'+e(quick(lang)[16])+'"></select></div>'+
+ '<div class="near-filters" role="group" aria-label="'+e(quick(lang)[15])+'">'+
  '<button data-together-kind="all" type="button" aria-pressed="true">'+e(w[11])+'</button>';
 }
 function routes(lang,e){
  const w=words(lang);
  return '<div class="near-paths">'+[['center','project'],['city','city']].map(([r,k],i)=>'<a href="#/'+r+'">'+glyph(k)+'<span>'+e(w[i+19])+'</span>'+glyph('chevron')+'</a>').join('')+'</div>';
 }
-function row(x,{lang,demo,e,label,unread,status}){
+function row(x,{lang,demo,e,label,unread,status,estimate}){
  const w=words(lang),k=group(x.kind);
+ const show=demo&&x.kind==='purchase'&&estimate?.id===x.id&&estimate.amount>0;
+ const saving=show?new Intl.NumberFormat(lang,{minimumFractionDigits:2,maximumFractionDigits:2}).format(estimate.amount/100):'';
+ const gap=show?new Intl.NumberFormat(lang,{maximumFractionDigits:3}).format(estimate.gap/1000):'';
+ const preview=show?'<span class="near-benefit">'+e(w[3])+' <bdi>'+e(saving)+' '+e(estimate.currency)+'</bdi></span>'+
+  '<span>'+e(globalThis.FolkoopVolumePrices.terms(lang)[1])+' <bdi>'+e(gap)+' '+e(estimate.unit)+'</bdi></span>':'';
  const picture=demo&&({'302':'purchase','305':'resource','301':'project'})[x.id.slice(-3)]===k?art[k]:glyph(k);
  return '<button type="button" class="near-open" data-coop="open" data-id="'+e(x.id)+'">'+
- '<span class="near-art art-'+k+'">'+picture+'</span>'+
- '<span class="near-text"><small>'+e(label)+' · '+e(status)+'</small><strong>'+e(x.title)+'</strong>'+
- (x.location_text?'<span>'+glyph('pin')+e(x.location_text)+'</span>':'')+'</span>'+
- (unread?'<b class="net-count">'+e(String(unread))+'</b>':'')+'<span class="near-go"><span>'+e(w[21])+'</span>'+glyph('chevron')+'</span></button>';
+ '<span class="near-art art-'+k+'">'+picture+storyPhoto(demo,x.id)+'</span>'+
+ '<span class="near-text" data-place="'+e(x.location_text||'')+'"><small>'+e(label)+' · '+e(status)+'</small><strong>'+e(x.title)+'</strong>'+
+ preview+(x.location_text?'<span>'+glyph('pin')+e(x.location_text)+'</span>':'')+'</span>'+
+ (unread?'<b class="net-count">'+e(String(unread))+'</b>':'')+'<span class="near-go"><span>'+e(show?w[25]:w[21])+'</span>'+glyph('chevron')+'</span></button>';
 }
 function footer(lang,e){
  const w=words(lang);
- return '<div class="near-tail"><div data-near-empty hidden role="status">'+e(w[17])+' <button type="button" data-near-reset>'+e(w[18])+'</button></div>'+
+ return '<div class="near-tail"><div data-near-empty hidden role="status">'+e(w[17])+' <button type="button" data-near-expand hidden>'+e(quick(lang)[4])+'</button> <button type="button" data-near-reset>'+e(w[18])+'</button></div>'+
  '<button type="button" data-near-more hidden>'+e(w[23])+'</button></div>';
 }
-globalThis.FolkoopNeighborhood=Object.freeze({words,centerTips,invitation,order,controls,routes,row,footer,glyph});
+globalThis.FolkoopNeighborhood=Object.freeze({words,quick,placeOf,places,placeButton,placeKey,swipe,centerTips,invitation,order,controls,routes,row,footer,glyph,storyPhoto});
 })();

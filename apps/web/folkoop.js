@@ -179,21 +179,18 @@ function renderMobileChrome(){
  const guest=isMuraVisit();
  const personalPrimaryLabel=t('me');
  primary.innerHTML=MOBILE_PRIMARY.map(k=>{const label=k==='home'?personalPrimaryLabel:primaryLabel(k);return '<a href="#/'+k+'" data-mobile-nav="'+k+'" data-section="'+k+'" aria-label="'+esc(label)+'" title="'+esc(label)+'"'+(active===k?' aria-current="page"':'')+'>'+primaryIcon(k)+'<span>'+esc(label)+'</span></a>';}).join('');
- const guestContext={
-  home:['me','settings'],
-  together:['together','projects-overview','projects-tasks','projects-updates'],
-  city:CITY_SECTIONS,
-  center:CENTER_SECTIONS,
-  messages:['messages-contacts','messages-calls','messages-chats'],
-  me:[]
- };
- const accountContext=active==='home'&&['me','settings','about'].includes(current)
-  ?['me','settings']
-  :(MOBILE_CONTEXT[active]||[]);
- const context=guest?(guestContext[active]||[]):accountContext;
+ // Expand work filters only inside Projects. One rail for every viewport.
+ const context=active==='together'&&current!=='projects'
+  ?['together','projects-overview']
+  :active==='together'&&!guest
+   ?['together','projects-overview','projects-mine','projects-tasks','projects-updates']
+   :(MOBILE_CONTEXT[active]||[]);
+ const actionNames=({ru:['Найти','Мои дела'],sv:['Hitta','Mina aktiviteter'],en:['Find','My activities'],fi:['Etsi','Oma toiminta'],es:['Buscar','Mis actividades'],uk:['Знайти','Мої справи'],ar:['بحث','أنشطتي'],fa:['جستجو','کارهای من'],bs:['Pronađi','Moje aktivnosti'],ku:['Bibîne','Karên min'],so:['Raadi','Hawlahayga']})[lang];
  dock.dataset.parentSection=active;
  dock.dataset.expand=MOBILE_PRIMARY.indexOf(active)>2?'start':'end';
  const subLabel=k=>{
+  if(k==='together')return actionNames[0];
+  if(k==='projects-overview'&&current!=='projects')return actionNames[1];
   const messageIndex=['messages-contacts','messages-calls','messages-chats'].indexOf(k);
   if(messageIndex>=0)return globalThis.FolkoopNetworkMessaging.copy(lang)[messageIndex];
   if(spaceLabel(k))return spaceLabel(k);
@@ -213,7 +210,10 @@ function renderMobileChrome(){
  const popover=guest?'<aside class="mobile-demo-popover" hidden><strong>Mura</strong><p>'+esc(muraPopover)+'</p><button class="button secondary" type="button" data-action="tutorial">'+esc(t('repeatTutorial'))+'</button><button class="button secondary" type="button" data-mobile-action="exitmura">'+esc(exitText)+'</button></aside>':'';
  const createLabel=({ru:'Создать',en:'Create',sv:'Skapa',uk:'Створити',fi:'Luo',es:'Crear',bs:'Kreiraj',ar:'إنشاء',fa:'ایجاد',so:'Samee',ku:'Çêke'})[lang]||t('create');
  const create=active==='together'?'<button id="mobileCreateButton" class="mobile-context-create" type="button" data-mobile-action="create" aria-label="'+esc(createLabel)+'" title="'+esc(createLabel)+'" aria-expanded="false" aria-controls="globalStartMenu">'+icon('plus')+'<span>'+esc(createLabel)+'</span></button>':'';
- dock.innerHTML=create+items;
+ const saved=globalThis.FolkoopDiscovery.text(0);
+ const savedButton='<button type="button" data-mobile-action="saved" aria-haspopup="dialog" aria-label="'+esc(saved)+'" title="'+esc(saved)+'"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4-6 4Z"/></svg><span>'+esc(saved)+'</span></button>';
+ dock.innerHTML=items+create;
+ if(active==='home'&&(guest||document.body.dataset.savedAccess==='yes'))dock.firstElementChild?.insertAdjacentHTML('afterend',savedButton);
  dock.hidden=!(guest||context.length);
  document.body.classList.toggle('mobile-context-visible',!dock.hidden);
  positionContextDock();
@@ -224,6 +224,7 @@ function closeMobileDemo(){
  const dock=$('#mobileContextDock'),pop=dock?.querySelector('.mobile-demo-popover'),button=dock?.querySelector('[data-mobile-action="demo"]');
  if(pop)pop.hidden=true;if(button)button.setAttribute('aria-expanded','false');
 }
+window.addEventListener('folkoop:saved-access',renderMobileChrome);
 function closeStartMenu(){
  const menu=$('#globalStartMenu');
  if(menu)menu.hidden=true;
@@ -299,6 +300,7 @@ function openGlobalSearch(){
 function startFromShell(kind){
  closeStartMenu();
  if(isMuraVisit()){entryGateAfterMuraExit=true;showEntryGate('',true);return;}
+ if(kind==='project'&&current==='projects'&&subsection!=='projects-overview')openSubsection('projects-overview');
  const detail={kind,handled:false};
  window.dispatchEvent(new CustomEvent('folkoop:start-cooperation',{detail}));
  if(detail.handled)return;
@@ -325,7 +327,7 @@ function form(){
  return `<form id="draftForm" class="card editor"><div class="row"><h2>${esc(t(value))}</h2><button class="text-button" type="button" data-action="cancel">${esc(t('cancel'))}</button></div><p class="meta">${esc(t('local'))}</p><label>${esc(t('kind'))}<select name="kind">${C.KINDS.map(k=>`<option value="${k}"${k===value?' selected':''}>${esc(t(k))}</option>`).join('')}</select></label><label>${esc(t('title'))}<input name="title" required maxlength="100" value="${esc(scratch.title||'')}"></label><label>${esc(t('body'))}<textarea name="body" rows="4" maxlength="1500">${esc(scratch.body||'')}</textarea></label><button class="button" type="submit">${esc(t('create'))}${icon('arrow')}</button><p class="meta">${esc(t(store.isPersistent()?'device':'memory'))}</p></form>`;
 }
 function firstActions(){
- return `<section class="first-actions" aria-labelledby="firstActionsTitle"><div class="first-actions-copy"><h2 id="firstActionsTitle">${esc(t('next'))}</h2><p>${esc(t('aboutText'))}</p></div><div class="first-actions-grid">${button('need','need','first-action')}${button('offer','offer','first-action')}${button('project','newProject','first-action')}</div></section>`;
+ return `<section class="first-actions" aria-labelledby="firstActionsTitle"><div class="first-actions-copy"><h2 id="firstActionsTitle">${esc(t('next'))}</h2></div><div class="first-actions-grid">${button('need','need','first-action')}${button('offer','offer','first-action')}${button('project','newProject','first-action')}</div></section>`;
 }
 function home(){
  return `<section class="hero"><div><p class="eyebrow">${esc(selectedCity()?selectedCity().toUpperCase()+' · FOLKOOP':'FOLKOOP')}</p><h1 tabindex="-1">${esc(t('hero')).replace('\n','<br>')}</h1><p>${esc(t('intro'))}</p></div><div class="hero-symbol" aria-hidden="true"><img src="./folkoop-mark.png" alt=""></div></section>${firstActions()}<section class="start secondary-actions"><div class="row"><h2>${esc(t('together'))}</h2><span class="muted">${esc(t('tagline'))}</span></div><div class="quick-grid">${['purchase','resource'].map(k=>button(k,k,'quick')).join('')}</div></section><div class="feature-grid"><article class="card city-card"><span class="small-icon">${icon('city')}</span><h2>${esc(t('city'))}</h2><p>${esc(t('cityText'))}</p>${a('city','openCity','text-link')}</article><article class="card"><span class="small-icon">${icon('projects')}</span><h2>${esc(t('projects'))}</h2><p>${esc(t('projectsText'))}</p>${a('projects','projects','text-link')}</article></div><section class="mission"><h2>${esc(t('mission'))}</h2><p>${esc(t('missionBody'))}</p></section>`;
@@ -338,9 +340,9 @@ function myPage(){
  const displayName=p.name||t('me');
  const identity=p.motto||p.about||p.skills||t('emptyProfile');
  const kindChips=kinds.length?kinds.map(k=>`<span class="my-place-chip intent-${k}">${icon(k)}<span>${esc(t(k))}</span></span>`).join(''):`<span class="muted">${esc(t('noDrafts'))}</span>`;
- return head('myPlace','myPlaceIntro')+`<section class="my-place-hero my-place-${accent}" aria-labelledby="myPlaceName"><div class="my-place-avatar" aria-hidden="true">${icon('me')}</div><div class="my-place-identity"><p class="eyebrow">${esc(t('myPlace'))}</p><h2 id="myPlaceName">${esc(displayName)}</h2><p class="my-place-motto">${esc(identity)}</p><p class="meta">${esc(p.city||'FOLKOOP')}</p></div><button class="button secondary" type="button" data-action="toggle-my-place-editor" aria-expanded="false">${esc(t('editMyPlace'))}</button></section>
- ${draftsNow.length?`<section class="my-place-life" aria-labelledby="myActivityTitle"><div class="row"><h2 id="myActivityTitle">${esc(t('myActivity'))}</h2><span class="muted">${esc(t('local'))}</span></div><div class="my-place-stats"><article><strong>${draftsNow.length}</strong><span>${esc(t('createdByMe'))}</span></article><article><strong>${done}</strong><span>${esc(t('completedByMe'))}</span></article></div><div class="my-place-kinds"><h3>${esc(t('myKinds'))}</h3><div class="my-place-chips">${kindChips}</div></div></section>`:`<section class="my-place-empty"><div class="my-place-empty-mark" aria-hidden="true">${icon('me')}</div><div><h2>${esc(t('makeItYours'))}</h2><p>${esc(t('makeItYoursText'))}</p></div><button class="button secondary" type="button" data-action="toggle-my-place-editor" aria-expanded="false">${esc(t('editMyPlace'))}</button></section>`}
- <div id="myPlaceEditorPanel" class="profile-grid" hidden><form id="profileForm" class="card editor" data-my-place-editor><span id="myPlaceEditor" class="anchor-target" aria-hidden="true"></span><h2>${esc(t('editMyPlace'))}</h2><div class="profile-avatar" aria-hidden="true">${icon('me')}</div><label>${esc(t('name'))}<input name="name" maxlength="60" autocomplete="nickname" value="${esc(p.name||'')}"></label><label>${esc(t('motto'))}<input name="motto" maxlength="100" value="${esc(p.motto||'')}"></label><fieldset class="my-place-accent"><legend>${esc(t('accent'))}</legend>${C.ACCENTS.map(a=>`<label class="accent-choice accent-${a}"><input type="radio" name="accent" value="${a}"${a===accent?' checked':''}><span aria-hidden="true"></span>${esc(t('accent'+a[0].toUpperCase()+a.slice(1)))}</label>`).join('')}</fieldset><label>${esc(t('cityProfile'))}<input name="city" maxlength="120" autocomplete="address-level2" value="${esc(p.city||'')}"></label><p class="meta">${esc(t('cityHelp'))}</p><label>${esc(t('skills'))}<input name="skills" maxlength="200" value="${esc(p.skills||'')}"></label><label>${esc(t('about'))}<textarea name="about" rows="4" maxlength="600">${esc(p.about||'')}</textarea></label><p class="meta">${esc(t('privacy'))}</p><button class="button" type="submit">${esc(t('saveProfile'))}</button></form><aside><div class="card"><h2>${esc(t('profileSaved'))}</h2><p>${esc(t('myText'))}</p><label class="checkbox"><input id="remember" type="checkbox"${store.isPersistent()?' checked':''}> <span>${esc(t('remember'))}</span></label><p class="meta">${esc(t(store.isPersistent()?'device':'memory'))}</p><div class="stack"><button class="button secondary" type="button" data-action="export">${esc(t('export'))}</button><button class="text-button danger" type="button" data-action="clear">${esc(t('clear'))}</button></div></div></aside></div>${firstActions()}<h2>${esc(t('drafts'))}</h2>${drafts()}`;
+ return `<section class="my-place-hero my-place-${accent}" aria-labelledby="myPlaceName"><div class="my-place-avatar" aria-hidden="true">${icon('me')}</div><div class="my-place-identity"><h1 tabindex="-1" id="myPlaceName">${esc(displayName)}</h1><p class="my-place-motto">${esc(identity)}</p>${p.city?`<p class="meta">${esc(p.city)}</p>`:''}</div><button class="button secondary" type="button" data-action="toggle-my-place-editor" aria-expanded="false">${esc(t('editMyPlace'))}</button></section>
+ ${draftsNow.length?`<section class="my-place-life" aria-labelledby="myActivityTitle"><div class="row"><h2 id="myActivityTitle">${esc(t('myActivity'))}</h2><span class="muted">${esc(t('local'))}</span></div><div class="my-place-stats"><article><strong>${draftsNow.length}</strong><span>${esc(t('createdByMe'))}</span></article><article><strong>${done}</strong><span>${esc(t('completedByMe'))}</span></article></div><div class="my-place-kinds"><h3>${esc(t('myKinds'))}</h3><div class="my-place-chips">${kindChips}</div></div></section>`:''}
+ <div id="myPlaceEditorPanel" class="profile-grid" hidden><form id="profileForm" class="card editor" data-my-place-editor><span id="myPlaceEditor" class="anchor-target" aria-hidden="true"></span><h2>${esc(t('editMyPlace'))}</h2><div class="profile-avatar" aria-hidden="true">${icon('me')}</div><label>${esc(t('name'))}<input name="name" maxlength="60" autocomplete="nickname" value="${esc(p.name||'')}"></label><label>${esc(t('motto'))}<input name="motto" maxlength="100" value="${esc(p.motto||'')}"></label><fieldset class="my-place-accent"><legend>${esc(t('accent'))}</legend>${C.ACCENTS.map(a=>`<label class="accent-choice accent-${a}"><input type="radio" name="accent" value="${a}"${a===accent?' checked':''}><span aria-hidden="true"></span>${esc(t('accent'+a[0].toUpperCase()+a.slice(1)))}</label>`).join('')}</fieldset><label>${esc(t('cityProfile'))}<input name="city" maxlength="120" autocomplete="address-level2" value="${esc(p.city||'')}"></label><p class="meta">${esc(t('cityHelp'))}</p><label>${esc(t('skills'))}<input name="skills" maxlength="200" value="${esc(p.skills||'')}"></label><label>${esc(t('about'))}<textarea name="about" rows="4" maxlength="600">${esc(p.about||'')}</textarea></label><p class="meta">${esc(t('privacy'))}</p><button class="button" type="submit">${esc(t('saveProfile'))}</button></form><aside><div class="card"><h2>${esc(t('profileSaved'))}</h2><p>${esc(t('myText'))}</p><label class="checkbox"><input id="remember" type="checkbox"${store.isPersistent()?' checked':''}> <span>${esc(t('remember'))}</span></label><p class="meta">${esc(t(store.isPersistent()?'device':'memory'))}</p><div class="stack"><button class="button secondary" type="button" data-action="export">${esc(t('export'))}</button><button class="text-button danger" type="button" data-action="clear">${esc(t('clear'))}</button></div></div></aside></div>${firstActions()}${draftsNow.length?`<h2>${esc(t('drafts'))}</h2>${drafts()}`:''}`;
 }
 function center(){
  if(['center-map','center-events'].includes(subsection))return externalSpace(subsection);
@@ -353,7 +355,7 @@ function center(){
   :`<article class="card center-local-card" data-center-story="local"><span class="badge muted-badge">${esc(t('future'))}</span><h2>${esc(t('centerOtherCityTitle'))}</h2><p>${esc(t('centerOtherCityText'))}</p>${city?'':a('me','profileLink','text-link')}</article>`;
  const future=mura?'':`<section class="center-future-grid"><article class="card center-future-card"><span class="badge muted-badge">${esc(t('future'))}</span><span class="small-icon">${icon('me')}</span><h2>${esc(t('centerHostTitle'))}</h2><p>${esc(t('centerHostText'))}</p></article><article class="card center-future-card"><span class="badge muted-badge">${esc(t('future'))}</span><span class="small-icon">${icon('center')}</span><h2>${esc(t('centerPhysicalTitle'))}</h2><p>${esc(t('centerPhysicalText'))}</p></article></section>`;
  return `<section class="center-home"><header class="center-home-hero"><img src="./folkoop-mark.png" alt="" width="58" height="58"><div><p class="eyebrow">FOLKOOP</p><h1>${esc(globalThis.FolkoopNeighborhood.words(lang)[19])}</h1></div><div class="center-home-meta"><span class="badge">${esc(mura?t('centerMuraStatus'):t('centerOnlineStatus'))}</span><span class="meta">${esc(city||'FOLKOOP')}</span></div></header>${handoff}
- <div class="center-find">${['center-map','center-events'].map((k,i)=>`<a href="#/center" data-subsection="${k}">${icon(i?'calendar':'map')}${esc(spaceLabel(k))}</a>`).join('')}</div>
+
  <section class="center-live-grid">${routeCard('communities','communities',0,'communities')}${routeCard('people','people',1,'people')}${routeCard('city','city',2,'openCity')}<article class="card center-live-card" data-center-route="action"><span class="small-icon">${icon('project')}</span><h2>${esc(tips[3])}</h2><div class="actions">${a('together','together','text-link')}${a('projects','projects','text-link')}</div></article></section>${local}<details class="center-about"><summary>${esc(t('centerOnlineTitle'))}</summary><p>${esc(t('centerOnlineText'))}</p>${[['centerCommunityTitle','centerCommunityText'],['centerPeopleTitle','centerPeopleText'],['centerCityTitle','centerCityText'],['centerProjectTitle','centerProjectText']].map(([title,body])=>`<h3>${esc(t(title))}</h3><p>${esc(t(body))}</p>`).join('')}${future}</details></section>`;
 }
 const appearanceCopy={
@@ -369,7 +371,7 @@ const appearanceCopy={
  so:['Muuqaalka','Iftiin','Madow','Raac qalabka','Yaree dhaqdhaqaaqa','Waxaa lagu kaydiyaa biraawsarkan'],
  ku:['Xuyang','Ronahî','Tarî','Li gorî amûrê','Tevgerê kêm bike','Di vê gerokê de tê tomarkirin']
 };
-let themeChoice='system',quietMotion=false;
+let themeChoice='light',quietMotion=false;
 try{const v=storage?.getItem('folkoop-theme-v1');if(['light','dark','system'].includes(v))themeChoice=v;quietMotion=storage?.getItem('folkoop-reduce-motion-v1')==='true';}catch{}
 const darkMedia=globalThis.matchMedia?.('(prefers-color-scheme: dark)');
 function applyAppearance(){document.documentElement.dataset.theme=themeChoice==='system'?(darkMedia?.matches?'dark':'light'):themeChoice;document.documentElement.dataset.reduceMotion=String(quietMotion);if(frame)sendCity();}
@@ -1117,9 +1119,249 @@ function ensureHelper(){
  document.body.append(shell);
  return shell;
 }
+// Intent selection is local. Only the explicit search button opens account search.
+const muraAskCopy={
+ ru:'Что хочешь сделать?|Например, купить кофе|Спросить|Найти|Показать пример|Какой вариант ближе?|Вместе дешевле? Сначала сравним цену с доставкой.|На сколько дней нужна вещь? Посмотри условия возврата.|Начнём с тех, кто готов помочь.|Здесь можно проверить условия и источник.|Попробуем найти людей или встречу?',
+ en:'What would you like to do?|Try “buy coffee”|Ask|Search|Show example|Which fits best?|Compare prices including delivery.|How long do you need it? Check the return terms.|Start with people who can help.|Check the terms and source.|Looking for people or an event?',
+ sv:'Vad vill du göra?|Till exempel köpa kaffe|Fråga|Sök|Visa exempel|Vad passar bäst?|Jämför priset inklusive frakt.|Hur länge behöver du den? Se returvillkoren.|Börja med dem som kan hjälpa till.|Kolla villkor och källa.|Vill du hitta folk eller en träff?',
+ uk:'Що хочеш зробити?|Наприклад, купити каву|Запитати|Пошук|Показати приклад|Що тобі ближче?',
+ fi:'Mitä haluat tehdä?|Esimerkiksi ostaa kahvia|Kysy|Hae|Näytä esimerkki|Mikä sopii parhaiten?',
+ bs:'Šta želiš uraditi?|Na primjer kupiti kafu|Pitaj|Traži|Prikaži primjer|Šta ti odgovara?',
+ es:'¿Qué quieres hacer?|Por ejemplo, comprar café|Preguntar|Buscar|Ver ejemplo|¿Qué opción prefieres?',
+ ar:'ماذا تريد أن تفعل؟|مثلاً شراء القهوة|اسأل|بحث|عرض مثال|أي خيار يناسبك؟',
+ fa:'چه کاری می‌خواهی انجام دهی؟|مثلاً خرید قهوه|بپرس|جستجو|نمایش نمونه|کدام گزینه بهتر است؟',
+ so:'Maxaad rabtaa inaad samayso?|Tusaale iibso qaxwo|Weydii|Raadi|Tus tusaale|Kee kugu habboon?',
+ ku:'Tu dixwazî çi bikî?|Mînak kirîna qehweyê|Bipirse|Bigere|Mînakê nîşan bide|Kîjan çêtir e?'
+};
+const muraIntents=[
+ [1,'purchase',/купить|покуп|продукт|закуп|дешев|кофе|дров|groceries|livsmedel|buy|coffee|köp|kaffe|купити|osta|kupiti|comprar|شراء|خرید|iibso|kirîn/u,6],
+ [1,'resource',/одолж|дрел|велосип|взять|инструмент|borrow|bike|låna|cykel|позич|lainaa|posudi|prestado|استعار|قرض|amaah|deyn/u,7],
+ [1,'project',/проект|команд|организ|project|team|projekt|проєкт|hanke|proyecto|مشروع|پروژه|mashruuc|proje/u,8],
+ [2,'people',/знаком|друз|людей|friend|people|vänner|träffa|друзів|ystä|prijatel|amigo|صديق|دوست|saaxiib|heval/u,10],
+ [2,'events',/встреч|шведск|swedish|event|svenska|träff|зустріч|tapaht|susret|evento|لقاء|رویداد|kulan|hevdîtin/u,10],
+ [3,'city-services',/город|грант|служб|city|grant|kommun|міст|kaupun|grad|ciudad|مدينة|شهر|magaal|bajar/u,9],
+ [3,'city-transport',/транспорт|автобус|трамва|transport|bus|spårvagn|buss|حافلة|اتوبوس/u,9],
+ [1,'offer',/предлож|могу помочь|offer|erbjuda|ofrecer/u,8],
+ [4,'direct',/написать|сообщен|message|meddelande|mensaje/u,10]
+];
+// Only an explicitly selected topic survives closing the panel, in this page's memory.
+// Never retain question text, IDs, contacts or inferred interests across accounts.
+let muraTopic=null,muraSpeech=null;
+function stopMuraSpeech(){
+ if(muraSpeech){muraSpeech=null;window.speechSynthesis?.cancel();}
+}
+const muraReadLabels={ru:'Прочитать вслух',sv:'Läs upp',en:'Read aloud',uk:'Прочитати вголос',fi:'Lue ääneen',bs:'Pročitaj naglas',es:'Leer en voz alta',ar:'قراءة بصوت عالٍ',fa:'بلند بخوان',so:'Kor u akhri',ku:'Bi deng bixwîne'};
+function localMuraVoice(){
+ try{return window.speechSynthesis?.getVoices().find(v=>v.localService&&v.lang.toLowerCase().split(/[-_]/)[0]===lang);}catch{return null;}
+}
+function readMura(text){
+ stopMuraSpeech();
+ const voice=localMuraVoice();
+ if(!voice||!text||!window.SpeechSynthesisUtterance)return;
+ const speech=new SpeechSynthesisUtterance(text);
+ speech.voice=voice;speech.lang=voice.lang;
+ speech.onend=speech.onerror=()=>{if(muraSpeech===speech)muraSpeech=null;};
+ muraSpeech=speech;window.speechSynthesis.speak(speech);
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMuraSpeech();});
+const muraFollow={
+ ru:'Вот что есть в примерах|В открытых предложениях|В этом списке совпадений нет. Попробуем другой запрос?|Запомнить тему до перезагрузки|Забыть тему|Продолжить|Список изменился. Спроси ещё раз.|Ещё темы',
+ en:'In the examples|Open listings|No match in this list. Try other words?|Remember topic until reload|Forget topic|Continue|The list changed. Ask again.|More topics',
+ sv:'Bland exemplen|Öppna förslag|Inga träffar här. Vill du söka igen?|Kom ihåg ämnet tills sidan laddas om|Glöm ämnet|Fortsätt|Listan har ändrats. Fråga igen.|Fler ämnen',
+ uk:'У прикладах|Відкриті пропозиції|Тут збігів немає. Спробуємо інакше?|Запам’ятати тему до перезавантаження|Забути тему|Продовжити|Список змінився. Запитай ще раз.|Інші теми',
+ fi:'Esimerkeissä|Avoimet ilmoitukset|Ei osumia tässä luettelossa. Kokeile muita sanoja.|Muista aihe sivun uudelleenlataukseen asti|Unohda aihe|Jatka|Luettelo muuttui. Kysy uudelleen.|Lisää aiheita',
+ bs:'U primjerima|Otvorene ponude|Nema rezultata na ovoj listi. Pokušaj ponovo.|Zapamti temu do ponovnog učitavanja|Zaboravi temu|Nastavi|Lista se promijenila. Pitaj ponovo.|Više tema',
+ es:'En los ejemplos|Propuestas abiertas|Sin coincidencias aquí. ¿Probamos otra búsqueda?|Recordar el tema hasta recargar|Olvidar tema|Continuar|La lista cambió. Vuelve a preguntar.|Más temas',
+ ar:'ضمن الأمثلة|العروض المفتوحة|لا نتائج هنا. هل نبحث من جديد؟|تذكر الموضوع حتى إعادة تحميل الصفحة|انس الموضوع|متابعة|تغيرت القائمة. اسأل مرة أخرى.|مواضيع أخرى',
+ fa:'در نمونه‌ها|پیشنهادهای باز|در این فهرست چیزی پیدا نشد. دوباره جستجو کنیم؟|به خاطر سپردن موضوع تا بارگذاری مجدد|فراموش کردن موضوع|ادامه|فهرست تغییر کرد. دوباره بپرس.|موضوعات بیشتر',
+ so:'Tusaalooyinka|Soo jeedinnada furan|Liiskan waxba lagama helin. Mar kale raadi.|Xusuuso mawduuca ilaa bogga dib loo raro|Iska ilow mawduuca|Sii wad|Liiska ayaa is beddelay. Mar kale weydii.|Mawduucyo kale',
+ ku:'Di nimûneyan de|Pêşniyarên vekirî|Di vê lîsteyê de tune. Dîsa bigere.|Mijarê heta barkirina nû bi bîr bîne|Mijarê ji bîr bike|Bidomîne|Lîste guherî. Dîsa bipirse.|Mijarên din'
+};
+function mountMuraAsk(panel){
+ let box=panel.querySelector('[data-mura-ask]');
+ const demo=isMuraVisit(),scope=lang+'-'+demo;
+ if(helperOpen&&box?.dataset.muraAsk===scope)return;
+ box?.releaseQuote?.();stopMuraSpeech();box?.remove();
+ if(!helperOpen)return;
+ box=document.createElement('div');box.dataset.muraAsk=scope;
+ panel.querySelector('#folkoopHelperIntro').before(box);
+ const w=(muraAskCopy[lang]||muraAskCopy.en).split('|');
+ box.innerHTML='<form><label>'+esc(w[0])+'<input autocomplete="off" type="search" dir="auto" maxlength="160" placeholder="'+esc(w[1])+'"></label><button type="submit">'+esc(w[2])+'</button></form><div role="status"></div><div class="mura-options"></div>';
+ const input=box.querySelector('input'),answer=box.querySelector('[role=status]'),options=box.lastElementChild;
+ const follow=(muraFollow[lang]||muraFollow.en).split('|');
+ const listings=document.createElement('div'),memory=document.createElement('div');
+ listings.className='mura-listings';memory.className='mura-memory';options.before(listings);options.after(memory);
+ function button(label,fn,parent=options){
+  const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;parent.append(b);
+ }
+ function remember(i){
+  memory.replaceChildren();
+  if(muraTopic!==null){
+   const [chapter,story]=muraIntents[muraTopic];
+   if(i==null&&!input.value.trim())button(follow[5]+' · '+tourStoryLabel(chapter,story),()=>choose(muraTopic),memory);
+   button(follow[4],()=>{muraTopic=null;if(i==null)draw(false);else remember(i);},memory);
+  }
+  if(i!=null&&i!==muraTopic)button(follow[3],()=>{muraTopic=i;remember(i);},memory);
+ }
+ function suggest(story,key){
+  listings.replaceChildren();
+  const kind={purchase:'purchase',resource:'resource',offer:'need',project:'project',events:'project'}[story];
+  if(!kind)return;
+  const detail={demo};
+  window.dispatchEvent(new CustomEvent('folkoop:mura-listings',{detail}));
+  if(detail.unavailable){answer.textContent=follow[6];return;}
+  if(!detail.rows)return;
+  const norm=s=>s.normalize('NFKC').toLowerCase().replace(/ё/g,'е');
+  const terms=norm(key).split(/[^\p{L}\p{N}]+/u).filter(x=>x.length>1&&
+   !/^(?:мне|на|для|нужна?|нужны|нужно|купить|закупка|взять|одолжить|хочу|выходные|могу|помочь|проект|встреча|язык|практиковать|попрактиковать|нужен|вечер|завтра|дешевле|buy|borrow|köpa|låna|in)$/u.test(x))
+   .map(x=>/^шведск/u.test(x)?'шведск':/^велосипед/u.test(x)?'велосипед':/^дрел/u.test(x)?'дрел':x);
+  const food=kind==='purchase'&&/продукт|groceries|livsmedel/u.test(norm(key));
+  const generalFood=food&&terms.every(word=>/^(?:продукт|покуп|groceries|livsmedel)/u.test(word));
+  const area=globalThis.FolkoopNeighborhood;
+  const hits=detail.rows.filter(r=>{
+   if(r.kind!==kind)return false;
+   if(generalFood)return globalThis.FolkoopDeals.topics(r.title).includes('food');
+   const place=area.placeOf(r.place,demo),text=norm(r.title+' '+(r.place||''));
+   return terms.every(word=>text.includes(word)||[place.city,place.district].some(x=>area.placeKey(x)===area.placeKey(word)));
+  }).slice(0,3);
+  answer.textContent=hits.length?follow[demo?0:1]:follow[2];
+  showHits(hits);
+  return hits.length;
+ }
+ function showHits(hits){
+  for(const row of hits)button(row.title+(row.place?' · '+row.place:'')+' →',()=>{
+   if(!row.open()){listings.replaceChildren();answer.textContent=follow[6];return;}
+   helperOpen=false;updateHelper();
+  },listings);
+ }
+ function voiceButton(){
+  if(localMuraVoice()&&window.SpeechSynthesisUtterance)button(muraReadLabels[lang]||muraReadLabels.en,
+   ()=>readMura([answer.textContent,...Array.from(listings.children,b=>b.textContent)].join('. ')),memory);
+ }
+ function priceCard(){
+  const card=document.querySelector('#networkPanel:not([hidden]) [data-volume-pricing]');
+  if(!card||card.dataset.volumeDemo!==String(demo)||!card.querySelector('[data-volume-saving]')||
+    !(Number(card.dataset.until)>=Date.now())||(!demo&&!navigator.onLine))return null;
+  return card;
+ }
+ function explainPrice(){
+  box.releaseQuote?.();
+  stopMuraSpeech();options.replaceChildren();listings.replaceChildren();memory.replaceChildren();
+  const card=priceCard();
+  if(!card){answer.textContent=follow[6];return;}
+  // Keep the explanation bound to the exact open preview. Never reuse quoted
+  // numbers once the card expires, changes account or is replaced.
+  const refresh=()=>{
+   observer.disconnect();
+   if(!box.isConnected||!helperOpen)return;
+   if(priceCard()===card)explainPrice();
+   else{stopMuraSpeech();answer.textContent=follow[6];options.replaceChildren();memory.replaceChildren();}
+  };
+  const observer=new MutationObserver(refresh);
+  observer.observe(card,{childList:true,subtree:true});
+  observer.observe(document.getElementById('networkPanel'),{childList:true});
+  box.releaseQuote=()=>observer.disconnect();
+  const value=sel=>card.querySelector(sel)?.textContent.trim()||'';
+  const t=globalThis.FolkoopVolumePrices.terms(lang);
+  const target=value('.volume-bracket span'),gap=value('[data-volume-gap]');
+  const total=value('.volume-mine span:last-child b'),saving=value('[data-volume-saving]');
+  const share=value('.volume-mine span:first-child bdi');
+  const label=lang==='ru'?'При объёме '+target+' за '+share+' выйдет '+total+'. Экономия — '+saving+'.'+(gap?' До цели ещё '+gap+'.':''):
+   [t[11]+' '+target,value('.volume-mine span:first-child')+' · '+total,t[2]+' '+saving,gap?t[1]+' '+gap:''].filter(Boolean).join('. ');
+  answer.textContent=label+' '+value('.volume-note');
+  button(t[10],()=>{
+   if(priceCard()!==card){answer.textContent=follow[6];return;}
+   helperOpen=false;updateHelper();const pane=card.querySelector('details');
+   pane.open=true;pane.querySelector('summary').focus();
+  });
+  button(follow[7],()=>{input.value='';draw(true);});
+  voiceButton();
+ }
+ function choose(i){
+  box.releaseQuote?.();stopMuraSpeech();globalThis.FolkoopGuide?.react('step');
+  const [chapter,story]=muraIntents[i];
+  const key=input.value.trim().replace(/^(?:(?:я|хочу|мне|нужно|купить|найти|i|want|to|buy|find|jag|vill|köpa|hitta)\s+)+/iu,'').trim()||input.value.trim();
+  options.replaceChildren();
+  answer.textContent=w[muraIntents[i][3]]||tourStoryLabel(chapter,story);
+  const hit=suggest(story,key);remember(i);
+  if(hit)globalThis.FolkoopGuide?.react('done');
+  const idx=exampleKinds.indexOf(story);
+  const title=chapter===1&&idx>=0?exampleText(idx*2+2):tourStoryLabel(chapter,story);
+  if(demo){
+   let parent=options;
+   if(hit){
+    parent=document.createElement('details');
+    const summary=document.createElement('summary');summary.textContent=w[4];
+    parent.append(summary);options.append(parent);
+   }
+   button((hit?'':w[4]+' · ')+title,()=>openMappedStory(chapter,story),parent);
+  }
+  voiceButton();
+  if(key)search(key);
+  if(!demo||chapter===3)button(tutorialTitle(onboardingSteps[chapter]),()=>{helperOpen=false;updateHelper();location.hash='#/'+onboardingSteps[chapter].route;});
+ }
+ function search(query){
+  button(w[3]+' «'+query+'»',()=>{
+   helperOpen=false;updateHelper();openGlobalSearch();
+   const target=document.getElementById('accountSearchInput');
+   if(target){target.value=query;target.dispatchEvent(new Event('input',{bubbles:true}));}
+  });
+ }
+ // Answer a place question using only the same fresh, visible candidates
+ // as direct suggestions. An explicit city must not fall through to a random lot.
+ function byPlace(query){
+  const area=globalThis.FolkoopNeighborhood;
+  const local=/^(?:что (?:есть|можно найти) в|что есть рядом с|what(?:'s| is) in|vad finns i|в|in)\s+(.+?)\s*[?!.]*$/iu.exec(query);
+  const city=area.placeKey(local?.[1]||query);
+  if(!city)return false;
+  const detail={demo};
+  window.dispatchEvent(new CustomEvent('folkoop:mura-listings',{detail}));
+  if(!detail.rows&&!local)return false;
+  const candidates=(detail.rows||[]).filter(row=>{
+   const p=area.placeOf(row.place,demo);
+   return [p.city,p.district].some(x=>area.placeKey(x)===city);
+  });
+  if(!local&&!candidates.length)return false;
+  listings.replaceChildren();options.replaceChildren();remember(null);
+  answer.textContent=detail.unavailable?follow[6]:candidates.length?follow[demo?0:1]:follow[2];
+  showHits(candidates.slice(0,3));
+  if(!detail.unavailable)search(local?.[1]||query);
+  voiceButton();return true;
+ }
+ function draw(submit){
+  box.releaseQuote?.();
+  const q=input.value.trim().normalize('NFKC').toLowerCase();
+  stopMuraSpeech();
+  if(submit&&priceCard()&&/^(?:сколько(?: я)?(?: сэкономлю| стоит| выйдет| заплачу)?|цена|экономия|сколько сэкономим|how much(?: will i save)?|savings|hur mycket(?: sparar jag)?)\s*[?!.]*$/u.test(q)){explainPrice();return;}
+  const matches=muraIntents.flatMap(([, ,pattern],i)=>pattern.test(q)?[i]:[]);
+  if(submit&&q&&(!matches.length||/^(?:что |what|vad |в |in )/u.test(q))&&byPlace(q))return;
+  if(submit&&matches.length===1){choose(matches[0]);return;}
+  listings.replaceChildren();remember(null);
+  options.replaceChildren();answer.textContent=submit?w[5]:'';
+  if(submit&&q)search(input.value.trim());
+  if(!submit&&!q&&priceCard())button(globalThis.FolkoopVolumePrices.terms(lang)[10],explainPrice);
+  if(!matches.length&&!submit&&!q&&muraTopic!==null){
+   button(follow[7],()=>draw(true));return;
+  }
+  for(const i of (matches.length?matches:submit?muraIntents.map((_,i)=>i):[0,1,4])){
+   const [chapter,story]=muraIntents[i];
+   button(tourStoryLabel(chapter,story),()=>choose(i));
+  }
+  if(!matches.length&&!submit&&!q)button(follow[7],()=>draw(true));
+ }
+ box.querySelector('form').onsubmit=e=>{e.preventDefault();input.blur();draw(true);};
+ input.oninput=()=>draw(false);draw(false);
+}
+for(const event of ['folkoop:guest-demo','folkoop:account-ready','folkoop:search-scope-changed'])window.addEventListener(event,()=>{
+ stopMuraSpeech();muraTopic=null;
+ const box=document.querySelector('[data-mura-ask]');
+ box?.releaseQuote?.();box?.remove();
+ if(helperOpen){helperOpen=false;updateHelper();}
+});
 function updateHelper(){
  const shell=ensureHelper(),source=helperSource(),panel=shell.querySelector('#folkoopHelperPanel');
  panel.hidden=!helperOpen;
+ mountMuraAsk(panel);
  globalThis.FolkoopGuide?.setExpanded(helperOpen);
  shell.querySelector('#folkoopHelperTitle').textContent=source.name;
  shell.querySelector('#folkoopHelperLabel').textContent=source.label;
@@ -1443,7 +1685,7 @@ $('#language').innerHTML=C.LANGS.map(k=>`<option value="${k}">${esc(LANGUAGE_NAM
 $('#language').addEventListener('change',e=>changeLanguage(e.target.value));
 $('#globalSearchButton')?.addEventListener('click',openGlobalSearch);
 $('#globalStartButton')?.addEventListener('click',e=>{e.stopPropagation();toggleStartMenu();});
-$('#globalStartMenu')?.addEventListener('click',e=>{const b=e.target.closest('[data-shell-create]');if(b)startFromShell(b.dataset.shellCreate);});
+$('#globalStartMenu')?.addEventListener('click',e=>{const b=e.target.closest('[data-shell-create]');if(b)startFromShell(b.dataset.shellCreate);else if(e.target.closest('[data-shell-people]'))closeStartMenu();});
 document.addEventListener('click',e=>{if(!e.target.closest('#globalStartMenu,#globalStartButton,#mobileCreateButton'))closeStartMenu();});
 function openSubsection(key){
  const parent=subsectionParent(key);if(!parent)return;
@@ -1530,6 +1772,7 @@ document.addEventListener('click',e=>{
  const mobileAction=e.target.closest('[data-mobile-action]');
  if(mobileAction){
   const action=mobileAction.dataset.mobileAction;
+  if(action==='saved'){window.dispatchEvent(new CustomEvent('folkoop:open-saved'));return;}
   if(action==='create'){e.stopPropagation();toggleStartMenu();return;}
   if(action==='demo'){const pop=$('#mobileContextDock')?.querySelector('.mobile-demo-popover'),open=pop?.hidden!==false;if(pop)pop.hidden=!open;mobileAction.setAttribute('aria-expanded',String(open));return;}
   if(action==='exitmura'){closeMobileDemo();entryGateAfterMuraExit=true;showEntryGate('',true);return;}
