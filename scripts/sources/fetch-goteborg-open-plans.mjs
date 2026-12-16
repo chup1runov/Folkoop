@@ -289,7 +289,7 @@ export function reviewedPlans(now) {
 
 async function main() {
   const today = stockholmDate();
-  const reviewed = reviewedPlans(Date.now());
+  const reviewed = process.env.CF_PAGES === '1' && process.env.CF_PAGES_BRANCH === 'main' ? reviewedPlans(Date.now()) : null;
   let items;
   try { items = reviewed?.items ?? await fetchOpenPlans(fetchBounded, today); }
   catch (error) {
