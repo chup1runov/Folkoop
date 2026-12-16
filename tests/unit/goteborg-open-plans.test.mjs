@@ -95,3 +95,10 @@ test('one mismatched, invalid or ambiguous detail aborts the whole feed', async 
     second.replace('lämna skriftliga synpunkter', 'se utställningen')
   ]) await assert.rejects(fetchOpenPlans(source({page})), /OPEN_PLANS_PARSE_MISMATCH/);
 });
+
+test('card boundaries exclude trailing navigation and require one project link', async () => {
+  const list = grid(card(1) + card(2) + '<a href="/more">More</a>');
+  assert.equal((await fetchOpenPlans(source({list}), '2099-12-15')).length, 2);
+  const extra = filtered.replace('<dl>', '<a href="/other">Other</a><dl>');
+  await assert.rejects(fetchOpenPlans(source({list:extra})), /OPEN_PLANS_PARSE_MISMATCH/);
+});

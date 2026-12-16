@@ -168,9 +168,22 @@ function openProjects(html) {
   const cards = grid.split(/<div\b[^>]*\sclass=["']c-card["'][^>]*>/i).slice(1);
   requirePlan(cards.length === Number(summary[1]));
   const seen = new Set();
-  return cards.map(card => {
+  return cards.map((fragment, index) => {
+    // Limit links to this card. The section can include navigation after its last card.
+    let depth = 1, end = -1;
+    for (const tag of fragment.matchAll(/<\/?div\b[^>]*>/gi)) {
+      depth += tag[0][1] === '/' ? -1 : 1;
+      if (!depth) { end = tag.index; break; }
+    }
+    requirePlan(end >= 0);
+    const card = fragment.slice(0, end);
     const links = [...card.matchAll(/<a\b[^>]*\shref=(["'])(.*?)\1[^>]*>([\s\S]*?)<\/a>/gi)];
-    requirePlan(links.length === 1 && /<span\b[^>]*>\s*Öppen för synpunkter\s*<\/span>/i.test(decodeEntities(card)));
+    const marked = [...card.matchAll(/<span\b[^>]*>([\s\S]*?)<\/span>/gi)]
+      .some(m => textFromHtml(m[1]) === 'Öppen för synpunkter');
+    if (links.length !== 1 || !marked) {
+      console.warn('Göteborg card', index, 'links', links.length, 'marked', marked, 'text', textFromHtml(card).slice(0,160));
+      requirePlan(false);
+    }
     const title = textFromHtml(links[0][3]);
     const sourceUrl = toAbsoluteUrl(links[0][2]);
     requirePlan(title && sourceUrl);
