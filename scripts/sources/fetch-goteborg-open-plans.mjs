@@ -168,7 +168,7 @@ function openProjects(html) {
   const cards = grid.split(/<div\b[^>]*\sclass=["']c-card["'][^>]*>/i).slice(1);
   requirePlan(cards.length === Number(summary[1]));
   const seen = new Set();
-  return cards.map((fragment, index) => {
+  return cards.map((fragment) => {
     // Limit links to this card. The section can include navigation after its last card.
     let depth = 1, end = -1;
     for (const tag of fragment.matchAll(/<\/?div\b[^>]*>/gi)) {
@@ -180,10 +180,7 @@ function openProjects(html) {
     const links = [...card.matchAll(/<a\b[^>]*\shref=(["'])(.*?)\1[^>]*>([\s\S]*?)<\/a>/gi)];
     const marked = [...card.matchAll(/<span\b[^>]*>([\s\S]*?)<\/span>/gi)]
       .some(m => textFromHtml(m[1]) === 'Öppen för synpunkter');
-    if (links.length !== 1 || !marked) {
-      console.warn('Göteborg card', index, 'links', links.length, 'marked', marked, 'text', textFromHtml(card).slice(0,160));
-      requirePlan(false);
-    }
+    requirePlan(links.length === 1);
     const title = textFromHtml(links[0][3]);
     const sourceUrl = toAbsoluteUrl(links[0][2]);
     requirePlan(title && sourceUrl);
@@ -195,7 +192,7 @@ function openProjects(html) {
     const field = label => fields.find(m => textFromHtml(m[1]) === label)?.[2] ?? '';
     const stage = textFromHtml(field('Aktuell status'));
     requirePlan(/^(?:samråd|granskning(?: II)?|utställning)$/i.test(stage));
-    return {id: sourceUrl, kind: 'public_consultation', title, area: textFromHtml(field('Stadsområden')),
+    return {marked, id: sourceUrl, kind: 'public_consultation', title, area: textFromHtml(field('Stadsområden')),
       stage, sourceId: SOURCE_ID, sourceName: SOURCE_NAME, sourceUrl};
   });
 }
@@ -249,12 +246,22 @@ export async function fetchOpenPlans(send = fetchBounded, today = stockholmDate(
   }
 
   const projects = openProjects(await fetchPage(FILTERED_URL, send));
+  requirePlan(projects.some(p => p.marked));
   const items = [];
   for (let i = 0; i < projects.length; i += 4) {
-    const batch = await Promise.all(projects.slice(i, i + 4).map(async project => ({
-      ...project, deadline: projectDeadline(await fetchPage(project.sourceUrl, send), project.title)
-    })));
-    items.push(...batch);
+    const batch = await Promise.all(projects.slice(i, i + 4).map(async ({marked, ...project}) => {
+      const html = await fetchPage(project.sourceUrl, send);
+      // The municipal filter can retain a closed entry. Never infer closure from the grid alone.
+      if (!marked) {
+        const heading = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i);
+        requirePlan(heading && textFromHtml(heading[1]) === project.title &&
+          !/öppen för synpunkter|lämna skriftliga synpunkter på förslaget från/i.test(textFromHtml(html)));
+        console.warn('Omitting unmarked project without a comment period:', project.title);
+        return null;
+      }
+      return {...project, deadline: projectDeadline(html, project.title)};
+    }));
+    items.push(...batch.filter(Boolean));
   }
   return items.filter(item => item.deadline >= today).sort((a, b) => a.deadline.localeCompare(b.deadline));
 }

@@ -102,3 +102,11 @@ test('card boundaries exclude trailing navigation and require one project link',
   const extra = filtered.replace('<dl>', '<a href="/other">Other</a><dl>');
   await assert.rejects(fetchOpenPlans(source({list:extra})), /OPEN_PLANS_PARSE_MISMATCH/);
 });
+
+test('skip an unmarked result only when its matching detail has no open period', async () => {
+  const list = grid(card(1) + card(2).replace('Öppen för synpunkter', ''));
+  const page = '<h1>Exempel 2</h1><p>Granskning avslutad</p>';
+  const items = await fetchOpenPlans(source({list,page}), '2099-12-15');
+  assert.deepEqual(items.map(item=>item.title), ['Exempel 1']);
+  await assert.rejects(fetchOpenPlans(source({list,page:'<h1>Other</h1>'})), /OPEN_PLANS_PARSE_MISMATCH/);
+});
