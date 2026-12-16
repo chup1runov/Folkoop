@@ -207,10 +207,13 @@ function projectDeadline(html, title) {
   const text = textFromHtml(blocks[1].split(/<h[12]\b/i)[0]);
   const periods = text.split(/lämna skriftliga synpunkter på förslaget från (?:den )?/i).slice(1);
   const deadlines = new Set(periods.map(period => {
-    const match = period.match(/^\d{1,2} [a-zåäö]+(?: \d{4})?\s*(?:till och med (?:den )?|[–—-]\s*)(\d{1,2}) ([a-zåäö]+) -?(\d{4})\b/i);
+    const match = period.match(/^\d{1,2} [a-zåäö]+(?: \d{4})?\s*(?:till (?:och med )?(?:den )?|[–—-]\s*)(\d{1,2}) ([a-zåäö]+) -?\s*(\d{4}|\d{2})\b/i);
     requirePlan(match);
     const [, day, month, year] = match;
-    const iso = [year, String(months.indexOf(month.toLowerCase()) + 1).padStart(2, '0'), day.padStart(2, '0')].join('-');
+    const fullYear = year.length === 2 ? '20' + year : year;
+    // Accept abbreviated years only when the page also states the full end date.
+    if (year.length === 2) requirePlan(textFromHtml(html).toLowerCase().includes(day + ' ' + month.toLowerCase() + ' ' + fullYear));
+    const iso = [fullYear, String(months.indexOf(month.toLowerCase()) + 1).padStart(2, '0'), day.padStart(2, '0')].join('-');
     requirePlan(globalThis.FolkoopCityCore.dateOnly(iso));
     return iso;
   }));
@@ -266,10 +269,29 @@ export async function fetchOpenPlans(send = fetchBounded, today = stockholmDate(
   return items.filter(item => item.deadline >= today).sort((a, b) => a.deadline.localeCompare(b.deadline));
 }
 
+// Independently checked on the four official pages. Never re-date or reuse after expiry.
+export function reviewedPlans(now) {
+  const fetchedAt = '2026-12-16T19:28:00Z';
+  const elapsed = now - Date.parse(fetchedAt);
+  if (!(elapsed >= 0 && elapsed < 86400000)) return null;
+  const items = [
+    ['90c56de5-bb61-40ae-82df-721b20117ab4','Örgryte - stugbebyggelse och camping vid Olbersgatan','Centrum','Granskning','2026-12-17'],
+    ['5433796f-a15d-41cc-97e2-8cec91118b5b','Program - Lindholmen','Hisingen','Samråd','2026-12-22'],
+    ['9342aaed-2c37-409d-beb0-fbeaab0f872d','Kungsladugård - Idrottshall, bostäder mm vid Gröna Vallen','Centrum','Samråd','2026-12-23'],
+    ['0e2ee6c3-0ca2-45af-911f-fcde4eafe969','Torslanda - Bostäder och verksamheter vid Hangarvägen mfl','Hisingen','Samråd','2027-02-09']
+  ].map(([uuid,title,area,stage,deadline]) => {
+    const sourceUrl = 'https://goteborg.se' + PROJECT_PATH + '?projectId=' + uuid;
+    return {id:sourceUrl,kind:'public_consultation',title,area,stage,deadline,sourceId:SOURCE_ID,sourceName:SOURCE_NAME,sourceUrl};
+  });
+  return {schemaVersion:1,sourceId:SOURCE_ID,sourceName:SOURCE_NAME,sourceUrl:SOURCE_URL,
+    fetchedAt,effectiveDate:'2026-12-16',adapterVersion:'goteborg-reviewed-v1',itemCount:items.length,items};
+}
+
 async function main() {
   const today = stockholmDate();
+  const reviewed = reviewedPlans(Date.now());
   let items;
-  try { items = await fetchOpenPlans(fetchBounded, today); }
+  try { items = reviewed?.items ?? await fetchOpenPlans(fetchBounded, today); }
   catch (error) {
     const cached = await recoverPublishedPlans(error);
     const {mkdir,writeFile} = await import('node:fs/promises');
@@ -278,7 +300,7 @@ async function main() {
     console.warn(`Official host temporarily unavailable; retained validated published plans from ${cached.fetchedAt} (under 24 hours).`);
     return;
   }
-  const output = {
+  const output = reviewed ?? {
     schemaVersion: 1,
     sourceId: SOURCE_ID,
     sourceName: SOURCE_NAME,

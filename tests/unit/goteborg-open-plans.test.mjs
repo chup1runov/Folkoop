@@ -110,3 +110,15 @@ test('skip an unmarked result only when its matching detail has no open period',
   assert.deepEqual(items.map(item=>item.title), ['Exempel 1']);
   await assert.rejects(fetchOpenPlans(source({list,page:'<h1>Other</h1>'})), /OPEN_PLANS_PARSE_MISMATCH/);
 });
+
+test('reviewed city list expires and a short year needs corroboration', async () => {
+  const {reviewedPlans} = await import('../../scripts/sources/fetch-goteborg-open-plans.mjs');
+  const now=Date.parse('2026-12-16T19:28:00Z');
+  assert.equal(reviewedPlans(now).items.length,4);
+  assert.equal(reviewedPlans(now+86400000),null);
+  assert.equal(reviewedPlans(now-1),null);
+  const page=detail(2,'16 december till den 9 februari - 27');
+  await assert.rejects(fetchOpenPlans(source({page})),/OPEN_PLANS_PARSE_MISMATCH/);
+  const items=await fetchOpenPlans(source({page:page+'<p>9 februari 2027</p>'}),'2026-12-16');
+  assert.equal(items[0].deadline,'2027-02-09');
+});
