@@ -32,7 +32,7 @@ if(viewer){
  const params=new URL(location.href).searchParams,code=params.get('lang');
  document.documentElement.lang=globalThis.FolkoopCore.LANGS.includes(code)?code:'en';document.documentElement.dir=['ar','fa'].includes(document.documentElement.lang)?'rtl':'ltr';
  const back=document.getElementById('publicBack');if(back)back.textContent=words()[19];
- const load=async()=>{viewer.textContent='…';try{const client=globalThis.FolkoopNetwork.client(globalThis.FolkoopNetworkConfig);const records=await client.publicPage(params.get('id'));viewer.innerHTML=records.length?render(project(records[0].content,fields)):'<h1>'+esc(words()[5])+'</h1>';document.title=(records[0]?.content?.name||words()[5])+' · FOLKOOP';}catch{viewer.innerHTML='<p role="alert">'+esc(words()[6])+'</p><button class="button" id="publicRetry">↻</button>';document.getElementById('publicRetry').onclick=load;}};
+ const load=async()=>{viewer.textContent='…';try{const client=globalThis.FolkoopNetwork.client(globalThis.FolkoopNetworkConfig);const records=await client.publicPage(params.get('id'));viewer.innerHTML=records.length?render(project(records[0].content,fields)):'<h1>'+esc(words()[5])+'</h1>';globalThis.FolkoopTaskWork?.publicMedals?.(viewer.querySelector('.public-identity'),records[0]?.content?.medals);document.title=(records[0]?.content?.name||words()[5])+' · FOLKOOP';}catch{viewer.innerHTML='<p role="alert">'+esc(words()[6])+'</p><button class="button" id="publicRetry">↻</button>';document.getElementById('publicRetry').onclick=load;}};
  void load();
  // Revalidate on return so unpublishing is reflected without a cached account snapshot.
  addEventListener('pageshow',e=>{if(e.persisted)void load();});addEventListener('focus',()=>void load());

@@ -161,6 +161,41 @@ function medalIcon(i){
   node('path',{d,fill:'none',stroke:'#171735','stroke-width':3.3,'stroke-linecap':'round','stroke-linejoin':'round'}));
  return svg;
 }
+const levelCopy={
+ ru:'Бронза|Серебро|Золото|Платина|На публичной странице|Сохранить для всех|Сохранено|Сначала опубликуй страницу в профиле. Уровни обновляются при сохранении.',
+ en:'Bronze|Silver|Gold|Platinum|On my public page|Save publicly|Saved|Publish your profile first. Levels refresh on save.',
+ sv:'Brons|Silver|Guld|Platina|På min offentliga sida|Spara offentligt|Sparat|Publicera din profil först. Nivåerna uppdateras när du sparar.',
+ uk:'Бронза|Срібло|Золото|Платина|На публічній сторінці|Зберегти для всіх|Збережено|Спочатку опублікуй профіль. Рівні оновлюються при збереженні.',
+ es:'Bronce|Plata|Oro|Platino|En mi página pública|Guardar públicamente|Guardado|Publica tu perfil primero. Los niveles cambian al guardar.',
+ fi:'Pronssi|Hopea|Kulta|Platina|Julkisella sivulla|Tallenna julkisesti|Tallennettu|Julkaise ensin profiili. Tasot päivittyvät tallennettaessa.',
+ bs:'Bronza|Srebro|Zlato|Platina|Na javnoj stranici|Sačuvaj javno|Sačuvano|Prvo objavi profil. Nivoi se ažuriraju pri spremanju.',
+ ku:'Bronz|Zîv|Zêr|Platîn|Li rûpela giştî|Giştî tomar bike|Hat tomarkirin|Pêşî profîlê biweşîne. Ast bi tomarkirinê nû dibin.',
+ so:'Maar|Qalin|Dahab|Balaatiin|Bogga dadweynaha|U kaydi dadweynaha|La kaydiyey|Marka hore daabac boggaaga. Heerarku way cusboonaadaan markaad kaydiso.',
+ ar:'برونز|فضة|ذهب|بلاتين|على صفحتي العامة|حفظ للجميع|تم الحفظ|انشر صفحتك أولاً. تتحدث المستويات عند الحفظ.',
+ fa:'برنز|نقره|طلا|پلاتین|صفحه عمومی من|ذخیره عمومی|ذخیره شد|ابتدا صفحه را منتشر کن. سطح هنگام ذخیره تغییر می‌کند.'
+};
+function rankedIcon(i,level){
+ const svg=medalIcon(i);
+ if(level){
+  const ring=svg.querySelector('circle');
+  ring.setAttribute('stroke',['','#a7542e','#e6edff','#ffbf14','#6de9ff'][level]);
+  ring.setAttribute('stroke-width',5);ring.setAttribute('stroke-opacity',1);
+  svg.dataset.level=level;
+ }
+ return svg;
+}
+function publicMedals(parent,items){
+ if(!parent||!Array.isArray(items))return;
+ const lang=document.documentElement.lang,t=(medalCopy[lang]||medalCopy.en).split('|'),levels=(levelCopy[lang]||levelCopy.en).split('|');
+ const row=document.createElement('div');row.className='profile-medals';
+ for(const item of items.slice(0,3)){
+  const i=item?.id,n=item?.level;
+  if(!Number.isInteger(i)||i<0||i>5||!Number.isInteger(n)||n<1||n>4)continue;
+  const tile=document.createElement('div'),level=document.createElement('b');
+  level.textContent=levels[n-1];tile.append(rankedIcon(i,n),t[i+3],level);row.append(tile);
+ }
+ if(row.childElementCount)parent.after(row);
+}
 const posterCopy={
  ru:'Картинка|Текст|Сохранить PNG',en:'Image|Text|Save PNG',sv:'Bild|Text|Spara PNG',
  uk:'Зображення|Текст|Зберегти PNG',es:'Imagen|Texto|Guardar PNG',fi:'Kuva|Teksti|Tallenna PNG',
@@ -384,33 +419,66 @@ function mountFeedback(host,api,uid,data,selected){
   panel.className='result-trust my-benefits';more.type='button';
   panel.append(el('summary',w[0]),body);parent.append(panel);
   const money=(n,c='SEK')=>Number(n).toLocaleString(lang,{maximumFractionDigits:2})+' '+c;
-  function medals(b){
-   const t=(medalCopy[lang]||medalCopy.en).split('|');
+  function medals(b,state){
+   const t=(medalCopy[lang]||medalCopy.en).split('|'),levels=(levelCopy[lang]||levelCopy.en).split('|');
    const has=kind=>Number(b.history.some(row=>row.kind===kind));
    const tasks=new Set(b.history.filter(row=>row.kind==='help'&&row.task).map(row=>row.task));
-   const values=[has('buy'),has('organized'),has('lend'),tasks.size,b.people,Math.round((b.saved.SEK||0)*100)];
-   const goals=[1,1,1,5,10,100000],criteria=[w[7],w[10],w[9],w[5],w[3],w[1]];
-   const earned=values.map((n,i)=>n>=goals[i]);
-   const collection=el('details'),tiles=el('div'),info=el('div'),head=el('summary',t[0]+' · '+earned.filter(Boolean).length+'/6');
+   const values=state?.counts||[has('buy'),has('organized'),has('lend'),tasks.size,b.people,Math.round((b.saved.SEK||0)*100)];
+   const simple=[1,3,10,25],targets=[simple,simple,simple,[5,10,25,50],[10,25,50,100],[100000,250000,500000,1000000]];
+   const ranks=values.map((n,i)=>targets[i].filter(v=>v<=n).length);
+   const goals=ranks.map((rank,i)=>targets[i][Math.min(3,rank)]),criteria=[w[7],w[10],w[9],w[5],w[3],w[1]];
+   const collection=el('details'),tiles=el('div'),info=el('div'),head=el('summary',t[0]+' · '+ranks.filter(Boolean).length+'/6');
    collection.className='my-medals';tiles.className='medal-tiles';info.setAttribute('role','status');
    const mini=el('span');
-   earned.forEach((done,i)=>{if(done&&mini.childElementCount<3)mini.append(medalIcon(i));});
+   ranks.forEach((rank,i)=>{if(rank&&mini.childElementCount<3)mini.append(rankedIcon(i,rank));});
    head.append(mini);collection.append(head,tiles,info);
+   const picks=el('div'),save=el('button',levels[5]),status=el('small'),title=el('small');
+   let saved=state?.favorites||[],chosen=[...saved],busy=false;
+   function update(){
+    title.textContent=levels[4]+' · '+chosen.length+'/3';
+    for(const box of picks.querySelectorAll('input')){
+     const i=Number(box.value);
+     box.checked=chosen.includes(i);
+     box.disabled=busy||(!box.checked&&(!ranks[i]||chosen.length>=3));
+    }
+    save.disabled=busy||chosen.some(i=>!ranks[i]);
+   }
    function select(i){
     const value=values[i],goal=goals[i],fmt=n=>i===5?money(n/100):String(n);
     for(const button of tiles.children)button.setAttribute('aria-pressed',String(button===tiles.children[i]));
-    info.textContent=criteria[i]+' · '+fmt(value)+' / '+fmt(goal)+' · '+(earned[i]?'✓ '+t[1]:t[2]+' '+fmt(goal-value));
+    info.textContent=criteria[i]+' · '+fmt(value)+(ranks[i]===4?' · ✓ '+levels[3]:' / '+fmt(goal)+' → '+levels[ranks[i]]);
    }
    goals.forEach((goal,i)=>{
-    const button=el('button'),icon=medalIcon(i),label=t[i+3];
-    button.type='button';button.className=earned[i]?'collected':'pending';
-    const progress=earned[i]?'✓':i===5?Math.floor(values[i]/1000)+'%':values[i]+'/'+goal;
+    const rank=ranks[i],button=el('button'),icon=rankedIcon(i,rank),label=t[i+3];
+    button.type='button';button.className=rank?'collected':'pending';
+    const progress=rank?levels[rank-1]:i===5?Math.floor(values[i]/1000)+'%':values[i]+'/'+goal;
     button.append(icon,el('span',label),el('b',progress));
-    button.setAttribute('aria-label',label+' · '+criteria[i]+' · '+(earned[i]?t[1]:progress));
+    button.setAttribute('aria-label',label+' · '+criteria[i]+' · '+progress);
     button.onclick=()=>select(i);tiles.append(button);
+    if(state?.published&&(rank||saved.includes(i))){
+     const check=el('input'),line=el('label');check.type='checkbox';check.value=String(i);
+     line.append(check,label);picks.append(line);
+     check.onchange=()=>{
+      if(check.checked&&chosen.length<3)chosen.push(i);
+      if(!check.checked)chosen=chosen.filter(x=>x!==i);
+      status.textContent='';update();
+     };
+    }
    });
-   const next=values.reduce((best,n,i)=>!earned[i]&&(best<0||n/goals[i]>values[best]/goals[best])?i:best,-1);
+   const next=values.reduce((best,n,i)=>ranks[i]<4&&(best<0||n/goals[i]>values[best]/goals[best])?i:best,-1);
    select(Math.max(0,next));
+   if(state?.published&&picks.childElementCount){
+    picks.className='medal-picks';save.type='button';status.setAttribute('role','status');
+    collection.append(title,picks,save,status);update();
+    save.onclick=async()=>{
+     if(busy||!alive(collection))return;
+     busy=true;update();status.textContent='…';
+     try{
+      await api.saveMedals(chosen,saved,state.revision);
+      saved=[...chosen];status.textContent=levels[6];
+     }catch{status.textContent=l[11];}finally{busy=false;update();}
+    };
+   }else if(!state?.published)collection.append(el('small',state?levels[7]:l[11]));
    return collection;
   }
   function monthReport(months){
@@ -506,14 +574,14 @@ function mountFeedback(host,api,uid,data,selected){
    if(busy||!panel.open||!alive(panel))return;
    busy=true;body.textContent='…';
    try{
-    const b=await api.myBenefits();
+    const [b,medalState]=await Promise.all([api.myBenefits(),api.myMedals?.().catch(()=>null)]);
     if(!alive(panel))return;
     const grid=el('div');grid.className='trust-grid';
     const savings=Object.entries(b.saved).map(([c,n])=>money(n,c)).join(' · ');
     [savings||'—',b.earned==null?'—':money(b.earned/100),b.people,b.received].forEach((value,i)=>{
      const cell=el('div');cell.append(el('strong',String(value)),el('small',w[i+1]));grid.append(cell);
     });
-    const list=el('div');body.replaceChildren(grid,medals(b),el('small',w[13]),list);
+    const list=el('div');body.replaceChildren(grid,medals(b,medalState),el('small',w[13]),list);
     if(b.monthly)monthReport(b.monthly);
     function draw(){
      list.replaceChildren();
@@ -591,5 +659,5 @@ function mountFeedback(host,api,uid,data,selected){
   panel.append(select,save,msg);row.append(panel);
  }
 }
-globalThis.FolkoopTaskWork=Object.freeze({mountFeedback,render,label,text,notificationText,eventLabel,renderBasis,basisAllowed,basisText});
+globalThis.FolkoopTaskWork=Object.freeze({publicMedals,mountFeedback,render,label,text,notificationText,eventLabel,renderBasis,basisAllowed,basisText});
 })();

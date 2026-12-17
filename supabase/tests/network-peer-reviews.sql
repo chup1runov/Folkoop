@@ -49,6 +49,25 @@ begin
    perform feedback_test.ok(public.fk_my_benefits()->'monthly'->to_char(now() at time zone 'Europe/Stockholm','YYYY-MM')
     @> '{"saved":{"SEK":1.5},"people":3,"deals":1,"newcomers":3}','one order, three new people, own savings');
    perform feedback_test.ok(public.fk_my_benefits() @> '{"saved":{"SEK":1.5},"people":3,"received":1}','own discount and other buyers');
+   perform public.fk_save_profile('QA owner','','',false);
+   perform public.fk_save_public_page(0,true,'{"name":"QA owner"}',array['name']);
+   perform feedback_test.ok(public.fk_my_medals()->'counts'='[1,1,0,0,3,150]'::jsonb,'one order and three people');
+   perform feedback_test.ok((select not content?'medals' from public.fk_public_pages where id=a),'private default');
+   perform feedback_test.ok(feedback_test.rejected($q$select public.fk_save_medals('{0,1,2,3}','{}',1)$q$),'four');
+   perform feedback_test.ok(feedback_test.rejected($q$select public.fk_save_medals('{0,0}','{}',1)$q$),'duplicate');
+   perform feedback_test.ok(feedback_test.rejected($q$select public.fk_save_medals('{5}','{}',1)$q$),'unearned');
+   perform public.fk_save_medals('{1,0}','{}',1);
+   perform feedback_test.ok(feedback_test.rejected($q$select public.fk_save_medals('{}','{}',1)$q$),'stale');
+   reset role;
+   set local role anon;
+   if (select content->'medals' from public.fk_public_pages where id=a) is distinct from '[{"id":1,"level":1},{"id":0,"level":1}]' then raise exception 'wrong public medals';end if;
+   reset role;
+   set local role authenticated;
+   perform public.fk_save_medals('{}','{1,0}',1);
+   perform feedback_test.ok((select not content?'medals' from public.fk_public_pages where id=a),'remove selection');
+   perform public.fk_save_medals('{1,0}','{}',1);
+   perform public.fk_save_public_page(1,false,'{}','{}');
+   perform feedback_test.ok(not exists(select from public.fk_public_pages where id=a) and public.fk_my_medals()->'favorites'='[]','unpublish clears');
    perform feedback_test.ok(public.fk_trust_card(a) @> '{"timely":1,"returned":1}','exact deadline');
   end if;
   if u not in(a,b) then
@@ -84,5 +103,9 @@ begin
  reset role;
  delete from public.fk_meeting_outcomes where cooperation_id=m and user_id=a;
  perform feedback_test.ok(not exists(select from folkoop_private.peer_evidence where context_id in(m,r)),'dispute or missing confirmation');
+ perform feedback_test.ok(folkoop_private.medal_level(0,1)=1 and folkoop_private.medal_level(0,3)=2
+  and folkoop_private.medal_level(0,10)=3 and folkoop_private.medal_level(0,25)=4
+  and folkoop_private.medal_level(3,50)=4 and folkoop_private.medal_level(4,99)=3
+  and folkoop_private.medal_level(5,99999)=0 and folkoop_private.medal_level(5,1000000)=4,'boundaries');
 end $$;
 rollback;

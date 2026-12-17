@@ -647,3 +647,6 @@ html[data-nav-style=icons] #mobileContextDock [data-mobile-action=saved] span,ht
 #networkPanel .medal-tiles .pending svg{filter:grayscale(1);opacity:.62}
 #networkPanel .medal-tiles b{margin-top:auto;font-size:.78rem}
 #networkPanel .my-medals [role=status]{padding:7px 0;line-height:1.4;font-variant-numeric:tabular-nums}
+#networkPanel .medal-picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+#networkPanel .medal-picks label{display:flex;align-items:center;gap:5px;min-height:44px;font-size:.8rem;overflow-wrap:anywhere;line-height:1.2}
+#networkPanel .medal-picks input{flex:0 0 18px;width:18px;height:18px;min-height:0;margin:0;accent-color:#087365}
