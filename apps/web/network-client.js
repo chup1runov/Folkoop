@@ -416,6 +416,10 @@ function client(value,{transport=globalThis.fetch?.bind(globalThis),clock=Date.n
   deleteCooperationUpdate(uid){return rpc('fk_delete_cooperation_update',{p_update:id(uid)});},
   createProjectTask(cid,v){return rpc('fk_create_project_task',{p_cooperation:id(cid),p_title:text(v.title,160,1),p_details:text(v.details||'',2000),p_assignee:v.assignee?id(v.assignee):null});},
   setProjectTaskStatus(tid,value){const next=taskStatus(value),args={p_task:id(tid),p_status:next};return next==='done'?trackedRpc('fk_set_project_task_status',args,'project_task_completed'):rpc('fk_set_project_task_status',args);},
+  resultSummary(person){return rpc('fk_result_summary',{p_person:id(person)});},
+  reviewResult(task,revision,previous,tag){
+   return rpc('fk_review_result',{p_task:id(task),p_revision:integer(revision,0,2147483647),p_previous:previous,p_tag:tag});
+  },
   taskWorkAction(tid,revision,action,note=''){
    if(!['claim','release','submit','approve','changes'].includes(action))throw fail('INVALID_INPUT');
    const args={p_task:id(tid),p_revision:integer(revision,0,2147483647),p_action:action,p_note:text(note,action==='submit'?2000:1000,['submit','changes'].includes(action)?2:0)};

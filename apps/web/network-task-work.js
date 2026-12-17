@@ -109,5 +109,78 @@ function renderBasis({task,state,documents,decisions,members,user,owner,active,n
  }
  return out+'</section>';
 }
-globalThis.FolkoopTaskWork=Object.freeze({render,label,text,notificationText,eventLabel,renderBasis,basisAllowed,basisText});
+// Feedback belongs to an approved result. Aggregates are limited by project visibility.
+const feedbackCopy={
+ ru:'Совместные дела|Принято работ|Авторов отзывов|По одному последнему отзыву от каждого человека в общих проектах.|Отзыв о работе|Понятный результат|Помощь команде|Можно положиться|Пришлось уточнять|Отозвать отзыв|Сохранить|Обновите данные и повторите|Видят участники проекта',
+ en:'Work together|Accepted results|Reviewers|One latest review per person across shared projects.|Work review|Clear result|Helped the team|Dependable|Needed clarification|Withdraw review|Save|Refresh and retry|Visible to project members',
+ sv:'Gemensamt arbete|Godkända resultat|Omdömesgivare|Senaste omdömet per person i gemensamma projekt.|Omdöme|Tydligt resultat|Hjälpte gruppen|Pålitlig|Behövde förtydligas|Ta bort omdömet|Spara|Uppdatera och försök igen|Synligt för projektdeltagare',
+ uk:'Спільні справи|Прийнято робіт|Авторів відгуків|Один останній відгук кожної людини у спільних проєктах.|Відгук|Зрозумілий результат|Допомога команді|Можна покластися|Потрібні уточнення|Відкликати|Зберегти|Оновіть і повторіть|Видно учасникам проєкту',
+ fi:'Yhteiset työt|Hyväksytyt tulokset|Arvioijat|Viimeisin arvio kultakin yhteisissä projekteissa.|Palaute|Selkeä tulos|Auttoi ryhmää|Luotettava|Vaati tarkennusta|Peru palaute|Tallenna|Päivitä ja yritä uudelleen|Näkyy projektin jäsenille',
+ es:'Trabajo conjunto|Resultados aceptados|Personas que opinaron|Última opinión de cada persona en proyectos comunes.|Opinión|Resultado claro|Ayudó al equipo|De confianza|Requirió aclaraciones|Retirar opinión|Guardar|Actualiza e inténtalo de nuevo|Visible para el equipo',
+ ar:'عمل مشترك|نتائج مقبولة|المقيّمون|آخر تقييم لكل شخص في المشاريع المشتركة.|تقييم العمل|نتيجة واضحة|ساعد الفريق|موثوق|احتاج إلى توضيح|سحب التقييم|حفظ|حدّث وحاول مجددًا|يراه أعضاء المشروع',
+ fa:'کار مشترک|نتایج پذیرفته شده|ارزیابان|آخرین نظر هر نفر در پروژه‌های مشترک.|نظر|نتیجه روشن|کمک به تیم|قابل اعتماد|نیاز به توضیح|حذف نظر|ذخیره|تازه کنید و دوباره تلاش کنید|اعضای پروژه می‌بینند',
+ bs:'Zajednički rad|Prihvaćeni rezultati|Autori osvrta|Zadnji osvrt svake osobe u zajedničkim projektima.|Osvrt|Jasan rezultat|Pomoć timu|Pouzdano|Trebalo pojašnjenje|Povuci osvrt|Sačuvaj|Osvježi i pokušaj ponovo|Vide članovi projekta',
+ ku:'Karên hevpar|Encamên pejirandî|Nirxîner|Nirxandina dawî ya her kesî di projeyên hevpar de.|Nirxandin|Encama zelal|Alîkariya tîmê|Pêbawer|Ravekirin pêwîst bû|Nirxandinê rake|Tomar bike|Nû bike û dîsa biceribîne|Endamên projeyê dibînin',
+ so:'Shaqo wadajir ah|Natiijooyin la aqbalay|Dadka qiimeeyay|Qiimeyntii ugu dambaysay qofkiiba ee mashaariicda la wadaago.|Qiimeyn|Natiijo cad|Caawiyay kooxda|Lagu kalsoon yahay|Sharaxaad u baahday|Ka noqo|Kaydi|Cusboonaysii oo ku celi|Xubnaha mashruuca ayaa arka'
+};
+function mountFeedback(host,api,uid,data){
+ const l=(feedbackCopy[document.documentElement.lang]||feedbackCopy.en).split('|');
+ const keys=['clear','helpful','reliable','clarify'];
+ const el=(name,value)=>{const e=document.createElement(name);if(value)e.textContent=value;return e;};
+ const alive=e=>e.isConnected&&api.user()?.id===uid;
+ function summary(parent,id){
+  if(!parent||!id)return;
+  const panel=el('details'),body=el('div');
+  panel.className='result-trust';panel.append(el('summary',l[0]),body);parent.append(panel);
+  body.setAttribute('role','status');
+  let loading=false;
+  panel.ontoggle=async()=>{
+   if(!panel.open||loading||!alive(panel))return;
+   loading=true;body.textContent='…';
+   try{
+    const stats=await api.resultSummary(id);
+    if(!alive(panel))return;
+    if(!stats||!Number.isInteger(stats.results))throw Error('INVALID_RESPONSE');
+    body.textContent=l[1]+' '+stats.results+' · '+l[2]+' '+stats.people;
+    keys.forEach((key,i)=>{if(stats[key])body.append(el('div',l[5+i]+' × '+stats[key]));});
+    body.append(el('small',l[3]));
+   }catch{if(alive(panel))body.textContent=l[11];}finally{loading=false;}
+  };
+ }
+ summary(host.querySelector('.personal-identity'),uid);
+ for(const person of host.querySelectorAll('[data-photo-person]'))summary(person,person.dataset.photoPerson);
+ for(const row of host.querySelectorAll('[data-photo-task]')){
+  const task=data.projectTasks?.find(t=>t.id===row.dataset.photoTask);
+  if(task?.work_stage!=='verified'||task.status!=='done'||!task.assignee_id||!task.reviewed_by||task.reviewed_by===task.assignee_id)continue;
+  renderEditor(row,task);
+ }
+ function renderEditor(row,task){
+  const tag=task.feedback_tag||null;
+  if(task.reviewed_by!==uid){
+   if(keys.includes(tag))row.append(el('small',l[4]+' · '+l[5+keys.indexOf(tag)]));
+   return;
+  }
+  const panel=el('details'),select=el('select'),save=el('button',l[10]),msg=el('small');
+  panel.className='result-trust';
+  panel.append(el('summary',tag?l[4]+' · '+l[5+keys.indexOf(tag)]:l[4]),el('small',l[12]));
+  select.setAttribute('aria-label',l[4]);msg.setAttribute('role','status');
+  select.add(new Option(tag?l[9]:'—',''));
+  keys.forEach((k,i)=>select.add(new Option(l[i+5],k)));
+  select.value=tag||'';save.type='button';save.disabled=true;
+  select.onchange=()=>{save.disabled=(select.value||null)===tag;};
+  save.onclick=async()=>{
+   const value=select.value||null;
+   if(!alive(panel)||value===tag)return;
+   select.disabled=save.disabled=true;msg.textContent='…';
+   try{
+    await api.reviewResult(task.id,task.work_revision,tag,value);
+    if(!alive(panel))return;
+    task.feedback_tag=value;row.querySelector('.result-trust')?.remove();
+    renderEditor(row,task);
+   }catch{if(alive(panel)){msg.textContent=l[11];select.disabled=save.disabled=false;}}
+  };
+  panel.append(select,save,msg);row.append(panel);
+ }
+}
+globalThis.FolkoopTaskWork=Object.freeze({mountFeedback,render,label,text,notificationText,eventLabel,renderBasis,basisAllowed,basisText});
 })();

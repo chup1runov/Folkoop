@@ -1520,6 +1520,7 @@ function render(){
  if(keepProgress&&progressPane)progressPane.open=true;
  globalThis.FolkoopVolumePrices.watch();
  savings.watch();deals.watch();mountNearby(u);
+ if(u&&!guestDemo&&api?.user()?.id===u.id)globalThis.FolkoopTaskWork?.mountFeedback?.(host,api,u.id,data);
  if(u&&!guestDemo&&api?.user()?.id===u.id)globalThis.FolkoopPhotos?.mount(host,api,u.id,data,selectedCoop,lang(),photoEdits);
  for(const button of host.querySelectorAll('[data-place-tag]')){
   const field=button.form.elements.location;

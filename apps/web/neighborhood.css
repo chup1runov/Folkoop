@@ -610,3 +610,8 @@ html[data-nav-style=icons] #mobileContextDock [data-mobile-action=saved] span,ht
 #networkPanel .gallery-frame.pair img.member-image{width:100%;height:min(40vw,260px)}
 #networkPanel .gallery-tools{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;align-items:center;font-size:13px}
 #networkPanel .gallery-tools button{width:auto;min-width:44px;font-size:14px;padding:6px 9px}
+
+#networkPanel details.result-trust{flex:1 0 100%;grid-column:1/-1;min-width:0;max-width:100%;margin:3px 0;padding:0;border:0;background:none;font-size:.86rem;overflow-wrap:anywhere}
+#networkPanel .result-trust summary{cursor:pointer;min-height:40px;padding:10px 0;box-sizing:border-box;font-weight:600;line-height:1.35;color:var(--ink)}
+#networkPanel .result-trust small{display:block;color:var(--muted);line-height:1.4;margin:3px 0}
+#networkPanel .result-trust select,#networkPanel .result-trust button{width:auto;max-width:100%;min-height:44px;font-size:16px;margin:3px 4px 3px 0;padding:6px 9px;border-radius:10px}
