@@ -1502,6 +1502,8 @@ function render(){
  const showStories=!showSavings&&!showDeals&&u&&['home','me'].includes(r);
  if(u&&['me','home'].includes(r)&&!showSavings&&!showDeals)html='<div class="near-profile-route"><a href="#/together">'+neighborhood.glyph('arrow')+esc(neighborhood.words(lang())[6])+'</a></div>'+html;
  if(showStories)html='<section id="accountStories"></section>'+html;
+ // Keep only active file controls through this synchronous redraw.
+ const photoEdits=host.querySelectorAll(".member-photo[data-photo-edit]");
  host.innerHTML=demoBanner+muraProfilePractice(r)+muraCenterPractice(r)+html+`<p id="netStatus" role="status" aria-live="polite">${esc(notice)}</p>`;
  host.querySelectorAll('form[id^="netPurchase"],[data-coop="resetConfirmation"]').forEach(el=>{el.dataset.roundStamp=purchaseStamp();});
  globalThis.FolkoopPurchaseJourney.watchEstimate();
@@ -1518,7 +1520,7 @@ function render(){
  if(keepProgress&&progressPane)progressPane.open=true;
  globalThis.FolkoopVolumePrices.watch();
  savings.watch();deals.watch();mountNearby(u);
- if(u&&!guestDemo&&api?.user()?.id===u.id)globalThis.FolkoopPhotos?.mount(host,api,u.id,data,selectedCoop,lang());
+ if(u&&!guestDemo&&api?.user()?.id===u.id)globalThis.FolkoopPhotos?.mount(host,api,u.id,data,selectedCoop,lang(),photoEdits);
  for(const button of host.querySelectorAll('[data-place-tag]')){
   const field=button.form.elements.location;
   const tagged=()=>{

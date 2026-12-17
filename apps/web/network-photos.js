@@ -63,11 +63,15 @@ function picture(jpeg,alt){
  const img=node('img');img.src=url(jpeg);img.alt=alt;img.className='member-image';return img;
 }
 let observer;
-function mount(host,api,uid,data,selected,lang){
+function mount(host,api,uid,data,selected,lang,edits=[]){
  observer?.disconnect();
  const t=(labels[lang]||labels.en).split('|'),targets=new Map();
  function add(parent,slot,id,edit=false,compact=false){
   if(!parent||!id)return;
+  // Preserve the original revision for optimistic concurrency. Never transfer a draft across owners.
+  const key=uid+':'+slot+':'+id;
+  const pending=edit&&Array.from(edits).find(el=>el.dataset.photoEdit===key&&!el.isConnected);
+  if(pending){parent.append(pending);return;}
   const box=node('span');box.className='member-photo';box.dataset.slot=slot;
   if(compact)box.classList.add('photo-mini');
   parent.append(box);
@@ -95,6 +99,7 @@ function mount(host,api,uid,data,selected,lang){
   const {box,slot,id,edit,compact}=item;
   const current=()=>box.isConnected&&api.user()?.id===uid;
   if(!current())return;
+  delete box.dataset.photoEdit;
   box.replaceChildren();
   const title=t[slot==='task'||slot==='outcome'?1:0];
   const button=(label,action)=>{
@@ -132,9 +137,14 @@ function mount(host,api,uid,data,selected,lang){
   if(edit){
    const input=node('input');input.type='file';input.accept='image/jpeg,image/png,image/webp';input.hidden=true;
    input.setAttribute('aria-label',title);box.append(input);
-   const pick=button(record?t[3]:'+ '+(slot==='task'||slot==='outcome'?title:t[2]),()=>input.click());
+   const pick=button(record?t[3]:'+ '+(slot==='task'||slot==='outcome'?title:t[2]),()=>{
+    box.dataset.photoEdit=uid+':'+slot+':'+id;
+    input.click();
+   });
+   input.oncancel=()=>{delete box.dataset.photoEdit;};
    input.onchange=async()=>{
     const file=input.files[0];if(!file)return;
+    box.dataset.photoEdit=uid+':'+slot+':'+id;
     input.value='';pick.disabled=true;status.textContent=t[13];
     try{
      const jpeg=await compress(file,slot==='profile');
@@ -142,7 +152,7 @@ function mount(host,api,uid,data,selected,lang){
      box.replaceChildren(picture(jpeg,title),node('small',t[slot==='task'?12:slot==='profile'?11:10]));
      button(t[5],()=>save(jpeg)).className='photo-save';
      button(t[6],()=>render(item,record));status.textContent='';box.append(status);
-    }catch{pick.disabled=false;status.textContent=t[7];}
+    }catch{delete box.dataset.photoEdit;pick.disabled=false;status.textContent=t[7];}
    };
   }
   if(record?.author_id===uid)button(t[4],()=>{if(confirm(t[9]))save(null);});
