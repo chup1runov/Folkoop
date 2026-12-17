@@ -416,6 +416,7 @@ function client(value,{transport=globalThis.fetch?.bind(globalThis),clock=Date.n
   deleteCooperationUpdate(uid){return rpc('fk_delete_cooperation_update',{p_update:id(uid)});},
   createProjectTask(cid,v){return rpc('fk_create_project_task',{p_cooperation:id(cid),p_title:text(v.title,160,1),p_details:text(v.details||'',2000),p_assignee:v.assignee?id(v.assignee):null});},
   setProjectTaskStatus(tid,value){const next=taskStatus(value),args={p_task:id(tid),p_status:next};return next==='done'?trackedRpc('fk_set_project_task_status',args,'project_task_completed'):rpc('fk_set_project_task_status',args);},
+  trustCard(person){return rpc('fk_trust_card',{p_person:id(person)});},
   peerSummary(person){return rpc('fk_peer_summary',{p_person:id(person)});},
   peerOptions(card){return rpc('fk_peer_options',{p_card:id(card)});},
   reviewPeer(item,value){return rpc('fk_peer_review',{p_context:id(item.context),p_edition:item.edition,p_role:item.role,p_person:id(item.person),p_revision:item.revision??null,p_verdict:value});},

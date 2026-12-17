@@ -24,9 +24,12 @@ begin
 
  insert into public.fk_purchase_offers(id,cooperation_id,provider_id,unit_price,currency,min_quantity,delivery_mode) values(o,p,b,10,'SEK',1,'pickup');
  insert into public.fk_purchase_offer_choice(cooperation_id,offer_id,selected_by) values(p,o,a);
- insert into public.fk_purchase_confirmations(cooperation_id,user_id,quantity,decision,decided_at,collected_at)
- select p,id,1,'confirmed',now(),now() from auth.users where id not in(a,b);
+ insert into public.fk_purchase_confirmations(cooperation_id,user_id,quantity,decision,decided_at,collected_at,round_token)
+ select p,id,1,'confirmed',now(),now(),o from auth.users where id<>b;
  insert into public.fk_purchase_process(cooperation_id,stage) values(p,'done') on conflict(cooperation_id) do update set stage='done';
+ update public.fk_purchase_process set round_number=1,round_token=o where cooperation_id=p;
+ insert into public.fk_purchase_rounds(cooperation_id,round_number,reason,unit,unit_price,currency,min_quantity,price_tiers,round_size,confirmed_count,pending_count,declined_count,confirmed_quantity,pledged_quantity)
+ values(p,1,'ordered','kg',10,'SEK',1,'[{"min_quantity":4,"unit_price":8.50}]',4,4,0,0,4,4);
  insert into public.fk_meeting_terms(cooperation_id,version,starts_at,ends_at,place,conditions,minimum_attendees,capacity,parent_updated_at)
  values(m,1,now()-interval '2 hours',now()-interval '1 hour','Test venue','Test conditions',2,6,now());
  insert into public.fk_meeting_responses(cooperation_id,version,user_id,role,confirmed) values(m,1,c,'attendee',true);
@@ -35,10 +38,16 @@ begin
  values(x,1,b,'piece',1,now()-interval '1 day',now()+interval '1 day','Test tools');
  insert into public.fk_room_requests(id,project_id,resource_id,requester_id,resource_owner_id,revision,state,agreed_at,starts_at,ends_at,people,note,booking_quantity,booking_unit,booking_policy_revision,issued,received,return_claimed,return_confirmed)
  values(r,m,x,a,b,1,'agreed',now(),now()-interval '2 hours',now()-interval '1 hour',1,'Test booking',1,'piece',1,1,1,1,1);
+ insert into public.fk_resource_handoff_events(request_id,revision,booking_revision,actor_id,action,quantity,note,command,snapshot,created_at)
+ values(r,1,1,a,'return',1,'Test return','{}','{}',now()-interval '1 hour');
  for u in select id from auth.users order by id desc loop
   set local role authenticated;
   perform set_config('request.jwt.claim.sub',u::text,true);
   perform set_config('request.jwt.claims',json_build_object('session_id',u,'sub',u)::text,true);
+  perform feedback_test.ok(public.fk_trust_card(a) @> '{"purchases":1,"savings":{"SEK":4.5}}','one purchase, no personal savings');
+  if u=a then
+   perform feedback_test.ok(public.fk_trust_card(a) @> '{"timely":1,"returned":1}','exact deadline');
+  end if;
   if u not in(a,b) then
    perform feedback_test.ok(jsonb_array_length(public.fk_peer_options(p))=2,'two roles');
    rev:=public.fk_peer_review(p,0,'organizer',a,null,'yes');
@@ -62,7 +71,14 @@ begin
   end if;
   reset role;
  end loop;
+ update public.fk_resource_handoff_events set created_at=now() where request_id=r;
+ set local role authenticated;
+ perform feedback_test.ok(public.fk_trust_card(a) @> '{"timely":0,"returned":1}','late');
+ reset role;
  update public.fk_room_requests set owner_disputed=true where id=r;
+ set local role authenticated;
+ perform feedback_test.ok(public.fk_trust_card(a) @> '{"timely":0,"returned":0}','disputed');
+ reset role;
  delete from public.fk_meeting_outcomes where cooperation_id=m and user_id=a;
  perform feedback_test.ok(not exists(select from folkoop_private.peer_evidence where context_id in(m,r)),'dispute or missing confirmation');
 end $$;

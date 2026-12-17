@@ -16,6 +16,7 @@ with sync_playwright() as pw:
             const h=document.querySelector('main');
             h.innerHTML='<article class="card personal-identity"></article><article class="card" data-photo-person="worker"></article><article class="coop-task-row" data-photo-task="task"></article>';
             const api={user:()=>({id:uid}),reviewResult:async(...a)=>calls.push(a),
+              trustCard:async id=>({purchases:3,timely:4,returned:5,savings:id==='worker'?{}:{SEK:123456.78,EUR:45}}),
               resultSummary:async id=>({results:2,people:1,helpful:1})};
             FolkoopTaskWork.mountFeedback(h,api,uid,{projectTasks:[{id:'task',status:'done',work_stage:stage,assignee_id:'worker',reviewed_by:'judge',work_revision:3,feedback_tag:tag}]});
           };
@@ -36,6 +37,9 @@ with sync_playwright() as pw:
             page.evaluate("""lang=>{document.documentElement.lang=lang;document.documentElement.dir=['ar','fa'].includes(lang)?'rtl':'ltr';draw('judge')}""",lang)
             for summary in page.locator('summary').all():
                 summary.click()
+            assert page.locator('.trust-grid strong').all_text_contents()[:3]==['2','3','4/5']
+            assert 'SEK' in page.locator('.personal-identity').inner_text()
+            assert '—' in page.locator('[data-photo-person]').inner_text()
             assert '× 1' in page.locator('.personal-identity').inner_text()
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),lang
         print(engine.name,'PASS 11 locales, 320px, permissions, create/edit/withdraw, summary')

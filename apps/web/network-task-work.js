@@ -123,6 +123,19 @@ const feedbackCopy={
  ku:'Karên hevpar|Encamên pejirandî|Nirxîner|Nirxandina dawî ya her kesî di projeyên hevpar de.|Nirxandin|Encama zelal|Alîkariya tîmê|Pêbawer|Ravekirin pêwîst bû|Nirxandinê rake|Tomar bike|Nû bike û dîsa biceribîne|Endamên projeyê dibînin',
  so:'Shaqo wadajir ah|Natiijooyin la aqbalay|Dadka qiimeeyay|Qiimeyntii ugu dambaysay qofkiiba ee mashaariicda la wadaago.|Qiimeyn|Natiijo cad|Caawiyay kooxda|Lagu kalsoon yahay|Sharaxaad u baahday|Ka noqo|Kaydi|Cusboonaysii oo ku celi|Xubnaha mashruuca ayaa arka'
 };
+const trustCopy={
+ ru:'Карточка доверия|Закупок с выдачей|Вещей в срок|Скидка для других|По доступным вам делам. Скидка от базовой цены за полученные товары, без доставки.',
+ en:'Trust card|Group buys delivered|Items on time|Others saved|Visible activity only. Discount from base price on collected goods, excluding delivery.',
+ sv:'Förtroendekort|Slutförda inköp|Saker i tid|Andras rabatt|Synlig aktivitet. Rabatt på hämtade varor jämfört med grundpriset, utan frakt.',
+ uk:'Картка довіри|Видані закупівлі|Речей вчасно|Знижка іншим|Доступні справи. Знижка від базової ціни отриманих товарів без доставки.',
+ es:'Confianza|Compras entregadas|Objetos a tiempo|Ahorro de otros|Actividad visible. Descuento sobre el precio base de bienes recogidos, sin envío.',
+ fi:'Luottamus|Valmiit ostot|Ajallaan|Muiden säästö|Näkyvät tiedot. Noudettujen tuotteiden alennus perushinnasta ilman toimitusta.',
+ bs:'Povjerenje|Završene kupovine|Vraćeno na vrijeme|Ušteda drugih|Vidljivi podaci. Popust na osnovnu cijenu preuzete robe bez dostave.',
+ ku:'Pêbawerî|Kirînên qediyayî|Di wextê de|Erzanî ji bo kesên din|Tenê karên xuya. Erzanî li gorî bihayê bingehîn, bê veguhastin.',
+ so:'Kalsooni|Iibsiyo dhammaaday|Waqtigooda|Kaydka dadka kale|Xogta muuqata. Qiimo dhimista alaabta la qaatay, gaarsiin la’aan.',
+ ar:'بطاقة الثقة|مشتريات مكتملة|إرجاع في الموعد|توفير الآخرين|النشاط المرئي فقط. الخصم من السعر الأساسي للسلع المستلمة دون التوصيل.',
+ fa:'کارت اعتماد|خریدهای تکمیل شده|بازگشت به موقع|صرفه‌جویی دیگران|فعالیت قابل مشاهده. تخفیف از قیمت پایه کالای دریافتی بدون ارسال.'
+};
 const peerCopy={
  ru:'Надёжность|Организатор закупки|Поставщик|Организатор встречи|Владелец вещи|Получатель|Договорённости выполнены?|Да|Частично|Нет|Нужно 3 автора|Оставить отзыв|Мой отзыв',
  en:'Reliability|Purchase organizer|Supplier|Meeting host|Lender|Borrower|Were commitments met?|Yes|Partly|No|3 reviewers needed|Review|My review',
@@ -212,21 +225,34 @@ function mountFeedback(host,api,uid,data,selected){
  function summary(parent,id){
   if(!parent||!id)return;
   const panel=el('details'),body=el('div');
-  panel.className='result-trust';panel.append(el('summary',l[0]),body);parent.append(panel);
+  const labels=(trustCopy[document.documentElement.lang]||trustCopy.en).split('|');
+  panel.className='result-trust';panel.append(el('summary',api.trustCard?labels[0]:l[0]),body);parent.append(panel);
   body.setAttribute('role','status');
   let loading=false;
   panel.ontoggle=async()=>{
    if(!panel.open||loading||!alive(panel))return;
    loading=true;body.textContent='…';
    try{
-    const stats=await api.resultSummary(id);
+    const [stats,trust]=await Promise.all([api.resultSummary(id),api.trustCard?.(id).catch(()=>null)]);
     if(!alive(panel))return;
     if(!stats||!Number.isInteger(stats.results))throw Error('INVALID_RESPONSE');
-    body.textContent=l[1]+' '+stats.results+' · '+l[2]+' '+stats.people;
+    body.replaceChildren();
+    if(trust&&Number.isInteger(trust.purchases)){
+     const grid=el('div');grid.className='trust-grid';
+     const money=Object.entries(trust.savings).map(([code,n])=>n.toLocaleString(document.documentElement.lang)+' '+code);
+     for(const [name,value] of [[l[1],stats.results],[labels[1],trust.purchases],
+      [labels[2],trust.returned?trust.timely+'/'+trust.returned:'—'],[labels[3],money.join(' · ')||'—']]){
+      const cell=el('div');cell.append(el('strong',String(value)),el('small',name));grid.append(cell);
+     }
+     body.append(grid,el('small',labels[4]),el('div',l[2]+' '+stats.people));
+    }else{
+     body.textContent=l[1]+' '+stats.results+' · '+l[2]+' '+stats.people;
+     if(api.trustCard)body.append(el('small',l[11]));
+    }
     keys.forEach((key,i)=>{if(stats[key])body.append(el('div',l[5+i]+' × '+stats[key]));});
     body.append(el('small',l[3]));
     if(api.peerSummary){
-     const peers=await api.peerSummary(id);
+     const peers=await api.peerSummary(id).catch(()=>{body.append(el('small',l[11]));return {};});
      for(const role of roles)if(peers[role])body.append(el('div',roleName(role)+' · '+split(peers[role])));
     }
    }catch{if(alive(panel))body.textContent=l[11];}finally{loading=false;}
