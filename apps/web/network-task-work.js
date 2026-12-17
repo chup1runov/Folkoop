@@ -123,6 +123,60 @@ const feedbackCopy={
  ku:'Karên hevpar|Encamên pejirandî|Nirxîner|Nirxandina dawî ya her kesî di projeyên hevpar de.|Nirxandin|Encama zelal|Alîkariya tîmê|Pêbawer|Ravekirin pêwîst bû|Nirxandinê rake|Tomar bike|Nû bike û dîsa biceribîne|Endamên projeyê dibînin',
  so:'Shaqo wadajir ah|Natiijooyin la aqbalay|Dadka qiimeeyay|Qiimeyntii ugu dambaysay qofkiiba ee mashaariicda la wadaago.|Qiimeyn|Natiijo cad|Caawiyay kooxda|Lagu kalsoon yahay|Sharaxaad u baahday|Ka noqo|Kaydi|Cusboonaysii oo ku celi|Xubnaha mashruuca ayaa arka'
 };
+const posterCopy={
+ ru:'Картинка|Текст|Сохранить PNG',en:'Image|Text|Save PNG',sv:'Bild|Text|Spara PNG',
+ uk:'Зображення|Текст|Зберегти PNG',es:'Imagen|Texto|Guardar PNG',fi:'Kuva|Teksti|Tallenna PNG',
+ bs:'Slika|Tekst|Sačuvaj PNG',ku:'Wêne|Nivîs|PNG tomar bike',so:'Sawir|Qoraal|Kaydi PNG',
+ ar:'صورة|نص|حفظ PNG',fa:'تصویر|متن|ذخیره PNG'
+};
+// Only selected aggregate labels and values enter the drawing surface.
+function drawMonthPoster(canvas,month,year,items){
+ const c=canvas.getContext('2d'),ink='#141232',mint='#84ffcf',pink='#ff97ca',lemon='#ecff70',ivory='#fff9eb';
+ canvas.width=1080;canvas.height=1920;
+ c.fillStyle=ink;c.fillRect(0,0,1080,1920);
+ function text(value,x,y,size,color,width=920,weight=800){
+  c.font=weight+' '+size+'px Arial, sans-serif';c.fillStyle=color;c.textAlign='center';c.textBaseline='middle';
+  c.fillText(String(value),x,y,width);
+ }
+ function spark(x,y,r,color){
+  c.save();c.translate(x,y);c.fillStyle=color;c.beginPath();c.moveTo(0,-r);
+  for(let i=0;i<4;i++){c.quadraticCurveTo(0,0,r,0);c.rotate(Math.PI/2);}
+  c.fill();c.restore();
+ }
+ function loops(x,y,color){
+  c.strokeStyle=color;c.lineWidth=27;
+  for(let i=0;i<7;i++){
+   c.beginPath();c.ellipse(x,y,620-i*45,295-i*32,-.44,0,Math.PI*2);c.stroke();
+  }
+ }
+ loops(100,0,'#7057ff');loops(963,1920,'#7057ff');
+ spark(875,140,110,pink);spark(211,1770,106,mint);
+ text('FOLKOOP    /    '+year,540,313,45,ivory);
+ text(month,540,439,134,ivory,900);
+ const cy=items.length===1?1010:items.length===2?916:821;
+ const radius=items.length===1?494:items.length===2?440:394;
+ c.fillStyle=mint;c.beginPath();
+ for(let i=0;i<720;i++){
+  const a=i*Math.PI/360,r=radius*(1+.047*Math.sin(16*a));
+  c.lineTo(540+1.15*r*Math.cos(a),cy+.77*r*Math.sin(a));
+ }
+ c.closePath();c.fill();
+ spark(106,cy-203,84,lemon);spark(955,cy+180,91,pink);
+ const [label,value]=items[0],parts=String(value).split(' · ');
+ text(label,540,cy-127,54,ink,740,700);
+ const rows=Math.min(4,parts.length);
+ for(let i=0;i<rows;i++){
+  const row=parts.filter((_,j)=>j%rows===i).join(' · ');
+  text(row,540,cy+52+(i-(rows-1)/2)*(225/rows),rows===1?164:194/rows,ink,730);
+ }
+ const top=items.length===2?1320:1180;
+ items.slice(1).forEach(([name,n],i)=>{
+  const y=top+i*145;
+  c.fillStyle=[lemon,pink,ivory][i];c.beginPath();c.roundRect(90,y,900,128,64);c.fill();
+  text(name,432,y+65,52,ink,590,700);text(n,860,y+65,82,ink,195);
+ });
+ text('folkoop.pages.dev',540,1680,40,ivory,550,600);
+}
 const monthCopy={
  ru:'Твой % в FOLKOOP|Впервые вместе|Общих дел|Выбери, чем поделиться|Поделиться|Скопировать|Скопировано|Пока нет подтверждённых дел|Мой % в FOLKOOP|За всё время|Впервые вместе — первое общее дело в доступной истории.',
  en:'Your % in FOLKOOP|New collaborators|Shared activities|Choose what to share|Share|Copy|Copied|No verified activity yet|My % in FOLKOOP|All time|New means your first shared activity on record.',
@@ -314,16 +368,47 @@ function mountFeedback(host,api,uid,data,selected){
     send.type=copy.type='button';
     const amounts=Object.entries(m.saved).filter(([c,n])=>/^[A-Z]{3}$/.test(c)&&Number.isFinite(n)&&n>0);
     const metrics=[[w[1],amounts.map(([c,n])=>money(n,c)).join(' · ')],[t[1],m.newcomers],[t[2],m.deals],[w[3],m.people]];
+    const words=(posterCopy[lang]||posterCopy.en).split('|');
+    const modes=el('div'),imageMode=el('button',words[0]),textMode=el('button',words[1]);
+    const canvas=el('canvas'),save=el('button',words[2]);
+    modes.className='poster-modes';modes.append(imageMode,textMode);
+    imageMode.type=textMode.type=save.type='button';canvas.setAttribute('role','img');
+    let image=true,file=null,generation=0;
+    imageMode.onclick=()=>{image=true;refresh();};
+    textMode.onclick=()=>{image=false;refresh();};
+    save.onclick=()=>{
+     if(!file||!alive(report))return;
+     const link=el('a'),url=URL.createObjectURL(file);
+     link.href=url;link.download=file.name;document.body.append(link);link.click();link.remove();
+     setTimeout(()=>URL.revokeObjectURL(url),60000);
+    };
     function refresh(){
-     const lines=[];
-     for(const box of grid.querySelectorAll('input:checked')){
-      const [name,value]=metrics[Number(box.value)];
-      lines.push(name+' · '+value);
+     const selected=Array.from(grid.querySelectorAll('input:checked'),box=>metrics[Number(box.value)]);
+     const token=++generation;
+     file=null;status.textContent='';
+     preview.value=[t[8].replace('%',format(key,true)),...selected.map(([n,v])=>n+' · '+v)].join('\n');
+     modes.hidden=!selected.length;
+     preview.hidden=copy.hidden=image||modes.hidden;
+     canvas.hidden=save.hidden=!image||modes.hidden;
+     send.hidden=preview.hidden||!navigator.share;
+     imageMode.setAttribute('aria-pressed',String(image));textMode.setAttribute('aria-pressed',String(!image));
+     if(canvas.hidden){canvas.width=1;return;}
+     save.disabled=true;
+     function failed(){
+      if(token!==generation)return;
+      image=false;refresh();status.textContent=l[11];
      }
-     preview.value=[t[8].replace('%',format(key,true)),...lines].join('\n');
-     preview.hidden=copy.hidden=!lines.length;
-     send.hidden=!lines.length||!navigator.share;
-     status.textContent='';
+     try{
+      canvas.setAttribute('aria-label',preview.value);
+      drawMonthPoster(canvas,format(key,false),key.slice(0,4),selected);
+      canvas.toBlob(blob=>{
+       if(token!==generation||!alive(canvas))return;
+       if(!blob){failed();return;}
+       file=new File([blob],'FOLKOOP-'+key+'.png',{type:'image/png'});
+       save.disabled=false;
+       try{send.hidden=!(navigator.share&&navigator.canShare?.({files:[file]}));}catch{send.hidden=true;}
+      },'image/png');
+     }catch{failed();}
     }
     metrics.forEach(([name,value],i)=>{
      const tile=el('label'),check=el('input');
@@ -336,10 +421,14 @@ function mountFeedback(host,api,uid,data,selected){
      try{await navigator.clipboard.writeText(preview.value);status.textContent=t[6];}catch{fallback();}
     };
     send.onclick=async()=>{
-     if(!alive(report)||preview.hidden)return;
+     if(!alive(report)||send.hidden)return;
+     if(image){
+      if(file)try{await navigator.share({files:[file]});}catch(err){if(err.name!=='AbortError')status.textContent=words[2];}
+      return;
+     }
      try{await navigator.share({text:preview.value});}catch(err){if(err.name!=='AbortError')fallback();}
     };
-    content.append(el('small',t[3]),grid,el('small',t[10]),preview,send,copy,status);refresh();
+    content.append(el('small',t[3]),grid,el('small',t[10]),modes,canvas,preview,send,save,copy,status);refresh();
    }
    picker.onchange=show;show();
    report.ontoggle=()=>{if(!report.open)show();};

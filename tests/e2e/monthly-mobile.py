@@ -17,6 +17,7 @@ with sync_playwright() as pw:
               const h=document.querySelector('main');
               h.innerHTML='<article class="card personal-identity"></article><article data-photo-person="other"></article>';
               window.sent=[];
+              Object.defineProperty(navigator,'canShare',{configurable:true,value:d=>d.files?.[0]?.type==='image/png'});
               Object.defineProperty(navigator,'share',{configurable:true,value:async data=>sent.push(data)});
               Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>sent.push({text})}});
               const api={user:()=>({id:'me'}),myBenefits:async()=>({saved:{},earned:999999,people:1,received:1,
@@ -34,15 +35,33 @@ with sync_playwright() as pw:
                 assert 'Твой декабрь' in panel.locator('summary').inner_text()
             assert panel.locator('textarea').is_hidden()
             panel.locator('label').nth(2).click()
+            poster=panel.locator('canvas')
+            poster.wait_for()
+            assert 'PRIVATE' not in poster.get_attribute('aria-label') and 'SEK' not in poster.get_attribute('aria-label')
+            panel.locator('button').nth(2).click()
+            assert page.evaluate("""async()=>{const {files}=sent.pop(),f=files[0],img=new Image();
+              img.src=URL.createObjectURL(f);await img.decode();
+              return files.length===1 && f.name==='FOLKOOP-2026-12.png' && img.width===1080 && img.height===1920}""")
+            panel.locator('.poster-modes button').last.click()
             preview=panel.locator('textarea').input_value()
             assert len(preview.splitlines())==2 and 'PRIVATE' not in preview and 'SEK' not in preview
-            panel.locator('button').first.click()
+            panel.locator('button').nth(2).click()
             assert page.evaluate('sent')==[{'text':preview}]
             panel.locator('label').first.click()
             panel.locator('button').last.click()
             assert 'SEK' in page.evaluate('sent[1].text') and 'EUR' in page.evaluate('sent[1].text')
             assert page.evaluate('document.documentElement.scrollWidth<=320')
+            panel.locator('label').nth(1).click()
+            panel.locator('label').nth(3).click()
+            page.evaluate("Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>false})")
+            panel.locator('.poster-modes button').first.click()
+            with page.expect_download() as info:
+                panel.locator('button').nth(3).click()
+            assert info.value.suggested_filename=='FOLKOOP-2026-12.png'
+            assert panel.locator('button').nth(2).is_hidden()
+            assert page.evaluate('document.documentElement.scrollWidth<=320')
             panel.locator('select').select_option('2026-11')
+            assert poster.is_hidden()
             assert panel.locator('textarea').is_hidden() and panel.locator('input').first.is_disabled()
             panel.locator('label').last.click()
             panel.locator('summary').click()

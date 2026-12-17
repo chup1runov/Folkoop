@@ -632,3 +632,7 @@ html[data-nav-style=icons] #mobileContextDock [data-mobile-action=saved] span,ht
 #networkPanel .month-report input[type=checkbox]{float:inline-end;width:17px;height:17px;min-height:0;margin:0;accent-color:#087365}
 #networkPanel .month-report textarea{box-sizing:border-box;width:100%;font-size:16px;resize:vertical}
 #networkPanel .month-report [hidden]{display:none}
+#networkPanel .month-report canvas{display:block;width:min(100%,180px,23vh);height:auto;margin:8px auto;border-radius:13px;box-shadow:0 4px 14px #0002}
+#networkPanel .poster-modes{display:flex;padding:3px;border-radius:13px;background:color-mix(in srgb,currentColor 8%,transparent)}
+#networkPanel .poster-modes button{flex:1;min-width:0;margin:0;padding:5px;border:0;background:transparent;color:inherit;font-size:.9rem;overflow-wrap:anywhere}
+#networkPanel .poster-modes button[aria-pressed=true]{background:#12635e;color:white}
