@@ -139,6 +139,28 @@ try{
  await expectBlockedBuyer("select public.fk_finish_purchase($1,'')",[returned],'RESULT_NOTE_REQUIRED');
  assert.equal((await db.query("select stage from public.fk_purchase_process where cooperation_id=$1",[returned])).rows[0].stage,'distributing');
  console.log('PASS concurrent undo requires explicit reason for incomplete collection');
+ {
+ const {rows:[device]}=await db.query("insert into auth.sessions(id,user_id) values(gen_random_uuid(),$1) returning id",[member]);
+ await db.query("insert into auth.sessions(id,user_id) values($1,$1),($2,$2) on conflict do nothing",[member,owner]);
+ const syncCheers="select public.fk_sync_cheers(null) as result";
+ await begin(a,member);
+ assert.deepEqual((await a.query(syncCheers)).rows[0].result.fresh,[]);
+ await a.query("select public.fk_mark_purchase_collected($1,true,'')",[returned]);await a.query('commit');
+ await begin(a,owner);
+ await a.query("select public.fk_finish_purchase($1,'')",[returned]);await a.query('commit');
+ await begin(a,member);await begin(b,member);
+ await b.query("select set_config('request.jwt.claims',$1,true)",[JSON.stringify({sub:member,session_id:device.id})]);
+ const first=(await a.query(syncCheers)).rows[0].result;
+ const other=b.query(syncCheers);
+ await blocked(db,b);await a.query('commit');
+ const second=(await other).rows[0].result;await b.query('commit');
+ assert.deepEqual(first.fresh,[0]);assert.deepEqual(second.fresh,[]);
+ assert.equal(first.cheers.length,1);assert.deepEqual(first.cheers,second.cheers);
+ await begin(a,owner);
+ assert.equal((await a.query('select * from public.fk_cheer_history')).rowCount,0);
+ await a.query('rollback');
+ console.log('PASS concurrent devices: one celebration, shared history, isolated owner');
+ }
  if(process.env.FK_PHOTO_BROWSER_MODULE){
   const {checkPhotos}=await import('../../tests/e2e/photos-postgres-browser.mjs');
   await checkPhotos({db,connect,owner,member});
@@ -147,5 +169,5 @@ try{
   const {checkPurchaseBrowser}=await import('../../tests/e2e/purchase-postgres-browser.mjs');
   await checkPurchaseBrowser({connect,db,owner,member,cid});
  }
- console.log(JSON.stringify({result:'passed',migrations,tests,concurrentCases:7,engine:'PostgreSQL 17.11',limits:['Synthetic auth schema/claims, no hosted Supabase Auth','Loopback disposable database; not deployment evidence']}));
+ console.log(JSON.stringify({result:'passed',migrations,tests,concurrentCases:8,engine:'PostgreSQL 17.11',limits:['Synthetic auth schema/claims, no hosted Supabase Auth','Loopback disposable database; not deployment evidence']}));
 }catch(e){console.error(e.stack);process.exitCode=1;}finally{for(const c of clients)await c.end().catch(()=>{});if(started)execFileSync(join(bin,'pg_ctl'),['-D',join(folder,'data'),'-m','fast','-w','stop'],{stdio:'pipe'});console.log('Disposable cluster stopped:',folder);}

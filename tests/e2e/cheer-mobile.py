@@ -71,5 +71,28 @@ with sync_playwright() as pw:
             page.locator('.my-medals .medal-share button').last.click()
         assert info.value.suggested_filename=='FOLKOOP-badge-1-3.png'
         assert page.locator('.my-medals .medal-share button').first.is_hidden()
+        page.evaluate("""()=>{
+          window.syncDraw=(first)=>{
+            const h=document.querySelector('main');
+            document.documentElement.lang='ru';document.documentElement.dir='ltr';
+            h.innerHTML='<article class="card personal-identity"></article>';
+            const api={user:()=>({id:'mine'}),myMedals:async()=>null,myBenefits:async()=>({history:[],saved:{},earned:null,people:0,received:0}),
+              syncCheers:async legacy=>{
+                window.imported=legacy;
+                return {counts:[3,0,0,0,0,0],fresh:first?[0]:[],cheers:[{id:0,level:2,at:'2026-12-17T10:00:00Z'}]};
+              }};
+            FolkoopTaskWork.mountFeedback(h,api,'mine',{profile:{id:'mine'}});
+          };
+          localStorage.setItem('folkoop-medals-seen-v1:mine','[1,0,0,0,0,0]');
+          syncDraw(true);
+        }""")
+        note.wait_for()
+        assert page.evaluate('imported')==[1,0,0,0,0,0]
+        page.evaluate("localStorage.clear();syncDraw(false)")
+        page.locator('.my-benefits > summary').click()
+        page.locator('.my-medals > summary').click()
+        page.locator('.cheer-log summary').click()
+        assert 'Серебро' in page.locator('.cheer-log').inner_text()
+        assert not note.count() and page.evaluate('imported===null && document.documentElement.scrollWidth<=320')
         print(engine.name,'PASS')
         browser.close()

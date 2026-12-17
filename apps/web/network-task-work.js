@@ -484,12 +484,24 @@ function mountFeedback(host,api,uid,data,selected){
    };
    return menu;
   }
-  let greeting,requestNo=0;
+  let greeting,requestNo=0,pending;
+  function accountMedals(){
+   if(!api.syncCheers)return api.myMedals?.();
+   if(!pending){
+    let legacy=null;
+    try{
+     const old=JSON.parse(localStorage.getItem('folkoop-medals-seen-v1:'+uid));
+     if(Array.isArray(old)&&old.length===6&&old.every(n=>Number.isInteger(n)&&n>=0&&n<=4))legacy=old;
+    }catch{}
+    pending=api.syncCheers(legacy).catch(()=>api.myMedals?.()).finally(()=>{pending=null;});
+   }
+   return pending;
+  }
   async function checkMedals(){
    const token=++requestNo;
-   const state=await api.myMedals?.().catch(()=>null);
+   const state=await accountMedals()?.catch(()=>null);
    if(!alive(panel)||token!==requestNo||!Array.isArray(state?.counts)||state.counts.length!==6)return state;
-   const ranks=medalRanks(state.counts),fresh=newMedals(uid,ranks);
+   const ranks=medalRanks(state.counts),fresh=api.syncCheers?(state.fresh||[]):newMedals(uid,ranks);
    if(!fresh.length)return state;
    greeting?.remove();
    const note=el('aside'),face=el('img'),close=el('button','×'),line=el('div'),actions=el('div');
@@ -569,6 +581,17 @@ function mountFeedback(host,api,uid,data,selected){
      }catch{status.textContent=l[11];}finally{busy=false;update();}
     };
    }else if(!state?.published)collection.append(el('small',state?levels[7]:l[11]));
+   if(state?.cheers?.length){
+    const history=el('details'),caption=({ru:'Поздравления Муры',en:'Mura’s congratulations',sv:'Grattis från Mura',uk:'Вітання Мури',es:'Felicitaciones de Mura',fi:'Muran onnittelut',bs:'Čestitke od Mure',ku:'Pîrozbahiyên Mura',so:'Hambalyada Mura',ar:'تهاني مورا',fa:'تبریک‌های مورا'})[lang]||'Mura';
+    history.className='cheer-log';history.append(el('summary',caption+' · '+state.cheers.length));
+    for(const entry of state.cheers){
+     const row=el('div'),date=el('time',new Date(entry.at).toLocaleDateString(lang));
+     date.dateTime=entry.at;
+     row.append(rankedIcon(entry.id,entry.level),el('span',names[entry.id+3]+' · '+levels[entry.level-1]),date);
+     history.append(row);
+    }
+    collection.append(history);
+   }
    return collection;
   }
   function monthReport(months){

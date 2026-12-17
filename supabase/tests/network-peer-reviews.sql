@@ -50,6 +50,9 @@ begin
     @> '{"saved":{"SEK":1.5},"people":3,"deals":1,"newcomers":3}','one order, three new people, own savings');
    perform feedback_test.ok(public.fk_my_benefits() @> '{"saved":{"SEK":1.5},"people":3,"received":1}','own discount and other buyers');
    perform public.fk_save_profile('QA owner','','',false);
+   perform feedback_test.ok(public.fk_sync_cheers('{1,0,0,0,0,0}')->'fresh'='[1]','legacy device migration');
+   perform feedback_test.ok(public.fk_sync_cheers('{0,0,0,0,0,0}')->'fresh'='[]','second device cannot reset history');
+   perform feedback_test.ok(jsonb_array_length(public.fk_sync_cheers(null)->'cheers')=1,'history persists');
    perform public.fk_save_public_page(0,true,'{"name":"QA owner"}',array['name']);
    perform feedback_test.ok(public.fk_my_medals()->'counts'='[1,1,0,0,3,150]'::jsonb,'one order and three people');
    perform feedback_test.ok((select not content?'medals' from public.fk_public_pages where id=a),'private default');

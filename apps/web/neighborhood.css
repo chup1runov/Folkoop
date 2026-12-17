@@ -666,3 +666,7 @@ html[data-nav-style=icons] #mobileContextDock [data-mobile-action=saved] span,ht
  #networkPanel .medal-cheer svg{animation:medal-arrive .52s ease-out both}
  @keyframes medal-arrive{0%{transform:scale(.62) rotate(-18deg)}65%{transform:scale(1.12) rotate(5deg)}100%{transform:scale(1) rotate(0)}}
 }
+#networkPanel details.cheer-log{background:none;border:0;padding:0;margin:3px 0}
+#networkPanel .cheer-log>div{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:6px;border-top:1px solid var(--line);padding:5px 0;font-size:.81rem;overflow-wrap:anywhere}
+#networkPanel .cheer-log svg{width:32px;height:32px}
+#networkPanel .cheer-log time{color:var(--muted);font-size:.75rem}
