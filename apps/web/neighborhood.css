@@ -615,3 +615,6 @@ html[data-nav-style=icons] #mobileContextDock [data-mobile-action=saved] span,ht
 #networkPanel .result-trust summary{cursor:pointer;min-height:40px;padding:10px 0;box-sizing:border-box;font-weight:600;line-height:1.35;color:var(--ink)}
 #networkPanel .result-trust small{display:block;color:var(--muted);line-height:1.4;margin:3px 0}
 #networkPanel .result-trust select,#networkPanel .result-trust button{width:auto;max-width:100%;min-height:44px;font-size:16px;margin:3px 4px 3px 0;padding:6px 9px;border-radius:10px}
+#networkPanel details.peer-vote{border-top:1px solid var(--line);font-size:.9rem}
+#networkPanel .peer-vote button[aria-pressed=true]{opacity:1;outline:2px solid currentColor}
+#networkPanel .peer-rating summary,#networkPanel .peer-vote summary{white-space:normal;overflow-wrap:anywhere;min-height:44px}

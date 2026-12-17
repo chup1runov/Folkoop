@@ -123,11 +123,92 @@ const feedbackCopy={
  ku:'Karên hevpar|Encamên pejirandî|Nirxîner|Nirxandina dawî ya her kesî di projeyên hevpar de.|Nirxandin|Encama zelal|Alîkariya tîmê|Pêbawer|Ravekirin pêwîst bû|Nirxandinê rake|Tomar bike|Nû bike û dîsa biceribîne|Endamên projeyê dibînin',
  so:'Shaqo wadajir ah|Natiijooyin la aqbalay|Dadka qiimeeyay|Qiimeyntii ugu dambaysay qofkiiba ee mashaariicda la wadaago.|Qiimeyn|Natiijo cad|Caawiyay kooxda|Lagu kalsoon yahay|Sharaxaad u baahday|Ka noqo|Kaydi|Cusboonaysii oo ku celi|Xubnaha mashruuca ayaa arka'
 };
-function mountFeedback(host,api,uid,data){
+const peerCopy={
+ ru:'Надёжность|Организатор закупки|Поставщик|Организатор встречи|Владелец вещи|Получатель|Договорённости выполнены?|Да|Частично|Нет|Нужно 3 автора|Оставить отзыв|Мой отзыв',
+ en:'Reliability|Purchase organizer|Supplier|Meeting host|Lender|Borrower|Were commitments met?|Yes|Partly|No|3 reviewers needed|Review|My review',
+ sv:'Pålitlighet|Inköpsansvarig|Leverantör|Mötesvärd|Utlånare|Låntagare|Hölls avtalet?|Ja|Delvis|Nej|3 omdömen krävs|Ge omdöme|Mitt omdöme',
+ uk:'Надійність|Організатор закупівлі|Постачальник|Організатор зустрічі|Власник речі|Отримувач|Домовленості виконано?|Так|Частково|Ні|Потрібні 3 автори|Залишити відгук|Мій відгук',
+ fi:'Luotettavuus|Ostojärjestäjä|Toimittaja|Kokouksen vetäjä|Lainaaja|Lainansaaja|Pidettiinkö lupaukset?|Kyllä|Osittain|Ei|Tarvitaan 3 arvioijaa|Arvioi|Oma arvio',
+ es:'Fiabilidad|Organizador de compra|Proveedor|Anfitrión|Prestamista|Prestatario|¿Se cumplió lo acordado?|Sí|En parte|No|Se requieren 3 autores|Valorar|Mi valoración',
+ ar:'الموثوقية|منظم الشراء|المورد|منظم اللقاء|المعير|المستعير|هل تم الوفاء بالاتفاق؟|نعم|جزئياً|لا|يلزم ٣ مقيّمين|قيّم|تقييمي',
+ fa:'اعتماد|مسئول خرید|تأمین‌کننده|میزبان|امانت‌دهنده|امانت‌گیرنده|توافق رعایت شد؟|بله|تا حدی|خیر|۳ ارزیاب لازم است|ارزیابی|نظر من',
+ bs:'Pouzdanost|Organizator kupovine|Dobavljač|Domaćin|Vlasnik|Korisnik|Dogovor ispunjen?|Da|Djelimično|Ne|Potrebna su 3 autora|Ocijeni|Moja ocjena',
+ ku:'Pêbawerî|Rêxistînerê kirînê|Dabînker|Mêvandar|Deynker|Deyngir|Peyman pêk hat?|Erê|Hinek|Na|3 nirxîner lazim in|Binirxîne|Nirxa min',
+ so:'Kalsooni|Qabanqaabiyaha iibsiga|Alaab-qeybiye|Martigeliye|Amaahiye|Amaahde|Heshiiska ma la fuliyay?|Haa|Qayb|Maya|3 qof ayaa loo baahan yahay|Qiimee|Qiimayntayda'
+};
+function mountFeedback(host,api,uid,data,selected){
  const l=(feedbackCopy[document.documentElement.lang]||feedbackCopy.en).split('|');
  const keys=['clear','helpful','reliable','clarify'];
  const el=(name,value)=>{const e=document.createElement(name);if(value)e.textContent=value;return e;};
  const alive=e=>e.isConnected&&api.user()?.id===uid;
+ const words=(peerCopy[document.documentElement.lang]||peerCopy.en).split('|');
+ const roles=['organizer','supplier','host','lender','borrower'];
+ const roleName=key=>words[roles.indexOf(key)+1];
+ const split=s=>[s.yes,s.partial,s.n-s.yes-s.partial].map((v,i)=>words[i+7]+' '+v).join(' · ');
+ const labels=[];
+ function reliability(parent,person,role,lazy=false){
+  if(!parent||!person||!role||!api.peerSummary)return;
+  const panel=el('details'),title=el('summary',roleName(role)+' · '+words[0]),body=el('small');
+  panel.className='result-trust peer-rating';panel.append(title,body);parent.append(panel);
+  let request=0;
+  async function refresh(){
+   const token=++request;
+   body.textContent='…';
+   try{
+    const stats=await api.peerSummary(person);
+    if(!alive(panel)||token!==request)return;
+    const s=stats[role];
+    title.textContent=roleName(role)+' · '+(s?words[7]+' '+s.yes+'/'+s.n:words[10]);
+    body.textContent=words[6]+' '+(s?split(s):words[10]);
+   }catch{if(alive(panel)&&token===request){title.textContent=roleName(role)+' · '+words[0];body.textContent=l[11];}}
+  }
+  labels.push({person,refresh});
+  panel.ontoggle=()=>{if(panel.open)refresh();};
+  if(!lazy)refresh();
+ }
+ function editor(parent,item){
+  const panel=el('details'),title=el('summary'),actions=el('div'),msg=el('small');
+  const name=[...(data.directory||[]),...(data.chatProfiles||[])].find(p=>p.id===item.person)?.name;
+  const label=item.role==='host'?new Date(item.label).toLocaleString():item.label;
+  const verdicts=['yes','partial','no'];
+  panel.className='result-trust peer-vote';msg.setAttribute('role','status');
+  panel.append(title,el('small',[name,label].filter(Boolean).join(' · ')),el('div',words[6]),actions,msg);
+  parent.append(panel);
+  function draw(){
+   title.textContent=roleName(item.role)+' · '+(item.verdict?words[12]+' — '+words[7+verdicts.indexOf(item.verdict)]:words[11]);
+   actions.replaceChildren();
+   [...verdicts,null].forEach((value,i)=>{
+    if(!value&&!item.verdict)return;
+    const b=el('button',value?words[7+i]:l[9]);
+    b.type='button';b.disabled=value===item.verdict;
+    b.setAttribute('aria-pressed',String(b.disabled));
+    b.onclick=async()=>{
+     if(!alive(panel))return;
+     for(const btn of actions.children)btn.disabled=true;
+     msg.textContent='…';
+     try{
+      const rev=await api.reviewPeer(item,value);
+      if(!alive(panel))return;
+      item.revision=rev;item.verdict=value;
+      msg.textContent='';panel.open=false;
+      labels.filter(x=>x.person===item.person).forEach(x=>x.refresh());
+     }catch{msg.textContent=l[11];}
+     draw();
+    };
+    actions.append(b);
+   });
+  }
+  draw();
+ }
+ const card=host.querySelector('.coop-summary');
+ const coop=data.cooperations?.find(c=>c.id===selected);
+ if(card&&coop&&api.peerOptions){
+  reliability(card,coop.owner_id,({purchase:'organizer',resource:'lender',project:'host'})[coop.kind]);
+  for(const node of host.querySelectorAll('[data-review-provider]'))reliability(node,node.dataset.reviewProvider,'supplier',true);
+  api.peerOptions(selected).then(items=>{
+   if(alive(card))items.forEach(item=>editor(card,item));
+  }).catch(()=>{if(alive(card))card.append(el('small',words[11]+' · '+l[11]));});
+ }
  function summary(parent,id){
   if(!parent||!id)return;
   const panel=el('details'),body=el('div');
@@ -144,6 +225,10 @@ function mountFeedback(host,api,uid,data){
     body.textContent=l[1]+' '+stats.results+' · '+l[2]+' '+stats.people;
     keys.forEach((key,i)=>{if(stats[key])body.append(el('div',l[5+i]+' × '+stats[key]));});
     body.append(el('small',l[3]));
+    if(api.peerSummary){
+     const peers=await api.peerSummary(id);
+     for(const role of roles)if(peers[role])body.append(el('div',roleName(role)+' · '+split(peers[role])));
+    }
    }catch{if(alive(panel))body.textContent=l[11];}finally{loading=false;}
   };
  }

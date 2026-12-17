@@ -75,7 +75,8 @@ test('explicit all-device logout revokes globally; normal logout remains local',
 test('export traverses bounded actor-filtered pages without claiming a full account copy',async()=>{
  const s=setup((url,o)=>o.headers.Prefer==='count=exact'?new Response(JSON.stringify((url.includes('fk_contribution_terms?')||url.includes('fk_resource_booking_policies?'))?[]:url.includes('fk_meeting_responses?')?[{cooperation_id:cid,version:1,user_id:uid,role:'attendee',terms:null}]:url.includes('fk_project_document_consents?')?[{document_id:cid,cooperation_id:cid,revision:1,user_id:uid,document:null}]:[{synthetic:true}]),{headers:{'content-type':'application/json','content-range':(url.includes('fk_contribution_terms?')||url.includes('fk_resource_booking_policies?'))?'*/0':url.includes('fk_messages?')?'0-0/3':'0-0/1'}}):null);
  await s.login();const result=await s.c.exportOwn();
- assert.equal(result.manifest.sections.length,51);
+ assert.equal(result.manifest.sections.length,52);
+ assert.ok(Array.isArray(result.peerReviews));
  assert(s.calls.some(x=>x.url.includes('/fk_photos?')&&x.url.includes('author_id=eq.'+uid)));
  assert(Array.isArray(result.photos));
  assert.equal(result.manifest.sections.find(x=>x.collection==='fk_purchase_price_watches').coverage,'visible-query-complete');
