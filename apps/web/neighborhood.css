@@ -650,3 +650,19 @@ html[data-nav-style=icons] #mobileContextDock [data-mobile-action=saved] span,ht
 #networkPanel .medal-picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
 #networkPanel .medal-picks label{display:flex;align-items:center;gap:5px;min-height:44px;font-size:.8rem;overflow-wrap:anywhere;line-height:1.2}
 #networkPanel .medal-picks input{flex:0 0 18px;width:18px;height:18px;min-height:0;margin:0;accent-color:#087365}
+#networkPanel .medal-cheer{display:grid;grid-template-columns:42px minmax(0,1fr) 40px;align-items:center;gap:0 6px;grid-column:1/-1;flex:1 0 100%;min-width:0;margin:6px 0;padding:8px 5px 0;border-radius:16px;background:color-mix(in srgb,#22ba9e 12%,transparent);color:var(--ink);font-size:.875rem;line-height:1.28;overflow-wrap:anywhere}
+#networkPanel .medal-cheer>img{width:42px;height:60px;object-fit:contain}
+#networkPanel .medal-cheer svg{float:inline-end;width:42px;height:42px;margin-inline-start:4px}
+#networkPanel .medal-cheer small{display:block;font-size:.79rem;margin-bottom:3px}
+#networkPanel .medal-cheer>div:last-child{grid-column:1/-1;display:flex;align-items:flex-start;justify-content:space-evenly;flex-wrap:wrap}
+#networkPanel .medal-cheer button,#networkPanel .medal-share summary{display:block;width:auto;min-width:40px;min-height:44px;box-sizing:border-box;padding:11px 6px;margin:0;font:inherit;font-weight:600;cursor:pointer;background:none;box-shadow:none;border:0;color:inherit;text-align:center}
+#networkPanel .medal-cheer>button{font-size:21px;padding:4px}
+#networkPanel details.medal-share{padding:0;margin:0;min-width:0;max-width:100%;border:0;background:none;text-align:center}
+#networkPanel .medal-share summary{color:var(--accent)}
+#networkPanel .medal-share summary::-webkit-details-marker{display:none}
+#networkPanel .medal-share canvas{display:block;width:min(165px,100%,24vh);height:auto;margin:2px auto;border-radius:12px}
+#networkPanel .medal-share [hidden]{display:none}
+@media(prefers-reduced-motion:no-preference){
+ #networkPanel .medal-cheer svg{animation:medal-arrive .52s ease-out both}
+ @keyframes medal-arrive{0%{transform:scale(.62) rotate(-18deg)}65%{transform:scale(1.12) rotate(5deg)}100%{transform:scale(1) rotate(0)}}
+}

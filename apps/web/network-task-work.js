@@ -123,6 +123,31 @@ const feedbackCopy={
  ku:'Karên hevpar|Encamên pejirandî|Nirxîner|Nirxandina dawî ya her kesî di projeyên hevpar de.|Nirxandin|Encama zelal|Alîkariya tîmê|Pêbawer|Ravekirin pêwîst bû|Nirxandinê rake|Tomar bike|Nû bike û dîsa biceribîne|Endamên projeyê dibînin',
  so:'Shaqo wadajir ah|Natiijooyin la aqbalay|Dadka qiimeeyay|Qiimeyntii ugu dambaysay qofkiiba ee mashaariicda la wadaago.|Qiimeyn|Natiijo cad|Caawiyay kooxda|Lagu kalsoon yahay|Sharaxaad u baahday|Ka noqo|Kaydi|Cusboonaysii oo ku celi|Xubnaha mashruuca ayaa arka'
 };
+const medalGoals=[[1,3,10,25],[1,3,10,25],[1,3,10,25],[5,10,25,50],[10,25,50,100],[100000,250000,500000,1000000]];
+const medalRanks=values=>medalGoals.map((steps,i)=>steps.filter(v=>v<=values[i]).length);
+const cheerCopy={
+ ru:'Мура|Есть новый значок!|Новый уровень!|Закрыть|Дальше|Вместе покупать приятнее!|Первый заказ уже у людей!|Твоя вещь пригодилась!|Твою работу приняли!|Уже десять человек с твоей помощью!|Вот это экономия!',
+ en:'Mura|New badge!|Level up!|Close|Next',sv:'Mura|Nytt märke!|Ny nivå!|Stäng|Nästa',
+ uk:'Мура|Нова відзнака!|Новий рівень!|Закрити|Далі',es:'Mura|¡Nueva insignia!|¡Nuevo nivel!|Cerrar|Siguiente',
+ fi:'Mura|Uusi merkki!|Uusi taso!|Sulje|Seuraava',bs:'Mura|Nova značka!|Novi nivo!|Zatvori|Dalje',
+ ku:'Mura|Nîşana nû!|Asta nû!|Bigire|Pêş',so:'Mura|Calaamad cusub!|Heer cusub!|Xir|Xiga',
+ ar:'مورا|شارة جديدة!|مستوى جديد!|إغلاق|التالي',fa:'مورا|نشان جدید!|سطح جدید!|بستن|بعدی'
+};
+// Local display state only. It never grants a level or changes public visibility.
+const medalSeen=new Map();
+function newMedals(uid,ranks){
+ const key='folkoop-medals-seen-v1:'+uid;
+ let prior=medalSeen.get(uid);
+ try{
+  const saved=JSON.parse(localStorage.getItem(key));
+  if(Array.isArray(saved)&&saved.length===6&&saved.every(x=>Number.isInteger(x)&&x>=0&&x<=4))
+   prior=saved.map((v,i)=>Math.max(v,prior?.[i]||0));
+ }catch{}
+ const high=ranks.map((v,i)=>Math.max(v,prior?.[i]||0));
+ medalSeen.set(uid,high);
+ if(!prior||high.some((v,i)=>v!==prior[i]))try{localStorage.setItem(key,JSON.stringify(high));}catch{}
+ return prior?ranks.map((_,i)=>i).filter(i=>ranks[i]>prior[i]):[];
+}
 const medalCopy={
  ru:'Мои значки|Получен|До цели|Первая закупка|Организатор|Делюсь вещами|Мастер дела|Круг помощи|Тысяча крон',
  en:'My badges|Earned|Remaining|First purchase|Organizer|Sharing|Skilled hands|Helping circle|Thousand kronor',
@@ -203,7 +228,7 @@ const posterCopy={
  ar:'صورة|نص|حفظ PNG',fa:'تصویر|متن|ذخیره PNG'
 };
 // Only selected aggregate labels and values enter the drawing surface.
-function drawMonthPoster(canvas,month,year,items){
+function drawMonthPoster(canvas,month,year,items,badge=false){
  const c=canvas.getContext('2d'),ink='#141232',mint='#84ffcf',pink='#ff97ca',lemon='#ecff70',ivory='#fff9eb';
  canvas.width=1080;canvas.height=1920;
  c.fillStyle=ink;c.fillRect(0,0,1080,1920);
@@ -226,7 +251,7 @@ function drawMonthPoster(canvas,month,year,items){
  spark(875,140,110,pink);spark(211,1770,106,mint);
  text('FOLKOOP    /    '+year,540,313,45,ivory);
  text(month,540,439,134,ivory,900);
- const cy=items.length===1?1010:items.length===2?916:821;
+ const cy=badge?913:items.length===1?1010:items.length===2?916:821;
  const radius=items.length===1?494:items.length===2?440:394;
  c.fillStyle=mint;c.beginPath();
  for(let i=0;i<720;i++){
@@ -419,13 +444,76 @@ function mountFeedback(host,api,uid,data,selected){
   panel.className='result-trust my-benefits';more.type='button';
   panel.append(el('summary',w[0]),body);parent.append(panel);
   const money=(n,c='SEK')=>Number(n).toLocaleString(lang,{maximumFractionDigits:2})+' '+c;
+  const cheer=(cheerCopy[lang]||cheerCopy.en).split('|');
+  const names=(medalCopy[lang]||medalCopy.en).split('|'),levels=(levelCopy[lang]||levelCopy.en).split('|');
+  const shareLabel=(monthCopy[lang]||monthCopy.en).split('|')[4];
+  function shareMedal(i,rank){
+   const menu=el('details'),label=names[i+3],level=levels[rank-1];
+   menu.className='medal-share';menu.append(el('summary',shareLabel));
+   menu.ontoggle=()=>{
+    if(!menu.open||menu.childElementCount>1||!alive(menu))return;
+    const canvas=el('canvas'),save=el('button',(posterCopy[lang]||posterCopy.en).split('|')[2]),send=el('button',shareLabel),msg=el('small');
+    save.type=send.type='button';save.disabled=send.hidden=true;
+    canvas.setAttribute('role','img');canvas.setAttribute('aria-label',label+' · '+level);
+    menu.append(canvas,send,save,msg);
+    try{
+     drawMonthPoster(canvas,label,'0'+rank,[[names[0],level]],true);
+     const ctx=canvas.getContext('2d');
+     ctx.save();ctx.translate(402,1335);ctx.scale(4.3125,4.3125);
+     ctx.fillStyle=medalArt[i][0];ctx.beginPath();ctx.arc(32,32,31,0,Math.PI*2);ctx.fill();
+     ctx.strokeStyle='#171735';ctx.lineWidth=3.3;ctx.lineJoin=ctx.lineCap='round';
+     ctx.stroke(new Path2D(medalArt[i][1]));ctx.restore();
+     canvas.toBlob(blob=>{
+      if(!alive(menu))return;
+      if(!blob){msg.textContent=l[11];return;}
+      const file=new File([blob],'FOLKOOP-badge-'+(i+1)+'-'+rank+'.png',{type:'image/png'});
+      save.disabled=false;
+      save.onclick=()=>{
+       if(!alive(menu))return;
+       const link=el('a'),url=URL.createObjectURL(file);
+       link.href=url;link.download=file.name;document.body.append(link);link.click();link.remove();
+       setTimeout(()=>URL.revokeObjectURL(url),60000);
+      };
+      try{send.hidden=!(navigator.share&&navigator.canShare?.({files:[file]}));}catch{}
+      send.onclick=async()=>{
+       if(!alive(menu))return;
+       try{await navigator.share({files:[file]});}catch(err){if(err.name!=='AbortError')msg.textContent=save.textContent;}
+      };
+     },'image/png');
+    }catch{msg.textContent=l[11];}
+   };
+   return menu;
+  }
+  let greeting,requestNo=0;
+  async function checkMedals(){
+   const token=++requestNo;
+   const state=await api.myMedals?.().catch(()=>null);
+   if(!alive(panel)||token!==requestNo||!Array.isArray(state?.counts)||state.counts.length!==6)return state;
+   const ranks=medalRanks(state.counts),fresh=newMedals(uid,ranks);
+   if(!fresh.length)return state;
+   greeting?.remove();
+   const note=el('aside'),face=el('img'),close=el('button','×'),line=el('div'),actions=el('div');
+   greeting=note;note.className='medal-cheer';face.src='./folkoop-guide-wink.webp';face.alt='';
+   close.type='button';close.setAttribute('aria-label',cheer[3]);close.onclick=()=>note.remove();
+   line.setAttribute('role','status');note.append(face,line,close,actions);
+   function display(pos){
+    const i=fresh[pos],rank=ranks[i];
+    line.replaceChildren(rankedIcon(i,rank),el('small',cheer[0]+' · '+(rank>1?cheer[2]:cheer[5+i]||cheer[1])),el('b',names[i+3]+' · '+levels[rank-1]));
+    actions.replaceChildren(shareMedal(i,rank));
+    if(fresh.length>1){
+     const next=el('button',cheer[4]+' '+(pos+1)+'/'+fresh.length);
+     next.type='button';next.onclick=()=>display((pos+1)%fresh.length);actions.append(next);
+    }
+   }
+   display(0);panel.before(note);return state;
+  }
+  if(api.myMedals)void checkMedals();
   function medals(b,state){
    const t=(medalCopy[lang]||medalCopy.en).split('|'),levels=(levelCopy[lang]||levelCopy.en).split('|');
    const has=kind=>Number(b.history.some(row=>row.kind===kind));
    const tasks=new Set(b.history.filter(row=>row.kind==='help'&&row.task).map(row=>row.task));
    const values=state?.counts||[has('buy'),has('organized'),has('lend'),tasks.size,b.people,Math.round((b.saved.SEK||0)*100)];
-   const simple=[1,3,10,25],targets=[simple,simple,simple,[5,10,25,50],[10,25,50,100],[100000,250000,500000,1000000]];
-   const ranks=values.map((n,i)=>targets[i].filter(v=>v<=n).length);
+   const targets=medalGoals,ranks=medalRanks(values);
    const goals=ranks.map((rank,i)=>targets[i][Math.min(3,rank)]),criteria=[w[7],w[10],w[9],w[5],w[3],w[1]];
    const collection=el('details'),tiles=el('div'),info=el('div'),head=el('summary',t[0]+' · '+ranks.filter(Boolean).length+'/6');
    collection.className='my-medals';tiles.className='medal-tiles';info.setAttribute('role','status');
@@ -444,6 +532,8 @@ function mountFeedback(host,api,uid,data,selected){
     save.disabled=busy||chosen.some(i=>!ranks[i]);
    }
    function select(i){
+    collection.querySelector('.medal-share')?.remove();
+    if(ranks[i]&&state)info.after(shareMedal(i,ranks[i]));
     const value=values[i],goal=goals[i],fmt=n=>i===5?money(n/100):String(n);
     for(const button of tiles.children)button.setAttribute('aria-pressed',String(button===tiles.children[i]));
     info.textContent=criteria[i]+' · '+fmt(value)+(ranks[i]===4?' · ✓ '+levels[3]:' / '+fmt(goal)+' → '+levels[ranks[i]]);
@@ -574,7 +664,7 @@ function mountFeedback(host,api,uid,data,selected){
    if(busy||!panel.open||!alive(panel))return;
    busy=true;body.textContent='…';
    try{
-    const [b,medalState]=await Promise.all([api.myBenefits(),api.myMedals?.().catch(()=>null)]);
+    const [b,medalState]=await Promise.all([api.myBenefits(),checkMedals()]);
     if(!alive(panel))return;
     const grid=el('div');grid.className='trust-grid';
     const savings=Object.entries(b.saved).map(([c,n])=>money(n,c)).join(' · ');
