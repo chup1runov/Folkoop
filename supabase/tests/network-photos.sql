@@ -27,7 +27,13 @@ select photo_test.ok(photo_test.denied('profile',:'a',:'rev',repeat('A',61444)))
 select public.fk_save_photo('profile',:'a',:'rev',:'pic') as newer \gset
 select photo_test.ok(photo_test.denied('profile',:'a',:'rev',null));
 select public.fk_save_photo('cover',:'project',null,:'pic') as cover \gset
-select public.fk_save_photo('cover',:'offer',null,:'pic');
+select public.fk_save_photo('cover',:'offer',null,:'pic') as first_offer \gset
+select public.fk_edit_gallery('cover',:'offer',:'first_offer',:'pic','add',0) as second_offer \gset
+select photo_test.ok((select photo_count=2 from public.fk_photos where target=:'offer'));
+select photo_test.ok(photo_test.denied('cover',:'offer',:'first_offer',null));
+select public.fk_edit_gallery('cover',:'offer',:'second_offer',null,'main',1) as new_offer \gset
+select public.fk_edit_gallery('cover',:'offer',:'new_offer',null,'remove',1);
+select photo_test.ok((select photo_count=1 and cardinality(extras)=0 from public.fk_photos where target=:'offer'));
 select public.fk_save_photo('cover',:'purchase',null,:'pic');
 select photo_test.ok(photo_test.denied('outcome',:'project',null,:'pic'));
 select set_config('request.jwt.claim.sub',:'b',true);

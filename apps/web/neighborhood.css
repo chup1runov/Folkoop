@@ -599,3 +599,14 @@ html[data-nav-style=icons] #mobileContextDock [data-mobile-action=saved] span,ht
 #networkPanel .near-art:has(.photo-mini img){position:relative}
 #networkPanel .near-art .photo-mini{position:absolute;inset:0;margin:0}
 #networkPanel .near-art .photo-mini img{width:100%;height:100%}
+
+#networkPanel .member-photo .photo-open{position:relative}
+#networkPanel .photo-open small{position:absolute;bottom:0;right:0;background:#101719ed;color:#fff;padding:1px 5px;border-radius:7px 0 0;font:600 11px/16px system-ui}
+#networkPanel dialog.gallery{box-sizing:border-box;width:min(94vw,560px);max-height:92dvh;color:inherit}
+#networkPanel .gallery-frame{display:grid;place-items:center;touch-action:pan-y pinch-zoom;min-height:110px;text-align:center}
+#networkPanel .gallery-frame.pair{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#networkPanel .gallery-frame.pair div{width:100%}
+#networkPanel .gallery-frame .member-image{max-width:100%;max-height:58dvh;object-fit:contain;margin:auto}
+#networkPanel .gallery-frame.pair img.member-image{width:100%;height:min(40vw,260px)}
+#networkPanel .gallery-tools{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;align-items:center;font-size:13px}
+#networkPanel .gallery-tools button{width:auto;min-width:44px;font-size:14px;padding:6px 9px}

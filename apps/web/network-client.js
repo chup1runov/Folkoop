@@ -262,9 +262,15 @@ function client(value,{transport=globalThis.fetch?.bind(globalThis),clock=Date.n
   async logout({allDevices=false}={}){bool(allDevices);const token=session?.token;clear('signed-out');signalExit();if(cfg?.serverSession){await serverSession('DELETE',undefined,allDevices);signalExit();return;}if(token)await request('/auth/v1/logout?scope='+(allDevices?'global':'local'),{method:'POST',auth:false,token});},
   async photos(targets){
    const list=idList(targets,12);
-   const items=await request('/rest/v1/fk_photos?select=slot,target,author_id,revision,jpeg&target=in.('+list.join(',')+')');
+   const items=await request('/rest/v1/fk_photos?select=slot,target,author_id,revision,jpeg,photo_count&target=in.('+list.join(',')+')');
    if(!Array.isArray(items))throw fail('INVALID_RESPONSE');
    return items;
+  },
+  gallery(slot,target){
+   return rows('fk_photos?select=revision,jpeg,extras&slot=eq.'+encodeURIComponent(slot)+'&target=eq.'+id(target)+'&limit=1');
+  },
+  editGallery(slot,target,revision,action,index,jpeg=null){
+   return rpc('fk_edit_gallery',{p_slot:slot,p_target:id(target),p_revision:id(revision),p_action:action,p_index:index,p_jpeg:jpeg});
   },
   savePhoto(slot,target,revision,jpeg){
    if(!['profile','cover','task','outcome'].includes(slot)||jpeg!==null&&(typeof jpeg!=='string'||jpeg.length>61440||!jpeg.startsWith('/9j/')))throw fail('INVALID_INPUT');
