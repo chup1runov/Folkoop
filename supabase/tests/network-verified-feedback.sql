@@ -66,4 +66,9 @@ select set_config('request.jwt.claims',json_build_object('session_id',:'worker')
 select public.fk_note_receipt(:'one',2000,1255);
 select public.fk_note_receipt(:'one',null,2000);
 select feedback_test.ok(public.fk_my_benefits() @> '{"earned":null}','cleared');
+reset role;
+update public.fk_task_work_events set created_at=case when task_id=:'one' then '2026-11-30 22:59:59+00'::timestamptz else '2026-11-30 23:00:00+00'::timestamptz end where action='approve';
+set local role authenticated;
+select feedback_test.ok(public.fk_my_benefits()->'monthly'='{"2026-11":{"deals":1,"people":1,"newcomers":1,"saved":{}},"2026-12":{"deals":1,"people":1,"newcomers":0,"saved":{}}}'::jsonb,'Stockholm boundary, first contact only once');
+select feedback_test.ok(not exists(select from jsonb_array_elements(public.fk_my_benefits()->'history') x where x ?| array['partner','helped','activity']),'no counterpart ids');
 rollback;

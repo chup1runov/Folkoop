@@ -123,6 +123,19 @@ const feedbackCopy={
  ku:'Karên hevpar|Encamên pejirandî|Nirxîner|Nirxandina dawî ya her kesî di projeyên hevpar de.|Nirxandin|Encama zelal|Alîkariya tîmê|Pêbawer|Ravekirin pêwîst bû|Nirxandinê rake|Tomar bike|Nû bike û dîsa biceribîne|Endamên projeyê dibînin',
  so:'Shaqo wadajir ah|Natiijooyin la aqbalay|Dadka qiimeeyay|Qiimeyntii ugu dambaysay qofkiiba ee mashaariicda la wadaago.|Qiimeyn|Natiijo cad|Caawiyay kooxda|Lagu kalsoon yahay|Sharaxaad u baahday|Ka noqo|Kaydi|Cusboonaysii oo ku celi|Xubnaha mashruuca ayaa arka'
 };
+const monthCopy={
+ ru:'Твой % в FOLKOOP|Впервые вместе|Общих дел|Выбери, чем поделиться|Поделиться|Скопировать|Скопировано|Пока нет подтверждённых дел|Мой % в FOLKOOP|За всё время|Впервые вместе — первое общее дело в доступной истории.',
+ en:'Your % in FOLKOOP|New collaborators|Shared activities|Choose what to share|Share|Copy|Copied|No verified activity yet|My % in FOLKOOP|All time|New means your first shared activity on record.',
+ sv:'Din % i FOLKOOP|Nya kontakter|Gemensamma aktiviteter|Välj vad du vill dela|Dela|Kopiera|Kopierat|Inga bekräftade aktiviteter än|Min % i FOLKOOP|Totalt|Ny kontakt betyder första gemensamma aktiviteten i historiken.',
+ uk:'Твій % у FOLKOOP|Вперше разом|Спільні справи|Обери, чим поділитися|Поділитися|Копіювати|Скопійовано|Ще немає справ|Мій % у FOLKOOP|За весь час|Вперше разом за доступною історією.',
+ es:'Tu % en FOLKOOP|Nuevos contactos|Actividades|Elige qué compartir|Compartir|Copiar|Copiado|Sin actividad confirmada|Mi % en FOLKOOP|Total|Primer encuentro registrado en una actividad.',
+ fi:'Sinun % FOLKOOPissa|Uudet tuttavuudet|Yhteiset teot|Valitse jaettavat tiedot|Jaa|Kopioi|Kopioitu|Ei vielä toimintaa|Minun % FOLKOOPissa|Yhteensä|Ensimmäinen yhteinen teko historiassa.',
+ bs:'Tvoj % u FOLKOOP-u|Novi kontakti|Zajedničke aktivnosti|Odaberi šta dijeliš|Podijeli|Kopiraj|Kopirano|Nema potvrđenih aktivnosti|Moj % u FOLKOOP-u|Ukupno|Prva zajednička aktivnost u historiji.',
+ ku:'% ya te li FOLKOOP|Têkiliyên nû|Karên hevpar|Hilbijêre|Parve bike|Kopî bike|Hat kopîkirin|Hê çalakî tune|% ya min li FOLKOOP|Giştî|Karê yekem ê hevpar di dîrokê de.',
+ so:'% ee FOLKOOP|Dad cusub|Hawlo wadajir ah|Dooro waxa la wadaagayo|La wadaag|Nuqul|La guuriyey|Weli wax hawl ah ma jiraan|% ee FOLKOOP|Dhammaan|Hawsha ugu horreysa ee wadajirka ah.',
+ ar:'شهرك % في FOLKOOP|تعاون جديد|أنشطة مشتركة|اختر ما تشاركه|مشاركة|نسخ|تم النسخ|لا أنشطة مؤكدة|شهري % في FOLKOOP|الإجمالي|أول نشاط مشترك مسجل.',
+ fa:'ماه تو % در FOLKOOP|همکاران جدید|فعالیت مشترک|برای اشتراک انتخاب کن|اشتراک|کپی|کپی شد|فعالیتی ثبت نشده|ماه من % در FOLKOOP|مجموع|اولین فعالیت مشترک ثبت شده.'
+};
 const benefitCopy={
  ru:'Моя польза|Сэкономлено|Заработано|Помог людям|Получено|Работа принята|Мне помогли|Покупка|Взял вещь|Дал вещь|Выдал заказ|Моя запись, SEK|Показать ещё|Только мне. Скидка без доставки. Доход отмечаю сам. Получено — покупки, вещи и принятые работы.',
  en:'My benefits|Saved|Earned|People helped|Received|Work accepted|Help received|Purchase|Borrowed|Lent|Order handed over|My entry, SEK|Show more|Private. Savings exclude delivery. Earnings are self-reported. Received counts purchases, loans and tasks.',
@@ -279,6 +292,59 @@ function mountFeedback(host,api,uid,data,selected){
   panel.className='result-trust my-benefits';more.type='button';
   panel.append(el('summary',w[0]),body);parent.append(panel);
   const money=(n,c='SEK')=>Number(n).toLocaleString(lang,{maximumFractionDigits:2})+' '+c;
+  function monthReport(months){
+   const t=(monthCopy[lang]||monthCopy.en).split('|');
+   const now=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',year:'numeric',month:'2-digit'}).format(new Date());
+   const date=key=>new Date(key+'-15T12:00:00Z');
+   const format=(key,year)=>new Intl.DateTimeFormat(lang,{month:'long',year:year?'numeric':undefined,calendar:'gregory',timeZone:'UTC'}).format(date(key));
+   const report=el('details'),head=el('summary'),picker=el('select'),content=el('div');
+   report.className='month-report';report.append(head,picker,content);
+   picker.setAttribute('aria-label',t[0].replace('%',format(now,false)));
+   const choices=[...new Set([now,...Object.keys(months)])].sort().reverse();
+   for(const key of choices)picker.add(new Option(format(key,true),key));
+   picker.value=months[now]?now:choices.find(k=>months[k])||now;
+   function show(){
+    const key=picker.value,m=months[key];
+    head.textContent=t[0].replace('%',format(key,key.slice(0,4)!==now.slice(0,4)));
+    content.replaceChildren();
+    if(!m){content.append(el('small',t[7]));return;}
+    const grid=el('div'),preview=el('textarea'),send=el('button',t[4]),copy=el('button',t[5]),status=el('small');
+    grid.className='trust-grid';preview.readOnly=true;preview.rows=4;
+    preview.setAttribute('aria-label',t[3]);status.setAttribute('role','status');
+    send.type=copy.type='button';
+    const amounts=Object.entries(m.saved).filter(([c,n])=>/^[A-Z]{3}$/.test(c)&&Number.isFinite(n)&&n>0);
+    const metrics=[[w[1],amounts.map(([c,n])=>money(n,c)).join(' · ')],[t[1],m.newcomers],[t[2],m.deals],[w[3],m.people]];
+    function refresh(){
+     const lines=[];
+     for(const box of grid.querySelectorAll('input:checked')){
+      const [name,value]=metrics[Number(box.value)];
+      lines.push(name+' · '+value);
+     }
+     preview.value=[t[8].replace('%',format(key,true)),...lines].join('\n');
+     preview.hidden=copy.hidden=!lines.length;
+     send.hidden=!lines.length||!navigator.share;
+     status.textContent='';
+    }
+    metrics.forEach(([name,value],i)=>{
+     const tile=el('label'),check=el('input');
+     check.type='checkbox';check.value=String(i);check.disabled=!value;check.onchange=refresh;
+     tile.append(check,el('strong',String(value||'—')),el('small',name));grid.append(tile);
+    });
+    function fallback(){preview.focus();preview.select();}
+    copy.onclick=async()=>{
+     if(!alive(report)||preview.hidden)return;
+     try{await navigator.clipboard.writeText(preview.value);status.textContent=t[6];}catch{fallback();}
+    };
+    send.onclick=async()=>{
+     if(!alive(report)||preview.hidden)return;
+     try{await navigator.share({text:preview.value});}catch(err){if(err.name!=='AbortError')fallback();}
+    };
+    content.append(el('small',t[3]),grid,el('small',t[10]),preview,send,copy,status);refresh();
+   }
+   picker.onchange=show;show();
+   report.ontoggle=()=>{if(!report.open)show();};
+   body.prepend(report,el('small',t[9]));
+  }
   let count=3,busy=false;
   async function load(){
    if(busy||!panel.open||!alive(panel))return;
@@ -292,6 +358,7 @@ function mountFeedback(host,api,uid,data,selected){
      const cell=el('div');cell.append(el('strong',String(value)),el('small',w[i+1]));grid.append(cell);
     });
     const list=el('div');body.replaceChildren(grid,el('small',w[13]),list);
+    if(b.monthly)monthReport(b.monthly);
     function draw(){
      list.replaceChildren();
      for(const item of b.history.slice(0,count)){

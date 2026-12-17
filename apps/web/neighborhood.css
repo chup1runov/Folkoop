@@ -625,3 +625,10 @@ html[data-nav-style=icons] #mobileContextDock [data-mobile-action=saved] span,ht
 #networkPanel .benefit-line{border-top:1px solid var(--line);padding-block:5px;line-height:1.3;overflow-wrap:anywhere}
 #networkPanel .benefit-line details{padding:0;margin:0;background:none;border:0}
 #networkPanel .benefit-line input{box-sizing:border-box;max-width:100%;width:9em;font-size:16px;min-height:44px}
+#networkPanel details.month-report{padding:0 10px;margin:4px 0 10px;border:1px solid var(--line);border-radius:15px;min-width:0;background:color-mix(in srgb,#19af98 8%,transparent)}
+#networkPanel .month-report summary{min-height:44px;font-size:.95rem;white-space:normal}
+#networkPanel .month-report .trust-grid label{display:block;min-width:0;padding:8px;min-height:48px;border-radius:11px;background:color-mix(in srgb,currentColor 6%,transparent);cursor:pointer;overflow-wrap:anywhere;line-height:1.3}
+#networkPanel .month-report label:has(:checked){box-shadow:inset 0 0 0 2px #19af98}
+#networkPanel .month-report input[type=checkbox]{float:inline-end;width:17px;height:17px;min-height:0;margin:0;accent-color:#087365}
+#networkPanel .month-report textarea{box-sizing:border-box;width:100%;font-size:16px;resize:vertical}
+#networkPanel .month-report [hidden]{display:none}

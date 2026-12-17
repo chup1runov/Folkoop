@@ -46,6 +46,8 @@ begin
   perform set_config('request.jwt.claims',json_build_object('session_id',u,'sub',u)::text,true);
   perform feedback_test.ok(public.fk_trust_card(a) @> '{"purchases":1,"savings":{"SEK":4.5}}','one purchase, no personal savings');
   if u=a then
+   perform feedback_test.ok(public.fk_my_benefits()->'monthly'->to_char(now() at time zone 'Europe/Stockholm','YYYY-MM')
+    @> '{"saved":{"SEK":1.5},"people":3,"deals":1,"newcomers":3}','one order, three new people, own savings');
    perform feedback_test.ok(public.fk_my_benefits() @> '{"saved":{"SEK":1.5},"people":3,"received":1}','own discount and other buyers');
    perform feedback_test.ok(public.fk_trust_card(a) @> '{"timely":1,"returned":1}','exact deadline');
   end if;
