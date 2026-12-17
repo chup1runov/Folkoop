@@ -123,6 +123,19 @@ const feedbackCopy={
  ku:'Karên hevpar|Encamên pejirandî|Nirxîner|Nirxandina dawî ya her kesî di projeyên hevpar de.|Nirxandin|Encama zelal|Alîkariya tîmê|Pêbawer|Ravekirin pêwîst bû|Nirxandinê rake|Tomar bike|Nû bike û dîsa biceribîne|Endamên projeyê dibînin',
  so:'Shaqo wadajir ah|Natiijooyin la aqbalay|Dadka qiimeeyay|Qiimeyntii ugu dambaysay qofkiiba ee mashaariicda la wadaago.|Qiimeyn|Natiijo cad|Caawiyay kooxda|Lagu kalsoon yahay|Sharaxaad u baahday|Ka noqo|Kaydi|Cusboonaysii oo ku celi|Xubnaha mashruuca ayaa arka'
 };
+const benefitCopy={
+ ru:'Моя польза|Сэкономлено|Заработано|Помог людям|Получено|Работа принята|Мне помогли|Покупка|Взял вещь|Дал вещь|Выдал заказ|Моя запись, SEK|Показать ещё|Только мне. Скидка без доставки. Доход отмечаю сам. Получено — покупки, вещи и принятые работы.',
+ en:'My benefits|Saved|Earned|People helped|Received|Work accepted|Help received|Purchase|Borrowed|Lent|Order handed over|My entry, SEK|Show more|Private. Savings exclude delivery. Earnings are self-reported. Received counts purchases, loans and tasks.',
+ sv:'Min nytta|Sparat|Tjänat|Personer hjälpta|Mottaget|Arbete godkänt|Fick hjälp|Köp|Lånat|Lånat ut|Lämnat ut|Min notering, SEK|Visa fler|Privat. Rabatt utan frakt. Egen inkomstnotering. Mottaget räknar köp, lån och uppgifter.',
+ uk:'Моя користь|Економія|Зароблено|Людей підтримано|Отримано|Роботу прийнято|Мені допомогли|Покупка|Позичено|Надано|Видано|Мій запис, SEK|Ще|Приватно. Знижка без доставки. Дохід вказую сам. Отримано покупки, речі й роботи.',
+ es:'Mi actividad|Ahorro|Ingresos|Personas ayudadas|Recibido|Trabajo aceptado|Ayuda recibida|Compra|Tomé prestado|Presté|Entrega|Mi registro, SEK|Ver más|Privado. Ahorro sin envío. Ingresos anotados por mí. Recibido incluye compras, préstamos y tareas.',
+ fi:'Oma hyöty|Säästö|Ansiot|Autettuja|Saatu|Työ hyväksytty|Sain apua|Osto|Lainasin|Annoin lainaan|Luovutus|Oma merkintä, SEK|Lisää|Yksityinen. Säästö ilman kuljetusta. Itse kirjatut tulot. Ostot, lainat ja tehtävät.',
+ bs:'Moja korist|Ušteda|Zarada|Pomognuto ljudi|Primljeno|Rad prihvaćen|Primljena pomoć|Kupovina|Posuđeno|Dato na zajam|Predato|Moj unos, SEK|Više|Privatno. Ušteda bez dostave. Lični unos zarade. Kupovine, zajmovi i zadaci.',
+ ku:'Feydeya min|Teserûf|Dahat|Kesên alîkarîkirî|Wergirtî|Kar hat pejirandin|Alîkarî|Kirîn|Deyn girt|Deyn da|Radest kir|Tomara min, SEK|Zêdetir|Taybet. Bê veguhastin. Dahata ku min tomar kir. Kirîn, deyn û kar.',
+ so:'Faa’iidadayda|Kayd|Dakhli|Dad aan caawiyay|Helay|Shaqo la aqbalay|Caawimo|Iibsi|Amaahday|Amaahiyay|Wareejin|Diiwaankayga, SEK|Dheeraad|Gaar ah. Kayd aan rarid lahayn. Dakhli aan qoray. Iibsi, amaah iyo shaqo.',
+ ar:'فائدتي|التوفير|الدخل|أشخاص ساعدتهم|المستلم|عمل مقبول|مساعدة|شراء|استعرت|أعرت|سلّمت|تسجيلي، SEK|المزيد|خاص. خصم دون توصيل. الدخل أسجله بنفسي. مشتريات واستعارات ومهام.',
+ fa:'سود من|صرفه‌جویی|درآمد|افراد کمک‌شده|دریافتی|کار تأیید شد|کمک گرفتم|خرید|قرض گرفتم|قرض دادم|تحویل|ثبت من، SEK|بیشتر|خصوصی. تخفیف بدون ارسال. درآمد را خودم ثبت می‌کنم. خرید، امانت و کار.'
+};
 const trustCopy={
  ru:'Карточка доверия|Закупок с выдачей|Вещей в срок|Скидка для других|По доступным вам делам. Скидка от базовой цены за полученные товары, без доставки.',
  en:'Trust card|Group buys delivered|Items on time|Others saved|Visible activity only. Discount from base price on collected goods, excluding delivery.',
@@ -258,6 +271,68 @@ function mountFeedback(host,api,uid,data,selected){
    }catch{if(alive(panel))body.textContent=l[11];}finally{loading=false;}
   };
  }
+ function benefits(parent){
+  if(!parent||!api.myBenefits||data.profile?.id!==uid)return;
+  const lang=document.documentElement.lang||'en';
+  const w=(benefitCopy[lang]||benefitCopy.en).split('|');
+  const panel=el('details'),body=el('div'),more=el('button',w[12]);
+  panel.className='result-trust my-benefits';more.type='button';
+  panel.append(el('summary',w[0]),body);parent.append(panel);
+  const money=(n,c='SEK')=>Number(n).toLocaleString(lang,{maximumFractionDigits:2})+' '+c;
+  let count=3,busy=false;
+  async function load(){
+   if(busy||!panel.open||!alive(panel))return;
+   busy=true;body.textContent='…';
+   try{
+    const b=await api.myBenefits();
+    if(!alive(panel))return;
+    const grid=el('div');grid.className='trust-grid';
+    const savings=Object.entries(b.saved).map(([c,n])=>money(n,c)).join(' · ');
+    [savings||'—',b.earned==null?'—':money(b.earned/100),b.people,b.received].forEach((value,i)=>{
+     const cell=el('div');cell.append(el('strong',String(value)),el('small',w[i+1]));grid.append(cell);
+    });
+    const list=el('div');body.replaceChildren(grid,el('small',w[13]),list);
+    function draw(){
+     list.replaceChildren();
+     for(const item of b.history.slice(0,count)){
+      const row=el('div'),kind=w[5+['help','work','buy','borrow','lend','organized'].indexOf(item.kind)];
+      row.className='benefit-line';
+      const amount=item.ore!=null?money(item.ore/100):item.discount!=null&&item.currency?money(item.discount,item.currency):'';
+      row.append(el('small',[new Date(item.dt).toLocaleDateString(lang),kind,amount].filter(Boolean).join(' · ')),el('span',item.title));
+      if(item.task){
+       const edit=el('details'),input=el('input'),save=el('button',l[10]),msg=el('small');
+       input.inputMode='decimal';input.maxLength=11;input.placeholder='0,00';input.setAttribute('aria-label',w[11]);
+       input.value=item.ore==null?'':(item.ore/100).toFixed(2);
+       save.type='button';msg.setAttribute('role','status');
+       edit.append(el('summary',w[11]),input,save,msg);row.append(edit);
+       async function update(value){
+        if(busy||!alive(panel))return;
+        busy=true;msg.textContent='…';
+        try{
+         await api.noteReceipt(item.task,value,item.ore??null);
+         busy=false;
+         if(alive(panel))await load();
+        }catch{busy=false;msg.textContent=l[11];}
+       }
+       save.onclick=()=>{
+        const value=input.value.trim().replace(',','.');
+        if(!/^\d{1,8}(?:\.\d{1,2})?$/.test(value)||Number(value)<=0){msg.textContent='0,01 – 99 999 999,99 SEK';return;}
+        update(Math.round(Number(value)*100));
+       };
+       if(item.ore!=null){
+        const clear=el('button',l[9]);clear.type='button';clear.onclick=()=>update(null);edit.append(clear);
+       }
+      }
+      list.append(row);
+     }
+     if(b.history.length>count)list.append(more);
+    }
+    more.onclick=()=>{count+=5;draw();};draw();
+   }catch{if(alive(panel))body.textContent=l[11];}finally{busy=false;}
+  }
+  panel.ontoggle=load;
+ }
+ benefits(host.querySelector('.personal-identity'));
  summary(host.querySelector('.personal-identity'),uid);
  for(const person of host.querySelectorAll('[data-photo-person]'))summary(person,person.dataset.photoPerson);
  for(const row of host.querySelectorAll('[data-photo-task]')){
