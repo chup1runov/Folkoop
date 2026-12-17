@@ -29,15 +29,15 @@ with sync_playwright() as pw:
             assert panel.locator('.benefit-line').count()==3
             panel.locator('button').last.click()
             assert panel.locator('.benefit-line').count()==6
-            panel.locator('details summary').click()
+            panel.locator('.benefit-line details summary').click()
             assert page.evaluate('document.documentElement.scrollWidth<=320')
             panel.locator('input').fill('12,345')
-            panel.locator('button').first.click()
+            panel.locator('.benefit-line button').first.click()
             assert not page.evaluate('calls.length')
             panel.locator('input').fill('12,35')
-            panel.locator('button').first.click()
+            panel.locator('.benefit-line button').first.click()
             assert 'SEK' in panel.locator('strong').nth(1).inner_text()
-            panel.locator('details summary').click()
+            panel.locator('.benefit-line details summary').click()
             panel.locator('button').last.click()
             assert page.evaluate('calls')==[['t',1235,None],['t',None,1235]]
         print(engine.name,'PASS')

@@ -123,6 +123,44 @@ const feedbackCopy={
  ku:'Karên hevpar|Encamên pejirandî|Nirxîner|Nirxandina dawî ya her kesî di projeyên hevpar de.|Nirxandin|Encama zelal|Alîkariya tîmê|Pêbawer|Ravekirin pêwîst bû|Nirxandinê rake|Tomar bike|Nû bike û dîsa biceribîne|Endamên projeyê dibînin',
  so:'Shaqo wadajir ah|Natiijooyin la aqbalay|Dadka qiimeeyay|Qiimeyntii ugu dambaysay qofkiiba ee mashaariicda la wadaago.|Qiimeyn|Natiijo cad|Caawiyay kooxda|Lagu kalsoon yahay|Sharaxaad u baahday|Ka noqo|Kaydi|Cusboonaysii oo ku celi|Xubnaha mashruuca ayaa arka'
 };
+const medalCopy={
+ ru:'Мои значки|Получен|До цели|Первая закупка|Организатор|Делюсь вещами|Мастер дела|Круг помощи|Тысяча крон',
+ en:'My badges|Earned|Remaining|First purchase|Organizer|Sharing|Skilled hands|Helping circle|Thousand kronor',
+ sv:'Mina märken|Uppnått|Kvar|Första köpet|Arrangör|Utlånare|Händig|Hjälpkrets|Tusen kronor',
+ uk:'Мої відзнаки|Отримано|Залишилось|Перша закупівля|Організатор|Ділюся речами|Майстер|Коло допомоги|Тисяча крон',
+ es:'Mis insignias|Logrado|Falta|Primera compra|Organización|Compartir|Destreza|Red de ayuda|Mil coronas',
+ fi:'Omat merkit|Ansaittu|Jäljellä|Ensiostos|Järjestäjä|Jakaminen|Taitaja|Apupiiri|Tuhat kruunua',
+ bs:'Moje značke|Osvojeno|Preostalo|Prva kupovina|Organizator|Dijeljenje|Majstor|Krug pomoći|Hiljadu kruna',
+ ku:'Nîşanên min|Hat bidestxistin|Mayî|Kirîna yekem|Rêxistîner|Parvekirin|Hosta|Dora alîkariyê|Hezar kron',
+ so:'Calaamadahayga|Helay|Haray|Iibsiga koowaad|Qabanqaabiye|Wadaag|Xirfad|Caawimo|Kun karoon',
+ ar:'شاراتي|تم الإنجاز|المتبقي|أول شراء|المنظم|المشاركة|الإتقان|دائرة العون|ألف كرونة',
+ fa:'نشان‌های من|کسب شده|مانده|اولین خرید|برگزارکننده|اشتراک|ماهر|حلقه کمک|هزار کرون'
+};
+const medalArt=[
+ ['#78f1cc','M17 27h30l-4 17H21z M24 27l6-9m10 9-6-9m-6 15v5m8-5v5'],
+ ['#ffb485','M17 24l15-7 15 7v16l-15 8-15-8z M17 24l15 8 15-8M32 32v16M25 21l14 7'],
+ ['#b2a1ff','M17 27h29l-7-7m8 17H18l7 7'],
+ ['#fee476','M32 16l5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2z'],
+ ['#ff9fc6','M32 46C27 42 16 34 16 26c0-9 10-12 16-4 6-8 16-5 16 4 0 8-11 16-16 20z'],
+ ['#bfea67','M45 32a13 13 0 1 1-26 0 13 13 0 1 1 26 0M28 25v14m8-14-8 7 8 7']
+];
+function medalIcon(i){
+ const [fill,d]=medalArt[i];
+ const node=(name,attrs)=>{
+  const n=document.createElementNS('http://www.w3.org/2000/svg',name);
+  for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);
+  return n;
+ };
+ const svg=node('svg',{viewBox:'0 0 64 64','aria-hidden':'true'});
+ const points=Array.from({length:32},(_,j)=>{
+  const a=j*Math.PI/16,r=j%2?28:32;
+  return [32+r*Math.cos(a),32+r*Math.sin(a)].join(',');
+ });
+ svg.append(node('polygon',{points:points.join(' '),fill}),
+  node('circle',{cx:32,cy:32,r:24,fill:'none',stroke:'#171735','stroke-opacity':'.35','stroke-width':1.5}),
+  node('path',{d,fill:'none',stroke:'#171735','stroke-width':3.3,'stroke-linecap':'round','stroke-linejoin':'round'}));
+ return svg;
+}
 const posterCopy={
  ru:'Картинка|Текст|Сохранить PNG',en:'Image|Text|Save PNG',sv:'Bild|Text|Spara PNG',
  uk:'Зображення|Текст|Зберегти PNG',es:'Imagen|Texto|Guardar PNG',fi:'Kuva|Teksti|Tallenna PNG',
@@ -346,6 +384,35 @@ function mountFeedback(host,api,uid,data,selected){
   panel.className='result-trust my-benefits';more.type='button';
   panel.append(el('summary',w[0]),body);parent.append(panel);
   const money=(n,c='SEK')=>Number(n).toLocaleString(lang,{maximumFractionDigits:2})+' '+c;
+  function medals(b){
+   const t=(medalCopy[lang]||medalCopy.en).split('|');
+   const has=kind=>Number(b.history.some(row=>row.kind===kind));
+   const tasks=new Set(b.history.filter(row=>row.kind==='help'&&row.task).map(row=>row.task));
+   const values=[has('buy'),has('organized'),has('lend'),tasks.size,b.people,Math.round((b.saved.SEK||0)*100)];
+   const goals=[1,1,1,5,10,100000],criteria=[w[7],w[10],w[9],w[5],w[3],w[1]];
+   const earned=values.map((n,i)=>n>=goals[i]);
+   const collection=el('details'),tiles=el('div'),info=el('div'),head=el('summary',t[0]+' · '+earned.filter(Boolean).length+'/6');
+   collection.className='my-medals';tiles.className='medal-tiles';info.setAttribute('role','status');
+   const mini=el('span');
+   earned.forEach((done,i)=>{if(done&&mini.childElementCount<3)mini.append(medalIcon(i));});
+   head.append(mini);collection.append(head,tiles,info);
+   function select(i){
+    const value=values[i],goal=goals[i],fmt=n=>i===5?money(n/100):String(n);
+    for(const button of tiles.children)button.setAttribute('aria-pressed',String(button===tiles.children[i]));
+    info.textContent=criteria[i]+' · '+fmt(value)+' / '+fmt(goal)+' · '+(earned[i]?'✓ '+t[1]:t[2]+' '+fmt(goal-value));
+   }
+   goals.forEach((goal,i)=>{
+    const button=el('button'),icon=medalIcon(i),label=t[i+3];
+    button.type='button';button.className=earned[i]?'collected':'pending';
+    const progress=earned[i]?'✓':i===5?Math.floor(values[i]/1000)+'%':values[i]+'/'+goal;
+    button.append(icon,el('span',label),el('b',progress));
+    button.setAttribute('aria-label',label+' · '+criteria[i]+' · '+(earned[i]?t[1]:progress));
+    button.onclick=()=>select(i);tiles.append(button);
+   });
+   const next=values.reduce((best,n,i)=>!earned[i]&&(best<0||n/goals[i]>values[best]/goals[best])?i:best,-1);
+   select(Math.max(0,next));
+   return collection;
+  }
   function monthReport(months){
    const t=(monthCopy[lang]||monthCopy.en).split('|');
    const now=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',year:'numeric',month:'2-digit'}).format(new Date());
@@ -446,7 +513,7 @@ function mountFeedback(host,api,uid,data,selected){
     [savings||'—',b.earned==null?'—':money(b.earned/100),b.people,b.received].forEach((value,i)=>{
      const cell=el('div');cell.append(el('strong',String(value)),el('small',w[i+1]));grid.append(cell);
     });
-    const list=el('div');body.replaceChildren(grid,el('small',w[13]),list);
+    const list=el('div');body.replaceChildren(grid,medals(b),el('small',w[13]),list);
     if(b.monthly)monthReport(b.monthly);
     function draw(){
      list.replaceChildren();

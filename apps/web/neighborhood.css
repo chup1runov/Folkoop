@@ -636,3 +636,14 @@ html[data-nav-style=icons] #mobileContextDock [data-mobile-action=saved] span,ht
 #networkPanel .poster-modes{display:flex;padding:3px;border-radius:13px;background:color-mix(in srgb,currentColor 8%,transparent)}
 #networkPanel .poster-modes button{flex:1;min-width:0;margin:0;padding:5px;border:0;background:transparent;color:inherit;font-size:.9rem;overflow-wrap:anywhere}
 #networkPanel .poster-modes button[aria-pressed=true]{background:#12635e;color:white}
+#networkPanel details.my-medals{margin:4px 0;padding:0;border:0;background:none;color:var(--ink)}
+#networkPanel .my-medals summary{min-height:44px;white-space:normal}
+#networkPanel .my-medals summary span{display:inline-flex;margin-inline-start:10px;vertical-align:middle}
+#networkPanel .my-medals summary svg{width:24px;height:24px;margin-inline-start:-4px}
+#networkPanel .medal-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#networkPanel .medal-tiles button{display:flex;flex-direction:column;justify-content:flex-start;align-items:center;gap:3px;white-space:normal;text-align:center;overflow-wrap:anywhere;min-width:0;width:100%;margin:0;padding:6px 2px;background:color-mix(in srgb,currentColor 6%,transparent);color:inherit;border:0;box-shadow:none;font-size:.78rem;line-height:1.2}
+#networkPanel .medal-tiles button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #19af98}
+#networkPanel .medal-tiles svg{width:46px;height:46px;max-width:100%}
+#networkPanel .medal-tiles .pending svg{filter:grayscale(1);opacity:.62}
+#networkPanel .medal-tiles b{margin-top:auto;font-size:.78rem}
+#networkPanel .my-medals [role=status]{padding:7px 0;line-height:1.4;font-variant-numeric:tabular-nums}
