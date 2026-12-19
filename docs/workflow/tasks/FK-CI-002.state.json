@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "id": "FK-CI-002",
+  "updated": "2026-12-20",
+  "phase": "complete",
+  "spec": "docs/workflow/tasks/FK-CI-002.md",
+  "authorization": {
+    "status": "accepted",
+    "date": "2026-12-20",
+    "scope": "Stage 2. Restore CI, synchronize both free deployments, verify and update wiki."
+  },
+  "requirements": [
+    {
+      "id": "FK-CI-002-R01",
+      "checks": [
+        "C01"
+      ]
+    },
+    {
+      "id": "FK-CI-002-R02",
+      "checks": [
+        "C02"
+      ]
+    },
+    {
+      "id": "FK-CI-002-R03",
+      "checks": [
+        "C03"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "FK-CI-002-T01",
+      "status": "done",
+      "requirements": [
+        "FK-CI-002-R01"
+      ],
+      "evidence": [
+        "FK-CI-002-E01"
+      ]
+    },
+    {
+      "id": "FK-CI-002-T02",
+      "status": "done",
+      "requirements": [
+        "FK-CI-002-R02"
+      ],
+      "evidence": [
+        "FK-CI-002-E02"
+      ]
+    },
+    {
+      "id": "FK-CI-002-T03",
+      "status": "done",
+      "requirements": [
+        "FK-CI-002-R03"
+      ],
+      "evidence": [
+        "FK-CI-002-E03"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "FK-CI-002-E01",
+      "kind": "deterministic",
+      "result": "passed",
+      "checks": [
+        "C01"
+      ],
+      "path": "docs/workflow/evidence/FK-CI-002/checks.json"
+    },
+    {
+      "id": "FK-CI-002-E02",
+      "kind": "deterministic",
+      "result": "passed",
+      "checks": [
+        "C02"
+      ],
+      "path": "docs/workflow/evidence/FK-CI-002/checks.json"
+    },
+    {
+      "id": "FK-CI-002-E03",
+      "kind": "deterministic",
+      "result": "passed",
+      "checks": [
+        "C03"
+      ],
+      "path": "docs/workflow/evidence/FK-CI-002/checks.json"
+    }
+  ],
+  "open_questions": [],
+  "next_action": "Stage 2 complete for implementation e59247f. Historical evidence is revision-specific. On later releases compare both live manifests and current CI."
+}

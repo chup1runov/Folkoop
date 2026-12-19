@@ -1,5 +1,9 @@
 # Рабочая вики FOLKOOP
 
+## 20 декабря 2026 · Восстановлены CI и обе публикации
+
+[Второй этап](development-status.md#stage2-20261220) · [Как сверить выпуск](../workflow/tasks/FK-CI-002.md#как-проверять-выпуск) · [Результаты](../workflow/evidence/FK-CI-002/checks.json).
+
 ## 20 декабря 2026 · Экономия и «Город»
 
 [Что изменилось и что осталось](development-status.md#stage1-20261220) · [Проверки выпуска](../workflow/evidence/FK-WEB-030/checks.json) · [Основной сайт](https://folkoop.pages.dev/).
