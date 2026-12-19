@@ -49,7 +49,31 @@ async def main():
   assert exported_data['manifest']['completeAccountExport'] is False
   # The fixture exposes price watches. Its empty result is a covered section.
   sections=exported_data['manifest']['sections']
-  assert len(sections)==50, [s['collection'] for s in sections]
+  # Explicit contract, independent of the client query order. Even empty
+  # collections must appear once. A duplicate cannot hide a missing section.
+  expected=set('''
+   fk_blocks fk_cheer_history fk_contribution_notices fk_contribution_terms
+   fk_conversation_invites fk_conversation_members fk_cooperation_members fk_cooperation_updates
+   fk_decision_objections fk_economic_flow_roles fk_economic_flows fk_meeting_budget_notices
+   fk_meeting_budget_policies fk_meeting_history fk_meeting_outcomes fk_meeting_reminders
+   fk_meeting_responses fk_memberships fk_message_reads fk_message_reports fk_messages
+   fk_need_responses fk_peer_reviews fk_personal_receipts fk_photos fk_posts fk_profiles
+   fk_project_budget_events fk_project_budget_needs fk_project_contributions
+   fk_project_decision_responses fk_project_decisions fk_project_document_consents
+   fk_project_document_versions fk_project_expenses fk_project_tasks fk_project_welcome
+   fk_purchase_commitments fk_purchase_confirmations fk_purchase_offer_reports
+   fk_purchase_offers fk_purchase_price_watches fk_reports fk_resource_booking_policies
+   fk_resource_handoff_events fk_room_notification_reads fk_room_request_versions
+   fk_room_requests fk_stories fk_story_reports fk_task_bases fk_task_basis_signers
+   fk_task_work_events publicPage
+  '''.split())
+  actual=[s['collection'] for s in sections]
+  assert sorted(actual)==sorted(expected), (expected-set(actual),set(actual)-expected,actual)
+  for key,collection in [('photos','fk_photos'),('peerReviews','fk_peer_reviews'),
+                         ('personalReceipts','fk_personal_receipts'),('cheerHistory','fk_cheer_history')]:
+   section=next(s for s in sections if s['collection']==collection)
+   assert section['coverage']=='visible-query-complete' and section['returned']==0
+   assert exported_data[key]==[], key
   watches=[s for s in sections if s['collection']=='fk_purchase_price_watches']
   assert len(watches)==1 and watches[0]['coverage']=='visible-query-complete'
   assert watches[0]['returned']==0 and exported_data['priceWatches']==[]

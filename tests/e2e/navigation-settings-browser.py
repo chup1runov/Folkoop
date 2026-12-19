@@ -55,7 +55,12 @@ async def main():
    await p.locator('[data-subsection="city-overview"]').click();await expect(f.locator('#todayScreen')).to_be_visible()
    assert await p.evaluate('document.documentElement.scrollWidth<=innerWidth')
    await p.screenshot(path=str(OUT/f'city-{width}.png'))
-   await p.locator('#mobilePrimaryNav [href="#/together"]').click();await expect(p.locator('#mobileContextDock>a')).to_have_count(4)
+   await p.locator('#mobilePrimaryNav [href="#/together"]').click()
+   dock=p.locator('#mobileContextDock>a')
+   await expect(dock).to_have_text(['Найти','Мои дела'])
+   await p.locator('#mobileContextDock [data-subsection="projects-overview"]').click()
+   await expect(dock).to_have_count(4)
+   assert await dock.evaluate_all("links=>links.map(a=>a.dataset.mobileSubnav)")==['together','projects-overview','projects-tasks','projects-updates']
    boxes=await p.locator('#mobilePrimaryNav>a').evaluate_all('(xs)=>xs.map(e=>({h:e.getBoundingClientRect().height,y:e.getBoundingClientRect().y,b:e.querySelector(".net-count")?getComputedStyle(e.querySelector(".net-count")).position:null}))')
    assert len(set(x['h'] for x in boxes))==1,boxes
    assert all(x['b'] in [None,'absolute'] for x in boxes)

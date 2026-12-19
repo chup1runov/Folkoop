@@ -199,8 +199,8 @@
       "path": "scripts/build/build-production.mjs",
       "status": "source-tested",
       "checked_at": "2026-12-20",
-      "checked_scope": "FK-WEB-030, SQL gate first, production build with verified feeds and explicit temporary failure handling.",
-      "sha256": "3282e23e12fb2ea1d381cfe8aee8a7049188e3be891b95eea7956eb83262ffb6"
+      "checked_scope": "FK-CI-002. SQL before production build, published GitHub revision and shared shell before Cloudflare deployment. Temporary source outage handling unchanged.",
+      "sha256": "a2ed2d386a7cce227ea7bde2e79c4310897cad8d3ecae1b430ee1ca966847af8"
     },
     {
       "id": "SRC-STAB002-RESULTS",
@@ -329,6 +329,30 @@
       "checked_at": "2026-12-20",
       "checked_scope": "FK-WEB-030 · Refresh, dated fallback, independent cooldown and 503",
       "sha256": "0b87a09433552d6b071c2800270205be8f8a859bc042ea188edc7940b0561037"
+    },
+    {
+      "id": "SRC-CI-RELEASE",
+      "path": "scripts/ci/require-pages-release.mjs",
+      "checked_at": "2026-12-20",
+      "status": "source-reviewed",
+      "checked_scope": "FK-CI-002. Cloudflare compares published GitHub Pages manifest and worker against its own revision and static asset fingerprint.",
+      "sha256": "32faebbd285c690e97fe42639eb533840661c06d813afb819b1611204d3581da"
+    },
+    {
+      "id": "SRC-CI-SMOKE",
+      "path": "scripts/ci/production-smoke.mjs",
+      "checked_at": "2026-12-20",
+      "status": "source-reviewed",
+      "checked_scope": "FK-CI-002. Public release, worker, guide, City and host-specific build checks.",
+      "sha256": "1c176e48b3f2f3663c7e3c00f4aa582952d9da8cb194b76d91a0acccc4439a21"
+    },
+    {
+      "id": "SRC-CI-ARCHIVE",
+      "path": "tests/e2e/email-link-browser.py",
+      "checked_at": "2026-12-20",
+      "status": "source-reviewed",
+      "checked_scope": "FK-CI-002. Browser export contract. 54 named collections, no duplicate, personal history and explicit scope.",
+      "sha256": "a65434a0b44613d333b7ac99af6189a99461421537d338e5226e96993af6b064"
     }
   ]
 }

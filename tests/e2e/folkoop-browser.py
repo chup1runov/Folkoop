@@ -25,7 +25,7 @@ async def main():
   await page.goto(BASE)
   await expect(page.locator('#mobilePrimaryNav a')).to_have_count(5)
   await set_fixture_language(page, 'ru')
-  await expect(page.locator('h1')).to_contain_text('Моё место')
+  await expect(page.locator('#myPlaceName')).to_have_text('Профиль')
   await expect(page.locator('.my-place-hero')).to_be_visible()
   assert await page.evaluate('document.documentElement.scrollWidth<=innerWidth')
   await page.screenshot(path=str(OUT/'folkoop-desktop.png'),full_page=True)

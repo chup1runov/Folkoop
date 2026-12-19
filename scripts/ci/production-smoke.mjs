@@ -11,10 +11,20 @@ async function text(path){
  assert.equal(response.status,200,path+': HTTP '+response.status);
  return response.text();
 }
-const [sw,html,guide,css,register]=await Promise.all([
- text('sw.js'),text(''),text('folkoop-guide.js'),text('folkoop-guide.css'),text('sw-register.js')
+const [sw,html,guide,css,register,manifest]=await Promise.all([
+ text('sw.js'),text(''),text('folkoop-guide.js'),text('folkoop-guide.css'),text('sw-register.js'),text('release.json')
 ]);
 assert.equal(sw.match(/const VERSION='([^']+)'/)?.[1],expected,'production SW version mismatch');
+const release=JSON.parse(manifest);
+const revision=process.env.FOLKOOP_EXPECTED_REVISION||process.env.GITHUB_SHA;
+assert.match(release.revision||'',/^[a-f0-9]{40}$/);
+if(revision)assert.equal(release.revision,revision,'unexpected release revision');
+assert.equal(release.version,expected);
+assert.match(release.commonId||'',/^[a-f0-9]{20}$/);
+assert.match(release.buildId||'',/^[a-f0-9]{20}$/);
+assert.equal(sw.match(/const BUILD_ID='([^']+)'/)?.[1],release.buildId,'service worker and manifest out of sync');
+if(new URL(base).hostname==='chup1runov.github.io')assert.equal(release.commonId,release.buildId);
+console.log('Verified revision',release.revision,'shared shell',release.commonId);
 assert.match(html,/folkoop-guide\.js/,'production shell missing guide runtime');
 assert.match(html,/sw-register\.js/,'production shell missing update-aware SW runtime');
 assert.match(guide,/folkoop-guide-confident\.webp/,'production guide is not the canonical WEBP runtime');

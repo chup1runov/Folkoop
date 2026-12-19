@@ -33,7 +33,7 @@ async def launch_browser(pw):
 GEOMETRY="""() => {
  const q=s=>document.querySelector(s);
  const box=s=>{const e=q(s);if(!e)return null;const r=e.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height};};
- const card=box('.entry-welcome-card'),mura=box('.entry-mura'),title=box('#entryGateTitle'),body=box('#entryGateBody'),
+ const card=box('.entry-welcome-card'),brand=box('.entry-welcome-copy > .eyebrow'),title=box('#entryGateTitle'),body=box('#entryGateBody'),
   langs=box('#entryLanguageChoices'),guest=box('[data-entry="guest"]'),email=box('[data-entry="email"]'),note=box('#entryGateNote');
  const inside=r=>!!r&&!!card&&r.x>=card.x-.5&&r.x+r.w<=card.x+card.w+.5;
  const visible=r=>!!r&&r.x+r.w>0&&r.x<innerWidth&&r.y+r.h>0&&r.y<innerHeight;
@@ -46,11 +46,11 @@ GEOMETRY="""() => {
   languageCount:document.querySelectorAll('[data-entry-language]').length,
   currentCount:document.querySelectorAll('[data-entry-language][aria-pressed="true"]').length,
   languagesClipped:!!q('#entryLanguageChoices')&&q('#entryLanguageChoices').scrollHeight>q('#entryLanguageChoices').clientHeight+1,
-  card,mura,title,body,langs,guest,email,note,
-  horizontalInside:[mura,title,body,guest,note,...tiles].every(inside)&&tiles.length===4&&tiles.every(r=>r.h>=44),
+  card,brand,title,body,langs,guest,email,note,
+  horizontalInside:[brand,title,body,guest,note,...tiles].every(inside)&&guest.h>=44&&tiles.length===4&&tiles.every(r=>r.h>=44),
   cardOutside:!card||card.x<-.5||card.y+gate.scrollTop<-.5||card.x+card.w>innerWidth+.5||card.y+card.h+gate.scrollTop>gate.scrollHeight+1||gate.getBoundingClientRect().bottom>innerHeight+1,
   horizontalOverflow:q('#folkoopEntryGate').scrollWidth>q('#folkoopEntryGate').clientWidth+1,
-  guestVisible:visible(guest),emailVisible:visible(email),titleVisible:visible(title),muraVisible:visible(mura),
+  guestVisible:visible(guest),emailVisible:visible(email),titleVisible:visible(title),brandVisible:visible(brand),
   cardScrollTop:c?.scrollTop||0,cardScrollable:!!c&&c.scrollHeight>c.clientHeight+1,
   cardClientHeight:c?.clientHeight||0,cardScrollHeight:c?.scrollHeight||0
  };
@@ -88,8 +88,8 @@ async def main():
     if not record['horizontalInside']: failures.append(f'{width}x{height} {code}: welcome content exceeds card horizontally')
     if record['horizontalOverflow']: failures.append(f'{width}x{height} {code}: document has horizontal overflow')
     if await page.locator('#entryLanguageChoices').is_visible(): failures.append('Language picker must only appear in Settings')
-    if width>=390 and height>=800 and (not record['guestVisible'] or not record['titleVisible'] or not record['muraVisible']):
-     failures.append(f'{width}x{height} {code}: Mura welcome or visit CTA not initially visible')
+    if width>=390 and height>=800 and (not record['guestVisible'] or not record['titleVisible'] or not record['brandVisible']):
+     failures.append(f'{width}x{height} {code}: Brand, title or Mura tour button not initially visible')
     if record['emailVisible']: failures.append(f'{width}x{height} {code}: registration CTA leaked into first contact')
     await page.locator('#entryGateTitle').scroll_into_view_if_needed()
    # Keep a small, reviewable screenshot set rather than 44 nearly identical images.

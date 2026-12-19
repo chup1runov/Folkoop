@@ -44,10 +44,13 @@ async def attempt(browser, old_order=False):
             html = await response.text()
             assert html.count(SHELL) == 1 and html.count(PREVIEW) == 1
             # Reproduce pre-fix dependency order only inside this test response.
-            html = html.replace(SHELL, '').replace(PREVIEW, PREVIEW + SHELL)
+            # Preserve every other dependency of the shell. Only the preview
+            # provider is late, so unrelated startup failures cannot satisfy this control.
+            html = html.replace(PREVIEW, '').replace(SHELL, SHELL + PREVIEW)
             await route.fulfill(response=response, body=html)
             return
-        if urlparse(request.url).path.endswith('/network-ui.js'):
+        delay = '/first-contact-preview.js' if old_order else '/network-ui.js'
+        if urlparse(request.url).path.endswith(delay):
             await asyncio.sleep(1.2)  # More than the unchanged 120ms first-entry timer.
         await route.continue_()
     await context.route('**/*', route_request)

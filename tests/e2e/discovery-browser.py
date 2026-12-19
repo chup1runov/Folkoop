@@ -6,7 +6,7 @@ BASE=os.getenv('BASE_URL','http://127.0.0.1:4507/')
 API='https://abcdefghijklmnopqrst.supabase.co'
 UID='11111111-1111-4111-8111-111111111111'
 OTHER='22222222-2222-4222-8222-222222222222'
-READ_RPCS={'fk_story_feed','fk_chat_inbox','fk_activity_inbox','fk_my_public_page','fk_meeting_budget_notice_inbox','fk_contribution_notice_inbox','fk_room_notification_inbox','fk_meeting_action_inbox','fk_meeting_room_alerts','fk_task_basis_notifications','fk_document_revision_notifications','fk_meeting_reminder_inbox','fk_task_action_inbox'}
+READ_RPCS={'fk_my_medals','fk_story_feed','fk_chat_inbox','fk_activity_inbox','fk_my_public_page','fk_meeting_budget_notice_inbox','fk_contribution_notice_inbox','fk_room_notification_inbox','fk_meeting_action_inbox','fk_meeting_room_alerts','fk_task_basis_notifications','fk_document_revision_notifications','fk_meeting_reminder_inbox','fk_task_action_inbox'}
 OUT=Path(os.getenv('QA_OUTPUT','qa-output'));OUT.mkdir(parents=True,exist_ok=True)
 async def main():
  async with async_playwright() as pw:
@@ -14,13 +14,19 @@ async def main():
   for width,theme in [(320,'dark'),(390,'light'),(1366,'dark')]:
    ctx=await browser.new_context(service_workers='block',locale='ru-RU',viewport={'width':width,'height':844},color_scheme=theme)
    await ctx.add_init_script("localStorage.setItem('folkoop-language','ru');localStorage.setItem('folkoop-language-choice-v1','done');localStorage.setItem('folkoop-theme',"+json.dumps(theme)+")")
-   state={'uid':UID,'results':[],'unavailable':False,'writes':[],'queries':[]}
+   state={'uid':UID,'results':[],'unavailable':False,'writes':[],'cheers':[],'queries':[]}
    projects=[{'id':f'33333333-3333-4333-8333-{i:012d}','owner_id':OTHER,'kind':'project' if i%2==0 else 'need','title':f'Практика шведского {i}','description':'Общая встреча','status':'active','created_at':f'2026-11-0{9-i}T09:00:00Z'} for i in range(7)]
    async def routing(route):
     url=route.request.url;result=[]
     if url.endswith('/network-config.js'):
      await route.fulfill(body='globalThis.FolkoopNetworkConfig='+json.dumps({'enabled':True,'url':API,'publishableKey':'sb_publishable_example_for_tests_only'})+';',content_type='application/javascript');return
     if not url.startswith(API):await route.continue_();return
+    # Account refresh synchronizes achievements independently of discovery.
+    # This is a write, not a read RPC. Permit only the expected empty migration.
+    if url==API+'/rest/v1/rpc/fk_sync_cheers' and route.request.method=='POST':
+     state['cheers'].append(route.request.post_data_json)
+     await route.fulfill(json={'counts':[0]*6,'fresh':[],'cheers':[]})
+     return
     if '/rest/v1/' in url and route.request.method not in ['GET','HEAD'] and url.rsplit('/',1)[-1] not in READ_RPCS|{'fk_claim_first_pilot','fk_claim_pilot_invite'}:state['writes'].append(url)
     if url.endswith('/verify'):result={'access_token':'synthetic-discovery','expires_in':3600}
     elif url.endswith('/user'):result={'id':state['uid']}
@@ -69,10 +75,11 @@ async def main():
    state['uid']=OTHER;await page.reload();await login();await page.click('[data-discovery=saved]')
    await expect(page.locator('.for-you-card')).to_have_count(0);await expect(page.locator('.discovery-goal summary')).to_be_visible()
    assert await page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+   assert state['cheers'] and all(body=={'p_legacy':None} for body in state['cheers']),state['cheers']
    assert state['writes']==[],state['writes']
    assert any('assignee_id=eq.'+UID in q and 'reviewed_by' in q for q in state['queries'])
    assert errors==[],errors
-   print(f'PASS {width}/{theme}: finite pages, save/reload, hide/restore, scope, verified goal, partial data, zero writes')
+   print(f'PASS {width}/{theme}: finite pages, save/reload, hide/restore, scope, verified goal, partial data, separate achievement sync and no discovery writes')
    await ctx.close()
   await browser.close()
 asyncio.run(main())

@@ -28,13 +28,23 @@ if(!shellOnly){
 await writeFile('_site/.nojekyll','');
 // Hash the shipped shell, including generated files, not timestamps. An unchanged
 // rebuild stays stable; changed JS/CSS gets an isolated offline cache atomically.
-const fingerprint=createHash('sha256');
+// The public shells differ only by Cloudflare's server session opt-in.
+// Keep the offline cache host-specific and compare the static variant across hosts.
+const fingerprint=createHash('sha256'),common=createHash('sha256');
 for(const file of [...new Set([...files,'index.html','city.html'])].sort()){
  if(file==='sw.js')continue;
- fingerprint.update(file+'\0');fingerprint.update(await readFile('_site/'+file));
+ const bytes=await readFile('_site/'+file);
+ fingerprint.update(file+'\0').update(bytes);
+ common.update(file+'\0').update(file==='network-config.js'?await readFile(source(file)):bytes);
 }
 const worker=await readFile(source('sw.js'),'utf8');
-fingerprint.update(worker);
-await writeFile('_site/sw.js',worker.replace("const BUILD_ID='source';",`const BUILD_ID='${fingerprint.digest('hex').slice(0,20)}';`));
+const buildId=fingerprint.update(worker).digest('hex').slice(0,20);
+const commonId=common.update(worker).digest('hex').slice(0,20);
+await writeFile('_site/sw.js',worker.replace("const BUILD_ID='source';",`const BUILD_ID='${buildId}';`));
+if(!shellOnly){
+ const revision=process.env.CF_PAGES==='1'?process.env.CF_PAGES_COMMIT_SHA:process.env.GITHUB_SHA;
+ if(revision!==undefined&&!/^[a-f0-9]{40}$/.test(revision))throw Error('Invalid release revision');
+ await writeFile('_site/release.json',JSON.stringify({revision:revision||null,version:pkg.version,commonId,buildId})+'\n');
+}
 console.log(shellOnly?'QA shell only: City feeds intentionally omitted; not a production artifact.':'City endpoints packaged. See source status above.');
 console.log(`Prepared FOLKOOP v${pkg.version}: preserved City; network activation remains explicit.`);

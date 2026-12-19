@@ -95,7 +95,7 @@ async def main():
   await expect(page.locator('#netStatus')).to_contain_text('Сохранено на сервере',timeout=15000)
   offers=page.locator('[data-coop-section="offers"]')
   await expect(offers).to_be_visible()
-  await offers.locator('summary').click()
+  await offers.locator(':scope > summary').click()
 
   await expect(page.locator('#networkPanel')).to_contain_text('Synthetic Supplier')
   await expect(page.locator('#networkPanel')).to_contain_text('5.25 SEK / m3')
@@ -111,7 +111,7 @@ async def main():
 
   purchase_progress=page.locator('[data-coop-section="purchase-progress"]')
   await expect(purchase_progress).to_be_visible()
-  await purchase_progress.locator('summary').click()
+  await purchase_progress.locator(':scope > summary').click()
   await expect(page.locator('#netCommitment')).to_be_visible()
   await page.fill('#netCommitment [name=quantity]','2')
   await page.fill('#netCommitment [name=note]','Нужна доставка')

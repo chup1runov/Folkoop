@@ -134,7 +134,8 @@ async def main():
   await expect(page.locator('#networkPanel')).to_contain_text('Sara')
   await expect(page.locator('#networkPanel')).to_contain_text('Fatima')
   assert await page.locator('.mura-person-page-card').count()==6
-  await expect(page.locator('#networkPanel')).to_contain_text('связывает дело, место или разговор')
+  await expect(page.locator('#networkPanel')).to_contain_text('С кем я покупаю, чиню и меняюсь.')
+  await expect(page.locator('#networkPanel')).to_contain_text('Все герои и их портреты вымышлены.')
   await assert_mura_immersed(page,'#networkPanel')
   passed.append('Mura People shows relationships rather than a generic directory')
 
