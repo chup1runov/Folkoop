@@ -93,26 +93,26 @@
     {
       "id": "SRC-MURA-JS",
       "path": "apps/web/folkoop.js",
-      "status": "implemented-tested-published",
-      "checked_at": "2026-11-09",
-      "checked_scope": "Continuous Mura story mounting/restoration, tutorial event delegation, nonmodal chat and contextual pose/motion paths; not a full application audit; FK-NAV-ANCHOR-002 scoped diff: measured compact subnav positioning, inward expansion, RTL and resize; local geometry and existing WebKit navigation checks passed, publication pending. No route/label changes.; FK-NAV-ANCHOR-002 Cloudflare runtime 8470588 deployed successfully, live ordinary update activation and compact Profile/Settings/Messages alignment observed. Hosted run 42680313379 passed all tests and GitHub Pages deploy. No additional runtime change in final documentation commit.",
-      "sha256": "5cc6bad2b28fd1a3c2f7e3891882ef1603eac5b0739aadb44282e8e22093fb6b"
+      "status": "source-cross-checked",
+      "checked_at": "2026-12-20",
+      "checked_scope": "Matched source in f74e2fa to local record. Prior check only — FK-WEB-014. Навигация, формы и переходы по проекту, локальные браузерные проверки.",
+      "sha256": "7149af9fa105f63cb1acb98831bff2ed604bf1689da1ce333d0034a65997d483"
     },
     {
       "id": "SRC-NETWORK-UI",
       "path": "apps/web/network-ui.js",
-      "status": "implemented-tested-published",
-      "checked_at": "2026-11-09",
-      "checked_scope": "FK-DISCOVERY-002 scoped diff reviewed: local preferences, finite ranking, optional verified task goal, adapter read, safe Mura, theme and CI coverage. Existing functions preserved; not a full project or live database audit.; FK-SHARED-PROGRESS-003 reviewed diff: derived milestones, source navigation, unread hints and CI registration; local QA, hosted pending; SQL nullable inclusive date review and relative authored Mura quote; 523 checks plus Chromium/WebKit; final FK-SHARED-PROGRESS-003 runtime b92d175 passed hosted tests/deployments and live Mura acceptance, superseding pending checkpoints; no native-language or retention certification; FK-STORIES-004 reviewed scoped diff: compact story integration, safe Mura actions, account-scoped export and explicit RPCs; local checks; publication pending; FK-STORIES-004 final runtime 1347be2: local and hosted test jobs passed, Cloudflare publication and live Mura acceptance observed; deployed SQL grants read back. Whole GitHub workflow failed before deploy with provider Internal server error; documentation-only retry 42673076327 failed with the same provider error before jobs started. GitHub Pages remains unupdated; Cloudflare is current. Supersedes earlier publication-pending checkpoints, not native-language or retention certification.; Later runtime 8470588 passed full CI/deploy 42680313379; publication residual cleared for GitHub Pages. Earlier failure/pending checkpoints are historical; no new hosted database or participant scenario claimed.",
-      "sha256": "fba0eb5d602c07d7bbb1c406c3a72ddfee05166d36fcef724767f1f4cb83f6b3"
+      "status": "source-cross-checked",
+      "checked_at": "2026-12-20",
+      "checked_scope": "Matched source in f74e2fa to local record. Prior check only — FK-WEB-021 · eeeb2f9 · peer reviews",
+      "sha256": "e5f7094eab6582a92cfc1c5c6ea0dac19c50e6b149c5927cc5037af9f140b108"
     },
     {
       "id": "SRC-MURA-CSS",
       "path": "apps/web/folkoop.css",
-      "status": "implemented-tested-published",
-      "checked_at": "2026-11-09",
-      "checked_scope": "FK-DISCOVERY-002 scoped diff reviewed: local preferences, finite ranking, optional verified task goal, adapter read, safe Mura, theme and CI coverage. Existing functions preserved; not a full project or live database audit.; FK-SHARED-PROGRESS-003 reviewed diff: derived milestones, source navigation, unread hints and CI registration; local QA, hosted pending; final FK-SHARED-PROGRESS-003 runtime b92d175 passed hosted tests/deployments and live Mura acceptance, superseding pending checkpoints; no native-language or retention certification; FK-STORIES-004 reviewed scoped diff: compact story integration, safe Mura actions, account-scoped export and explicit RPCs; local checks; publication pending; FK-STORIES-004 final runtime 1347be2: local and hosted test jobs passed, Cloudflare publication and live Mura acceptance observed; deployed SQL grants read back. Whole GitHub workflow failed before deploy with provider Internal server error; documentation-only retry 42673076327 failed with the same provider error before jobs started. GitHub Pages remains unupdated; Cloudflare is current. Supersedes earlier publication-pending checkpoints, not native-language or retention certification.; FK-NAV-ANCHOR-002 scoped diff: measured compact subnav positioning, inward expansion, RTL and resize; local geometry and existing WebKit navigation checks passed, publication pending. No route/label changes.; FK-NAV-ANCHOR-002 Cloudflare runtime 8470588 deployed successfully, live ordinary update activation and compact Profile/Settings/Messages alignment observed. Hosted run 42680313379 passed all tests and GitHub Pages deploy. No additional runtime change in final documentation commit.",
-      "sha256": "0525496bc047a23320a876c61e818c3ee6c4a8fbbcc0d10eb6c743d6572f42fe"
+      "status": "source-cross-checked",
+      "checked_at": "2026-12-20",
+      "checked_scope": "Matched source in f74e2fa to local record. Prior check only — FK-WEB-027 · 66850b2 · public badge selection",
+      "sha256": "236711b4b2ec48a2a2aa4169a5ab17d8ecbfd1a9aacb7b41d6b690737bb58425"
     },
     {
       "id": "SRC-TEST-PROGRESS",
@@ -149,18 +149,18 @@
     {
       "id": "SRC-CI-PAGES",
       "path": ".github/workflows/pages.yml",
-      "status": "local-ci-configuration",
-      "checked_at": "2026-11-06",
-      "checked_scope": "FK-STAB-002 local self-review, 453 Node tests and scoped browser/SQL checks; no hosted CI or deployment. See evidence/FK-STAB-002/results.md.",
-      "sha256": "dc9628c9b2e035b8c2eaf516cf6cb7ca9b41d2562197f292e1689bad226066d4"
+      "status": "source-cross-checked",
+      "checked_at": "2026-12-20",
+      "checked_scope": "Matched source in f74e2fa to local record. Prior check only — Inspected triggers, path filters and deployment risk only. CI and deploy not invoked.",
+      "sha256": "6debd3921823f08219a34fca361f3e5eacf72567f453d1f75b82a627e08c1e57"
     },
     {
       "id": "SRC-CI-WEBKIT-SMOKE",
       "path": "scripts/ci/webkit-smoke.sh",
-      "status": "implemented-tested-published",
-      "checked_at": "2026-11-09",
-      "checked_scope": "FK-DISCOVERY-002 scoped diff reviewed: local preferences, finite ranking, optional verified task goal, adapter read, safe Mura, theme and CI coverage. Existing functions preserved; not a full project or live database audit.; FK-SHARED-PROGRESS-003 reviewed diff: derived milestones, source navigation, unread hints and CI registration; local QA, hosted pending; final FK-SHARED-PROGRESS-003 runtime b92d175 passed hosted tests/deployments and live Mura acceptance, superseding pending checkpoints; no native-language or retention certification; Read full script: adds separate stories browser invocation after existing shared-progress, retains all earlier tests.; FK-STORIES-004 final runtime 1347be2: local and hosted test jobs passed, Cloudflare publication and live Mura acceptance observed; deployed SQL grants read back. Whole GitHub workflow failed before deploy with provider Internal server error; documentation-only retry 42673076327 failed with the same provider error before jobs started. GitHub Pages remains unupdated; Cloudflare is current. Supersedes earlier publication-pending checkpoints, not native-language or retention certification.; Later runtime 8470588 passed full CI/deploy 42680313379; publication residual cleared for GitHub Pages. Earlier failure/pending checkpoints are historical; no new hosted database or participant scenario claimed.",
-      "sha256": "10f51b59ff95adbdedacf968ce77921001fe3359f873580bd4ee73612890de13"
+      "status": "source-cross-checked",
+      "checked_at": "2026-12-20",
+      "checked_scope": "Matched source in f74e2fa to local record. Prior check only — FK-WEB-011. WebKit runner includes neighborhood before onboarding. Syntax and selected local scenarios only. No hosted CI run.",
+      "sha256": "86cedc2ac8c5b91f2ddca29cdee32e6d44087fb38d52445b62ad1610410f1ae1"
     },
     {
       "id": "SRC-STAB-SPEC",
@@ -197,10 +197,10 @@
     {
       "id": "SRC-STAB-CITY",
       "path": "scripts/build/build-production.mjs",
-      "status": "local-verified-not-deployed",
-      "checked_at": "2026-11-06",
-      "checked_scope": "Re-read standard production pipeline: existing City fetch/validation preserved, exact-SHA Cloudflare SQL gate added before build; 453 local tests pass. No new real upstream fetch or deployment evidence.",
-      "sha256": "7405ca78385aad8979a1b1610c203e1b7fa7be3fc994114e7b98c808cf2b054a"
+      "status": "source-tested",
+      "checked_at": "2026-12-20",
+      "checked_scope": "FK-WEB-030, SQL gate first, production build with verified feeds and explicit temporary failure handling.",
+      "sha256": "3282e23e12fb2ea1d381cfe8aee8a7049188e3be891b95eea7956eb83262ffb6"
     },
     {
       "id": "SRC-STAB002-RESULTS",
@@ -229,10 +229,10 @@
     {
       "id": "SRC-NETWORK-CLIENT",
       "path": "apps/web/network-client.js",
-      "status": "implemented-tested-published",
-      "checked_at": "2026-11-09",
-      "checked_scope": "FK-DISCOVERY-002 scoped diff reviewed: local preferences, finite ranking, optional verified task goal, adapter read, safe Mura, theme and CI coverage. Existing functions preserved; not a full project or live database audit.; FK-STORIES-004 reviewed scoped diff: compact story integration, safe Mura actions, account-scoped export and explicit RPCs; local checks; publication pending; FK-STORIES-004 final runtime 1347be2: local and hosted test jobs passed, Cloudflare publication and live Mura acceptance observed; deployed SQL grants read back. Whole GitHub workflow failed before deploy with provider Internal server error; documentation-only retry 42673076327 failed with the same provider error before jobs started. GitHub Pages remains unupdated; Cloudflare is current. Supersedes earlier publication-pending checkpoints, not native-language or retention certification.; Later runtime 8470588 passed full CI/deploy 42680313379; publication residual cleared for GitHub Pages. Earlier failure/pending checkpoints are historical; no new hosted database or participant scenario claimed.",
-      "sha256": "55e624209b92b7a22f82702e16a154d62bd852233d252e436c1486e12e73c4de"
+      "status": "source-cross-checked",
+      "checked_at": "2026-12-20",
+      "checked_scope": "Matched source in f74e2fa to local record. Prior check only — FK-WEB-029 · f74e2fa · Mura account history",
+      "sha256": "7d742cd6e7af1c15c761e32afcef6248725cc77da23ccdfc472bbee74b1f6a61"
     },
     {
       "id": "SRC-FOR-YOU-LOOP",
@@ -245,10 +245,10 @@
     {
       "id": "SRC-DISCOVERY-HELPERS",
       "path": "apps/web/network-discovery.js",
-      "status": "local-scoped-review",
-      "checked_at": "2026-11-09",
-      "checked_scope": "FK-DISCOVERY-002 primary sources, explicit preferences and verified task semantics; FOLKOOP retention effects unknown.",
-      "sha256": "cc7384890de58bb2b67913dd94e73f04d4782aa0fc8de5294b55c0029f65a9be"
+      "status": "source-cross-checked",
+      "checked_at": "2026-12-20",
+      "checked_scope": "Matched source in f74e2fa to local record. Prior check only — FK-WEB-010. Reuse existing local bookmarks, hidden IDs and title filter.",
+      "sha256": "ff73a69b8dae75eab0100a1ed90dd40099a9384fca71542371a026d9bdc02872"
     },
     {
       "id": "SRC-DISCOVERY-RESEARCH",
@@ -261,18 +261,18 @@
     {
       "id": "SRC-SHARED-PROGRESS",
       "path": "apps/web/network-shared-progress.js",
-      "status": "implemented-tested-deployed",
-      "checked_at": "2026-11-09",
-      "checked_scope": "Full derived state/renderer, current/version gates, records versus independent proof, locale drafts; 11 unit cases and Chromium/WebKit fixtures, hosted pending; started meeting no longer directs participants back to preparation; SQL nullable inclusive date review and relative authored Mura quote; 523 checks plus Chromium/WebKit; quantity source jump reaches actual quantity form; hosted/live 3b4e110 checkpoint; demo pending budget follows authored room-first story, not a refresh failure; final FK-SHARED-PROGRESS-003 runtime b92d175 passed hosted tests/deployments and live Mura acceptance, superseding pending checkpoints; no native-language or retention certification",
-      "sha256": "7d46a52ed2ed7738b0fc1a3b560f01d0719f4a691f8be525433953abdc949e03"
+      "status": "source-cross-checked",
+      "checked_at": "2026-12-20",
+      "checked_scope": "Matched source in f74e2fa to local record. Prior check only — FK-WEB-013. Collapsible steps, unavailable and dispute expansion, persistent next action.",
+      "sha256": "e00a448de9a1181d97a5ffa53cc61dfed7d3b6d822a7e62997749f56672d70f2"
     },
     {
       "id": "SRC-STORIES",
       "path": "apps/web/network-stories.js",
-      "status": "implemented-tested-published",
-      "checked_at": "2026-11-09",
-      "checked_scope": "Full new module/schema: audience/expiry/idempotency, bounded UI and Mura isolation. No native-language or retention-effect certification. Late locale hydration and demo contact-only replies reviewed after live acceptance findings. Same-account/route dialog preservation, feed request ordering and late navigation callbacks reviewed after hosted timing failure; delayed-response regression added.; FK-STORIES-004 final runtime 1347be2: local and hosted test jobs passed, Cloudflare publication and live Mura acceptance observed; deployed SQL grants read back. Whole GitHub workflow failed before deploy with provider Internal server error; documentation-only retry 42673076327 failed with the same provider error before jobs started. GitHub Pages remains unupdated; Cloudflare is current. Supersedes earlier publication-pending checkpoints, not native-language or retention certification.; Later runtime 8470588 passed full CI/deploy 42680313379; publication residual cleared for GitHub Pages. Earlier failure/pending checkpoints are historical; no new hosted database or participant scenario claimed.",
-      "sha256": "c265610a0ddae056d1c4bfa1dd196ab362bbf5f0fe4cde849ed451453a0742db"
+      "status": "source-cross-checked",
+      "checked_at": "2026-12-20",
+      "checked_scope": "Matched source in f74e2fa to local record. Prior check only — FK-WEB-013. Existing feed with added horizontal swipe and RTL key direction. Local revision only.",
+      "sha256": "3924bc5a0045a6c684ce6681fc9ec729786d8ddc669a73b995e1ed064f6cab23"
     },
     {
       "id": "SRC-STORIES-SQL",
@@ -289,6 +289,46 @@
       "checked_at": "2026-11-16",
       "checked_scope": "Redacted discussion synthesis; local research and dated release/clarity evidence; no renewed live QA or complete chat coverage",
       "sha256": "766f524542150200857f8a8584412b8202c7ebba77937725a28ade401f468b82"
+    },
+    {
+      "id": "SRC-SAVINGS-ORDER",
+      "path": "apps/web/network-savings.js",
+      "status": "source-tested",
+      "checked_at": "2026-12-20",
+      "checked_scope": "FK-WEB-030 · Comparison of two rounded amounts per received share, excluding delivery",
+      "sha256": "eb16e996cc3e6116df4715b9af36a79f5bd8f6cd6d54231eb712087fa3c70b52"
+    },
+    {
+      "id": "SRC-SAVINGS-SQL",
+      "path": "supabase/migrations/20261219230502_round_purchase_savings.sql",
+      "status": "source-tested",
+      "checked_at": "2026-12-20",
+      "checked_scope": "FK-WEB-030 · Exact numeric line amounts used by benefits, medal counts and trust card",
+      "sha256": "79917492ac92194cf81eb5cdbc71a0b6e35aa9afc6c122e55251d1bc137149e5"
+    },
+    {
+      "id": "SRC-CITY-PLANS",
+      "path": "scripts/sources/goteborg-source.mjs",
+      "status": "source-tested",
+      "checked_at": "2026-12-20",
+      "checked_scope": "FK-WEB-030 · Göteborg card markers, written deadlines, incomplete results",
+      "sha256": "fb17907ef13f456281087ecf3b2101a07b77d1eeae6925080cb895193601891c"
+    },
+    {
+      "id": "SRC-CITY-DECISIONS",
+      "path": "scripts/sources/riksdagen-source.mjs",
+      "status": "source-tested",
+      "checked_at": "2026-12-20",
+      "checked_scope": "FK-WEB-030 · Decided committee reports and official documents",
+      "sha256": "85d967a751e006368e268f772d914766f9aeff9bfd8f4151ef6ccf1e8b732c38"
+    },
+    {
+      "id": "SRC-CITY-ENDPOINT",
+      "path": "functions/data/[file].js",
+      "status": "source-tested",
+      "checked_at": "2026-12-20",
+      "checked_scope": "FK-WEB-030 · Refresh, dated fallback, independent cooldown and 503",
+      "sha256": "0b87a09433552d6b071c2800270205be8f8a859bc042ea188edc7940b0561037"
     }
   ]
 }

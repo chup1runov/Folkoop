@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "id": "FK-WEB-030",
+  "updated": "2026-12-20",
+  "phase": "complete",
+  "spec": "docs/workflow/tasks/FK-WEB-030.md",
+  "authorization": {
+    "status": "accepted",
+    "date": "2026-12-19",
+    "scope": "Stage 1 savings, City feeds, build, self-check, wiki and free site release."
+  },
+  "requirements": [
+    {
+      "id": "FK-WEB-030-R01",
+      "checks": [
+        "C01"
+      ]
+    },
+    {
+      "id": "FK-WEB-030-R02",
+      "checks": [
+        "C02"
+      ]
+    },
+    {
+      "id": "FK-WEB-030-R03",
+      "checks": [
+        "C03"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "FK-WEB-030-T01",
+      "status": "done",
+      "requirements": [
+        "FK-WEB-030-R01"
+      ],
+      "evidence": [
+        "FK-WEB-030-E01"
+      ]
+    },
+    {
+      "id": "FK-WEB-030-T02",
+      "status": "done",
+      "requirements": [
+        "FK-WEB-030-R02"
+      ],
+      "evidence": [
+        "FK-WEB-030-E02"
+      ]
+    },
+    {
+      "id": "FK-WEB-030-T03",
+      "status": "done",
+      "requirements": [
+        "FK-WEB-030-R03"
+      ],
+      "evidence": [
+        "FK-WEB-030-E03"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "FK-WEB-030-E01",
+      "path": "docs/workflow/evidence/FK-WEB-030/checks.json",
+      "kind": "deterministic",
+      "result": "passed",
+      "checks": [
+        "C01"
+      ]
+    },
+    {
+      "id": "FK-WEB-030-E02",
+      "path": "docs/workflow/evidence/FK-WEB-030/checks.json",
+      "kind": "deterministic",
+      "result": "passed",
+      "checks": [
+        "C02"
+      ]
+    },
+    {
+      "id": "FK-WEB-030-E03",
+      "path": "docs/workflow/evidence/FK-WEB-030/checks.json",
+      "kind": "deterministic",
+      "result": "passed",
+      "checks": [
+        "C03"
+      ]
+    }
+  ],
+  "open_questions": [],
+  "next_action": "Stage 2. Check the current profile heading and archive contract against the two failing browser suites. Re-run both browsers before reconciling hosts."
+}

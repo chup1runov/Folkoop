@@ -1,0 +1,104 @@
+{
+  "task": "FK-WEB-030",
+  "checked": "2026-12-20",
+  "timezone": "Europe/Stockholm",
+  "base": "f74e2fa0557b0e36eeca441eea906b35e38e69d6",
+  "revision": "2bf3dc5fb7814abb6f0f3802b62a4b98122b8be4",
+  "review": "Self-check. No independent review.",
+  "C01": {
+    "result": "passed",
+    "migration": "supabase/migrations/20261219230502_round_purchase_savings.sql",
+    "database": "PostgreSQL 17.11, disposable synthetic database",
+    "migrations": 66,
+    "sql_scenarios": 31,
+    "concurrent_scenarios": 8,
+    "command": "node scripts/ci/test-database-native.mjs",
+    "cases": [
+      "1.01 kg at 10 vs 8.50 SEK per kg. 151 öre each and 453 öre for the three other shares",
+      "0.001 kg, half öre, zero discount, null input and large numeric values"
+    ],
+    "hosted": "Applied once. Read-only synthetic amounts verified. Rechecked consumers in fk_my_benefits, fk_trust_card and medal_counts. No participant records edited."
+  },
+  "C02": {
+    "result": "passed",
+    "commands": [
+      "node scripts/ci/static-smoke.mjs",
+      "node --test tests/unit/*.test.mjs tests/integration/*.test.mjs tests/workflow/*.test.mjs",
+      "node scripts/build/build-production.mjs"
+    ],
+    "passed": 719,
+    "failed": 0,
+    "skipped": 0,
+    "local_browser": [
+      "purchase-savings-browser.py, 11 locales plus 320 and 1366 px",
+      "city-theme-scroll-browser.py and city-report-handoff-browser.py at 390 and 1366 px",
+      "WebKit and Chromium, guest → City → Nearby and Decisions. Counts, page errors and horizontal overflow at 390 and 1366 px"
+    ],
+    "outage": "Separate clean git archive with all external fetch calls throwing TypeError(fetch failed). Full build and public asset audit passed. Both endpoints packaged source_unavailable without items or dates. Unit tests cover stale snapshots, 503, partial lists, cache reuse and independent retry delay."
+  },
+  "C03": {
+    "result": "passed",
+    "url": "https://folkoop.pages.dev/",
+    "build": "3a530200fad77834dfc4",
+    "version": "0.41.0",
+    "release": "Cloudflare Git deploy confirmed. Fingerprint recomputed with server sessions enabled. Served app.js, civic-core.js and goteborg-plans.js matched the release.",
+    "command": "FOLKOOP_PRODUCTION_URL=https://folkoop.pages.dev/ FOLKOOP_EXPECTED_VERSION=0.41.0 node scripts/ci/production-smoke.mjs",
+    "feeds": [
+      {
+        "file": "riksdagen-decisions.json",
+        "http": 200,
+        "count": 8,
+        "source": "release",
+        "fetchedAt": "2026-12-19T23:13:20.197Z"
+      },
+      {
+        "file": "goteborg-open-plans.json",
+        "http": 200,
+        "count": 2,
+        "source": "release",
+        "fetchedAt": "2026-12-19T23:13:23.395Z"
+      }
+    ],
+    "live": "Playwright isolated guest, GET only. Chromium and WebKit at 390 and 1366 px. Both feeds visible, expected counts, no JS errors or horizontal overflow.",
+    "sql_run": 50552254811,
+    "sql_status": "success",
+    "other_workflow": {
+      "run": 50552254818,
+      "sources": "success",
+      "database": "success",
+      "validate": "failure, folkoop-browser.py:28 expects Моё место, actual Профиль",
+      "webkit": "failure, email-link-browser.py:52 expects 50 archive sections, actual 54",
+      "github_pages": "skipped"
+    }
+  },
+  "limits": [
+    "Targeted browser checks only. No account login, real order or participant write. Browser sizes are emulations.",
+    "Live endpoints served the fresh release. The aged refresh and temporary outages were exercised locally, without waiting 12 hours on the hosted site.",
+    "Cloudflare and the legacy GitHub Pages host have separate release paths. The complete CI suite remains red."
+  ],
+  "sha256": {
+    ".gitignore": "cc4d5d7b34a81e30cf76ca0f38cc55889630d0b883ce1b3550e5a0a5a70ac7af",
+    "apps/web/app.js": "e4952c6810cd51b4aa69ae5acea27c445043532a4de611f669dc0517a8847a10",
+    "apps/web/civic-core.js": "0a1f718198fc3c0b21fb71f65ce36f80a8be82cbf64166ac61c772639795c0ac",
+    "apps/web/goteborg-plans.js": "09cf80201f04427a762c6a7b53eaba64608d1b3ac9fa20b403cd1b43bcf3f259",
+    "apps/web/sw.js": "03e8d8649acaa21e0165b7c10c15b0a20fae2ca31ccae755ac79ed384b7e16f9",
+    "docs/architecture/outcome-integrity-v1.json": "95a214452525491af8f5441694878e0f0d69e7c013d60be7e6b7e924c6327697",
+    "functions/data/[file].js": "0b87a09433552d6b071c2800270205be8f8a859bc042ea188edc7940b0561037",
+    "scripts/build/build-production.mjs": "3282e23e12fb2ea1d381cfe8aee8a7049188e3be891b95eea7956eb83262ffb6",
+    "scripts/build/build-site.mjs": "f3c0663383fc344d33cdceebf4d42adcb45c83d0e7e47ff1fc42998515533dbf",
+    "scripts/build/city-data.mjs": "e6ba2cfebc9f9ac5e109dc10a6b35899e92a2ae9d351d579be9d25c31285cbf6",
+    "scripts/sources/fetch-goteborg-open-plans.mjs": "7df0c76f821aaed6231ae06d2cd356bd35376ce12417b9b209cc32e3423ac6b7",
+    "scripts/sources/fetch-riksdagen.mjs": "da44ffba50b599581d3367c78965321a3a3252af5b4fb89aa77946d1c89c092d",
+    "scripts/sources/goteborg-source.mjs": "fb17907ef13f456281087ecf3b2101a07b77d1eeae6925080cb895193601891c",
+    "scripts/sources/http.mjs": "dad5f6d975b679a502018c02735032fa532af9a4fc97e9e0c224ae4911268ba2",
+    "scripts/sources/published-plans-fallback.mjs": "832734ef977771c3c77914c4fa08f995029eccbc99232b02008e3533327a603e",
+    "scripts/sources/riksdagen-source.mjs": "85d967a751e006368e268f772d914766f9aeff9bfd8f4151ef6ccf1e8b732c38",
+    "scripts/sources/write-source.mjs": "4f5e9190b4c9a2418bb3027242a42c5fabe3adf71a6365e5f720f2ace0a1e351",
+    "supabase/migrations/20261219230502_round_purchase_savings.sql": "79917492ac92194cf81eb5cdbc71a0b6e35aa9afc6c122e55251d1bc137149e5",
+    "supabase/tests/network-peer-reviews.sql": "cd43a6f0847ab3e016e51dd5035ca1964102479dda24a0d59e3338ba7769ea3b",
+    "tests/unit/city-production-data.test.mjs": "4a1c60cad3bc1126ff52375941b18509eee6e5c354dbca0ed613adb0eadaa397",
+    "tests/unit/city-refresh.test.mjs": "7aaf0eff2b1040654ff25ae1f8cd6c500d44a38bb2a21e42db327b8de0e971cf",
+    "tests/unit/goteborg-open-plans.test.mjs": "5c7fd41d836f9fa765f0788a9f224acef72e874a4e80c50f7d6c9bbf69d63875",
+    "tests/unit/purchase-savings.test.mjs": "be1748e08a9356553caeb40f9c6a02582c65c2cf29638536e87b08c866b2abaa"
+  }
+}

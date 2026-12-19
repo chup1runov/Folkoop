@@ -1,5 +1,9 @@
 # Рабочая вики FOLKOOP
 
+## 20 декабря 2026 · Экономия и «Город»
+
+[Что изменилось и что осталось](development-status.md#stage1-20261220) · [Проверки выпуска](../workflow/evidence/FK-WEB-030/checks.json) · [Основной сайт](https://folkoop.pages.dev/).
+
 ## 2026-12-05 — Telegram-бот параллельно сайту
 
 [FK-TG-004](../workflow/tasks/FK-TG-004.md): владелец создал `@folkoopbot`.
