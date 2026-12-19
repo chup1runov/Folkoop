@@ -1,12 +1,8 @@
 // Reuse a public snapshot only during a temporary outage. Never restamp a cached feed.
-import {fetchBounded} from './http.mjs';
+import {fetchBounded,isTemporarySourceError} from './http.mjs';
 import {CITY_FEEDS,validateCityFeed} from '../build/city-data.mjs';
 
-export function isTemporarySourceError(error) {
-  return /^TRANSIENT_HTTP_(429|5\d\d)$/.test(error?.message || '') ||
-    ['TimeoutError','AbortError'].includes(error?.name) ||
-    (error?.name === 'TypeError' && error.message === 'fetch failed');
-}
+export {isTemporarySourceError};
 
 async function readPublished(id, {send=fetchBounded,now=Date.now()}={}) {
   const source = CITY_FEEDS.find(s => s.id === id);

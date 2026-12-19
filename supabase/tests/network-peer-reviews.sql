@@ -96,6 +96,27 @@ begin
   end if;
   reset role;
  end loop;
+
+ -- One unit-price change, four fractional shares including the organizer's.
+ update public.fk_purchase_confirmations set quantity=1.01 where cooperation_id=p;
+ update public.fk_purchase_rounds set confirmed_quantity=4.04,pledged_quantity=4.04 where cooperation_id=p;
+ for u in select id from auth.users where id<>b loop
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub',u::text,true);
+  perform set_config('request.jwt.claims',json_build_object('session_id',u,'sub',u)::text,true);
+  perform feedback_test.ok(public.fk_my_benefits() @> '{"saved":{"SEK":1.51}}','own savings by rounded line');
+  perform feedback_test.ok(public.fk_my_benefits()->'monthly'->to_char(now() at time zone 'Europe/Stockholm','YYYY-MM')
+    @> '{"saved":{"SEK":1.51}}','monthly rounded line');
+  perform feedback_test.ok(public.fk_trust_card(a) @> '{"savings":{"SEK":4.53}}','sum three other rounded shares');
+  perform feedback_test.ok((public.fk_my_medals()#>>'{counts,5}')::bigint=151,'medals in ore');
+  reset role;
+ end loop;
+ perform feedback_test.ok(folkoop_private.goods_saved_ore(.001,15,5)=1
+  and folkoop_private.goods_saved_ore(.5,1.04,1.01)=1
+  and folkoop_private.goods_saved_ore(1,10,10)=0
+  and folkoop_private.goods_saved_ore(1000000000,1000000000,999999999.99)=1000000000
+  and folkoop_private.goods_saved_ore(1,10,null) is null,'fractional and boundary examples');
+
  update public.fk_resource_handoff_events set created_at=now() where request_id=r;
  set local role authenticated;
  perform feedback_test.ok(public.fk_trust_card(a) @> '{"timely":0,"returned":1}','late');

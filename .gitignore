@@ -21,3 +21,6 @@ __pycache__/
 # Generated local build and CLI state, never release source.
 _site/
 supabase/.temp/
+
+# Generated city snapshots, including partial/outage states.
+/data/

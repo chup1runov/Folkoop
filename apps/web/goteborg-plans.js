@@ -3,7 +3,8 @@
   let cache=null,pending=null,received=0;
   function active(payload) {
     const today=FolkoopCityCore.stockholmDay();
-    return {...payload,items:payload.items.filter(i=>i.deadline>=today)};
+    const items=payload.items.filter(i=>i.deadline>=today);
+    return {...payload,items,itemCount:items.length};
   }
   async function loadOpenPlans({force=false}={}) {
     if(!force && cache && Date.now()-received<300000)return active(cache);

@@ -50,3 +50,16 @@ test('reconciled offline shell includes every canonical precache module',async()
  const entries=[...sw.match(/const CORE_PATHS=\[(.*?)\];/s)[1].matchAll(/'([^']*)'/g)].map(x=>x[1]);
  assert.deepEqual([...new Set(entries)].sort(),[...new Set(PRECACHE_PATHS)].sort());
 });
+
+test('temporary outages can package an explicit failure, never an empty or relabelled feed',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'folkoop-outage-'));
+ try{
+  for(const s of CITY_FEEDS)await writeFile(join(dir,s.file),JSON.stringify({error:'source_unavailable',sourceId:s.id}));
+  await assert.rejects(validateCityData(dir),/INVALID_FEED/);
+  const rows=await validateCityData(dir,{allowOutage:true});
+  assert.ok(rows.every(r=>r.error==='source_unavailable' && !r.fetchedAt));
+  const s=CITY_FEEDS[0];
+  await writeFile(join(dir,s.file),JSON.stringify({sourceId:s.id,error:'source_unavailable',items:[]}));
+  await assert.rejects(validateCityData(dir,{allowOutage:true}),/INVALID_FEED/);
+ }finally{await rm(dir,{recursive:true,force:true});}
+});

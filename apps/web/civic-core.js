@@ -57,5 +57,24 @@
     if(payload.items.some(i=>!i || typeof i.title!=='string' || !i.title.trim() || !officialUrl(i.sourceUrl,hosts))) throw new Error('INVALID_ITEM');
     return payload;
   }
-  globalThis.FolkoopCityCore={icon,escape,timestamp,dateOnly,stockholmDay,officialUrl,storage,fetchJSON,feed};
+  // Shared by the build, the Pages endpoint and the production smoke test.
+  const cityFeeds=Object.freeze([
+   {file:'riksdagen-decisions.json',id:'riksdagen_open_data',hosts:['data.riksdagen.se']},
+   {file:'goteborg-open-plans.json',id:'goteborg_open_plans',hosts:['goteborg.se','www.goteborg.se']}
+  ]);
+  function validateCityFeed(payload,source,{now=Date.now(),maxAgeMs=86400000}={}){
+    feed(payload,source.id,source.hosts);
+    const age=now-Date.parse(payload.fetchedAt);
+    if(age<0)throw new Error('FUTURE_PUBLISHED_SOURCE');
+    if(age>maxAgeMs)throw new Error('STALE_CITY_FEED: '+source.file);
+    if(source.id==='riksdagen_open_data' && !payload.items.length)throw new Error('EMPTY_DECISION_FEED');
+    if(source.id==='goteborg_open_plans'){
+      const invalidOmissions='omittedCount' in payload &&
+        (!Number.isSafeInteger(payload.omittedCount)||payload.omittedCount<1||!payload.items.length);
+      if(!officialUrl(payload.sourceUrl,source.hosts)||payload.itemCount!==payload.items.length||
+        invalidOmissions||payload.items.some(i=>!dateOnly(i.deadline)))throw new Error('INVALID_PLAN_FEED');
+    }
+    return payload;
+  }
+  globalThis.FolkoopCityCore={cityFeeds,validateCityFeed,icon,escape,timestamp,dateOnly,stockholmDay,officialUrl,storage,fetchJSON,feed};
 })();

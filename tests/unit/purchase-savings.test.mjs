@@ -75,3 +75,11 @@ test('renders escaped private cards, no public editor, identifiers, notes or imp
   assert.doesNotMatch(render([wood,received],{lang:l}),/undefined|NaN|Infinity/);
  }
 });
+
+test('all views count the same rounded shares as the SQL peer review fixture',()=>{
+ for(const [quantity,unit_price,rate,expected] of [[1.01,10,8.5,151],[.001,15,5,1],[.5,1.04,1.01,1],[1,10,10,0]]){
+  const report=S.report([1,2,3].map(id=>({...received,id:String(id),quantity,unit_price,rate})));
+  assert.equal(report.groups.received[0].amount,expected);
+  assert.equal(report.totals.received.get('SEK'),3*expected);
+ }
+});

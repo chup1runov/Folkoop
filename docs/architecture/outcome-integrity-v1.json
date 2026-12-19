@@ -293,13 +293,13 @@
     ],
     "currentAdapters": [
       {
-        "path": "scripts/sources/fetch-goteborg-open-plans.mjs",
+        "path": "scripts/sources/goteborg-source.mjs",
         "sourceId": "goteborg_open_plans",
-        "expectedAdapterVersion": "goteborg-open-plans-v2",
+        "expectedAdapterVersion": "goteborg-open-plans-v3",
         "locator": "sourceUrl"
       },
       {
-        "path": "scripts/sources/fetch-riksdagen.mjs",
+        "path": "scripts/sources/riksdagen-source.mjs",
         "sourceId": "riksdagen_open_data",
         "expectedAdapterVersion": "riksdagen-decisions-v2",
         "locator": "sourceQuery"

@@ -787,7 +787,16 @@ function formatSourceTime(value) {
   }
 }
 
-function sourceFreshnessMarkup(timestamp, sourceName, { maxAgeHours = 36, live = false, cached = false } = {}) {
+const partialPlans = {
+  sv:'Vissa planer kunde inte kontrolleras.', en:'Some plans could not be verified.',
+  ru:'Не все планы удалось проверить.', uk:'Не всі плани вдалося перевірити.',
+  ar:'تعذّر التحقق من بعض المخططات.', fa:'بررسی برخی طرح‌ها ممکن نبود.',
+  fi:'Kaikkia suunnitelmia ei voitu tarkistaa.', bs:'Neke planove nije bilo moguće provjeriti.',
+  ku:'Hin plan nehatin piştrastkirin.', es:'No se pudieron verificar algunos planes.',
+  so:'Qorshayaasha qaarkood lama xaqiijin karin.'
+};
+
+function sourceFreshnessMarkup(timestamp, sourceName, { maxAgeHours = 24, live = false, cached = false } = {}) {
   const time = FolkoopCityCore.timestamp(timestamp);
   const valid = time !== null && time <= Date.now() + 300000;
   const stale = valid && Date.now() - time > maxAgeHours * 36e5;
@@ -1481,10 +1490,12 @@ async function hydratePlanList(container, { limit = null } = {}) {
   try {
     const payload=await window.FolkoopCityGoteborgPlans.loadOpenPlans();
     if (!container.isConnected) return;
-    const status=sourceFreshnessMarkup(payload.fetchedAt, payload.sourceName || 'Göteborgs Stad', {cached:payload._cached});
+    const partial=payload.omittedCount>0;
+    const warning=partial ? `<div class="plan-empty" role="status">${escapeHtml(partialPlans[currentLanguage]||partialPlans.en)} <a href="https://goteborg.se/planochbyggprojekt" target="_blank" rel="noopener noreferrer">${pt('all')} ↗</a></div>` : '';
+    const status=sourceFreshnessMarkup(payload.fetchedAt, payload.sourceName || 'Göteborgs Stad', {cached:payload._cached})+warning;
     const items=limit ? payload.items.slice(0,limit) : payload.items;
     if (!items.length) {
-      container.innerHTML=status+`<div class="plan-empty">${pt('empty')} <a href="${escapeHtml(safeGoteborgUrl(payload.sourceUrl) || 'https://goteborg.se/planochbyggprojekt')}" target="_blank" rel="noopener noreferrer">${pt('all')} ↗</a></div>`;
+      container.innerHTML=partial ? status : status+`<div class="plan-empty">${pt('empty')} <a href="${escapeHtml(safeGoteborgUrl(payload.sourceUrl) || 'https://goteborg.se/planochbyggprojekt')}" target="_blank" rel="noopener noreferrer">${pt('all')} ↗</a></div>`;
       return;
     }
     container.innerHTML=status+items.map(planCardMarkup).filter(Boolean).join('');

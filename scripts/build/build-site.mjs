@@ -1,4 +1,4 @@
-import {mkdir,copyFile,cp,rm,writeFile,readFile} from 'node:fs/promises';
+import {mkdir,copyFile,rm,writeFile,readFile} from 'node:fs/promises';
 import {sessionConfig} from './session-config.mjs';
 import {releaseVersion} from './release-version.mjs';
 import {BUILD_FILES} from './public-assets.mjs';
@@ -11,7 +11,7 @@ const files=BUILD_FILES;
 const pkg=JSON.parse(await readFile('package.json','utf8'));
 const app=releaseVersion(await readFile(source('app.js'),'utf8'),pkg.version);
 const shellOnly=process.argv.includes('--shell-only');
-if(!shellOnly){const {validateCityData}=await import('./city-data.mjs');await validateCityData();}
+if(!shellOnly){const {validateCityData}=await import('./city-data.mjs');await validateCityData('data',{allowOutage:process.argv.includes('--allow-outage')});}
 await rm('_site',{recursive:true,force:true});await mkdir('_site',{recursive:true});
 for(const file of files)await copyFile(source(file),'_site/'+file);
 await writeFile('_site/app.js',app);
@@ -20,7 +20,11 @@ await copyFile(source('folkoop.html'),'_site/index.html');
 const city=await readFile(source('city-source.html'),'utf8');
 if(!city.includes('</body>'))throw new Error('City source missing closing body');
 await writeFile('_site/city.html',city.replace('</body>','<script src="./folkoop-city.js"></script>\n</body>'));
-if(!shellOnly)await cp('data','_site/data',{recursive:true});
+if(!shellOnly){
+ const {CITY_FEEDS}=await import('./city-data.mjs');
+ await mkdir('_site/data',{recursive:true});
+ for(const {file} of CITY_FEEDS)await copyFile('data/'+file,'_site/data/'+file);
+}
 await writeFile('_site/.nojekyll','');
 // Hash the shipped shell, including generated files, not timestamps. An unchanged
 // rebuild stays stable; changed JS/CSS gets an isolated offline cache atomically.
@@ -32,5 +36,5 @@ for(const file of [...new Set([...files,'index.html','city.html'])].sort()){
 const worker=await readFile(source('sw.js'),'utf8');
 fingerprint.update(worker);
 await writeFile('_site/sw.js',worker.replace("const BUILD_ID='source';",`const BUILD_ID='${fingerprint.digest('hex').slice(0,20)}';`));
-console.log(shellOnly?'QA shell only: City feeds intentionally omitted; not a production artifact.':'Production City feeds validated and included.');
+console.log(shellOnly?'QA shell only: City feeds intentionally omitted; not a production artifact.':'City endpoints packaged. See source status above.');
 console.log(`Prepared FOLKOOP v${pkg.version}: preserved City; network activation remains explicit.`);

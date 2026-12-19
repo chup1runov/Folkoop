@@ -14,7 +14,7 @@ const FEEDS=new Set(['data/riksdagen-decisions.json','data/goteborg-open-plans.j
 async function remember(request,response){try{await (await caches.open(CACHE)).put(request,response.clone());}catch{}return response;}
 async function saved(request){return (await caches.open(CACHE)).match(request);}
 async function dataResponse(request){
- try{const r=await fetch(request,{cache:'no-store'});if(!r.ok||! /\bjson\b/i.test(r.headers.get('content-type')||''))throw new Error('INVALID_SOURCE_RESPONSE');await r.clone().json();return await remember(request,r);}
+ try{const r=await fetch(request,{cache:'no-store'});if(!r.ok||! /\bjson\b/i.test(r.headers.get('content-type')||''))throw new Error('INVALID_SOURCE_RESPONSE');const body=await r.clone().json();if(body?.error)throw new Error('SOURCE_UNAVAILABLE');return await remember(request,r);}
  catch{const cached=await saved(request);if(cached){const headers=new Headers(cached.headers);headers.set('x-folkoop-cache','fallback');return new Response(await cached.arrayBuffer(),{status:200,headers});}return new Response(JSON.stringify({error:'offline',items:[]}),{status:503,headers:{'content-type':'application/json; charset=utf-8'}});}
 }
 // Pages follows index.html/city.html redirects during precaching. Browsers reject

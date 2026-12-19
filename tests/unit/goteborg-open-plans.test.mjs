@@ -122,3 +122,14 @@ test('reviewed city list expires and a short year needs corroboration', async ()
   const items=await fetchOpenPlans(source({page:page+'<p>9 februari 2027</p>'}),'2026-12-16');
   assert.equal(items[0].deadline,'2027-02-09');
 });
+
+test('unmarked details with expired written periods do not poison other open plans',async()=>{
+  const list=grid(card(1)+card(2).replace('Öppen för synpunkter',''));
+  const page='<h1>Exempel 2</h1><h2>Vad händer just nu?</h2>'+period('25 november – 15 december 2099');
+  assert.deepEqual((await fetchOpenPlans(source({list,page}),'2099-12-16')).map(x=>x.title),['Exempel 1']);
+  await assert.rejects(fetchOpenPlans(source({list,page}),'2099-12-15'),/OPEN_PLANS_PARSE_MISMATCH/);
+  const errors=[];
+  const onlyChecked=await fetchOpenPlans(source({list,page}),'2099-12-14',errors);
+  assert.equal(errors.length,1);
+  assert.deepEqual(onlyChecked.map(x=>x.title),['Exempel 1']);
+});
