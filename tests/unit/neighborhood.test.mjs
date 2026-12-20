@@ -16,6 +16,11 @@ test('all eleven first screens use complete labels and show money only from a po
   assert.equal(near.centerTips(lang).length,4);
   const html=near.invitation(lang,['A','B','C'],{amount:15750},escape);
   assert.match(html,/SEK/);
+  assert.doesNotMatch(html,/entry-gap/);
+  const quote=gap=>near.invitation(lang,['A','B','C'],{amount:15750,gap},escape);
+  assert.match(quote(2000),/class="entry-gap"/);
+  assert.notEqual(quote(2000),quote(1500));
+  for(const gap of [0,-1,Infinity,8001]) assert.doesNotMatch(quote(gap),/entry-gap/);
   assert.equal(html.split('data-entry-example=').length,4);
   assert.equal(html.split('class="scene"').length,4);
   for(const amount of [null,{amount:0},{amount:-10}])

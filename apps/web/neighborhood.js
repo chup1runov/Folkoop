@@ -37,17 +37,17 @@ const plants=svg('<ellipse fill="#e5b693" cx="110" cy="130" rx="98" ry="5"/>'+
  '<path fill="none" stroke="#fdbd78" stroke-width="4" d="m61 104 4 14m11-14 3 14m13-14-1 14"/>');
 const art={purchase:wood,project:plants,resource:bike};
 const copy={
- ru:'Вместе дешевле|Покупайте вместе, берите вещи на время и помогайте соседям.|Дрова с доставкой|Возможная экономия|Грузовой велосипед|Обмен растениями|Все возможности|Экскурсия с Мурой|Примеры Муры|Возможности рядом|Поиск по названию или месту|Все|Помощь|Взять на время|Купить вместе|Проекты|Создать|Ничего не найдено|Сбросить фильтры|Люди и встречи|Городские услуги|Смотреть|Только пример • Вы ничего не заказываете|Показать ещё|За 2 м³, если соберём 8 м³|Посмотреть расчёт',
- sv:'Billigare tillsammans|Handla ihop, låna saker och hjälp dina grannar.|Ved med leverans|Du kan spara|Lastcykel|Växtbyte|Alla möjligheter|Rundtur med Mura|Muras exempel|I närheten|Sök efter namn eller plats|Alla|Hjälp|Saker|Inköp|Projekt|Skapa|Inga träffar|Rensa filter|Folk och träffar|Kommunal service|Visa|Ett exempel • Du beställer inget|Visa fler|För 2 m³ om vi når 8 m³|Se uträkning',
- en:'Spend less together|Buy together, borrow things and help your neighbours.|Firewood with delivery|Potential savings|Cargo bike|Plant swap|Browse all opportunities|Tour with Mura|Mura’s examples|Opportunities nearby|Search by name or place|All|Help|Things|Group buys|Projects|Create|No matches|Clear filters|People and events|City services|View|Example only • No order is placed|Show more|On 2 m³ if we reach 8 m³|See calculation',
- uk:'Разом дешевше|Купуйте разом, позичайте речі й допомагайте сусідам.|Дрова з доставкою|Можна заощадити|Вантажний велосипед|Обмін рослинами|Усі можливості|Екскурсія з Мурою|Приклади Мури|Можливості поруч|Шукати за назвою чи місцем|Усі|Допомога|Речі|Закупівлі|Проєкти|Створити|Нічого не знайдено|Скинути фільтри|Люди та зустрічі|Міські послуги|Переглянути|Приклад • Ви нічого не замовляєте|Показати ще|За 2 м³, якщо зберемо 8 м³|Переглянути розрахунок',
- fi:'Yhdessä edullisemmin|Ostakaa yhdessä, lainatkaa tavaroita ja auttakaa naapureita.|Polttopuut toimitettuna|Mahdollinen säästö|Tavarapyörä|Kasvien vaihto|Kaikki mahdollisuudet|Kierros Muran kanssa|Muran esimerkit|Lähelläsi|Hae nimellä tai paikalla|Kaikki|Apu|Tavarat|Ostot|Projektit|Luo|Ei osumia|Tyhjennä suodattimet|Ihmiset ja tapaamiset|Kaupungin palvelut|Näytä|Esimerkki • Et tee tilausta|Näytä lisää|2 m³, jos saamme kokoon 8 m³|Katso laskelma',
- bs:'Zajedno je jeftinije|Kupujte zajedno, posuđujte stvari i pomažite komšijama.|Drva s dostavom|Moguća ušteda|Teretni bicikl|Razmjena biljaka|Sve mogućnosti|Obilazak s Murom|Murini primjeri|U blizini|Traži po nazivu ili mjestu|Sve|Pomoć|Stvari|Kupovine|Projekti|Kreiraj|Nema rezultata|Poništi filtere|Ljudi i susreti|Gradske usluge|Prikaži|Primjer • Ništa ne naručuješ|Još|Za 2 m³ ako skupimo 8 m³|Vidi izračun',
- es:'Juntos ahorramos|Compra en grupo, pide cosas prestadas y ayuda a tus vecinos.|Leña a domicilio|Ahorro posible|Bici de carga|Intercambio de plantas|Ver todas las oportunidades|Recorrido con Mura|Ejemplos de Mura|Cerca de ti|Busca por nombre o lugar|Todo|Ayuda|Objetos|Compras|Proyectos|Crear|Sin resultados|Quitar filtros|Gente y encuentros|Servicios municipales|Ver|Ejemplo • No se hace ningún pedido|Ver más|Por 2 m³ si llegamos a 8 m³|Ver cálculo',
- ar:'معاً نوفر المال|اشتروا معاً واستعيروا الأغراض وساعدوا الجيران.|حطب مع التوصيل|توفير محتمل|دراجة شحن|تبادل النباتات|كل الفرص|جولة مع مورا|أمثلة مورا|فرص قريبة|ابحث بالاسم أو المكان|الكل|مساعدة|أغراض|مشتريات|مشاريع|إنشاء|لا نتائج|مسح الفلاتر|أشخاص ولقاءات|خدمات المدينة|عرض|مثال فقط • لن يتم طلب شيء|عرض المزيد|على ٢ م³ إذا وصلنا إلى ٨ م³|عرض الحساب',
- fa:'با هم ارزان‌تر|گروهی خرید کنید، وسایل قرض بگیرید و به همسایه‌ها کمک کنید.|هیزم با تحویل|صرفه‌جویی احتمالی|دوچرخه باری|تبادل گیاهان|همه فرصت‌ها|گشت با مورا|مثال‌های مورا|فرصت‌های نزدیک|جستجو بر اساس نام یا مکان|همه|کمک|وسایل|خرید|پروژه‌ها|ایجاد|چیزی پیدا نشد|حذف فیلترها|افراد و دیدارها|خدمات شهری|دیدن|فقط مثال است • سفارشی ثبت نمی‌شود|بیشتر|برای ۲ متر مکعب اگر به ۸ برسیم|مشاهده محاسبه',
- so:'Wadajir ayaa ka jaban|Si wadajir ah wax u iibsada, alaab amaahda oo deriska caawiya.|Qoryo la keenayo|Kayd suurtagal ah|Baaskiil xamuul|Isweydaarsiga dhirta|Dhammaan fursadaha|Dalxiis la soco Mura|Tusaalooyinka Mura|Fursado dhow|Ku raadi magac ama goob|Dhammaan|Caawin|Alaab|Iibsi|Mashaariic|Abuur|Waxba lama helin|Ka saar shaandhada|Dadka iyo kulamada|Adeegyada magaalada|Arag|Tusaale keliya • Waxba ma dalbanaysid|Arag in ka badan|2 m³ haddii aan gaarno 8 m³|Arag xisaabta',
- ku:'Bi hev re erzantir e|Bi hev re bikirin, tiştan deyn bikin û alîkariya cîranan bikin.|Dar bi radestkirinê|Teserûfa gengaz|Bisîkleta barê|Guhertina nebatan|Hemû derfet|Ger bi Mura re|Mînakên Mura|Derfetên nêzîk|Li nav an cih bigere|Hemû|Alîkarî|Tişt|Kirrîn|Proje|Çêke|Tiştek nehat dîtin|Parzûnan rake|Mirov û hevdîtin|Xizmetên bajêr|Bibîne|Tenê mînak • Tu tiştekî naxwazî|Zêdetir|Ji bo 2 m³ heke em bigihîjin 8 m³|Hesabê bibîne'
+ ru:'Вместе дешевле|Гётеборг · Пример Муры. Выбери свою долю и узнай, сколько сэкономишь.|Дрова с доставкой|Возможная экономия|Грузовой велосипед|Обмен растениями|Все возможности|Экскурсия с Мурой|Примеры Муры|Возможности рядом|Поиск по названию или месту|Все|Помощь|Взять на время|Купить вместе|Проекты|Создать|Ничего не найдено|Сбросить фильтры|Люди и встречи|Городские услуги|Смотреть|Только пример • Вы ничего не заказываете|Показать ещё|За 2 м³, если соберём 8 м³|Посмотреть расчёт',
+ sv:'Billigare tillsammans|Göteborg · Muras exempel. Välj din andel och se hur mycket du kan spara.|Ved med leverans|Du kan spara|Lastcykel|Växtbyte|Alla möjligheter|Rundtur med Mura|Muras exempel|I närheten|Sök efter namn eller plats|Alla|Hjälp|Saker|Inköp|Projekt|Skapa|Inga träffar|Rensa filter|Folk och träffar|Kommunal service|Visa|Ett exempel • Du beställer inget|Visa fler|För 2 m³ om vi når 8 m³|Se uträkning',
+ en:'Spend less together|Gothenburg · Mura’s example. Pick your share to see what you could save.|Firewood with delivery|Potential savings|Cargo bike|Plant swap|Browse all opportunities|Tour with Mura|Mura’s examples|Opportunities nearby|Search by name or place|All|Help|Things|Group buys|Projects|Create|No matches|Clear filters|People and events|City services|View|Example only • No order is placed|Show more|On 2 m³ if we reach 8 m³|See calculation',
+ uk:'Разом дешевше|Гетеборг · Приклад Мури. Обери свою частку й дізнайся, скільки заощадиш.|Дрова з доставкою|Можна заощадити|Вантажний велосипед|Обмін рослинами|Усі можливості|Екскурсія з Мурою|Приклади Мури|Можливості поруч|Шукати за назвою чи місцем|Усі|Допомога|Речі|Закупівлі|Проєкти|Створити|Нічого не знайдено|Скинути фільтри|Люди та зустрічі|Міські послуги|Переглянути|Приклад • Ви нічого не замовляєте|Показати ще|За 2 м³, якщо зберемо 8 м³|Переглянути розрахунок',
+ fi:'Yhdessä edullisemmin|Göteborg · Muran esimerkki. Valitse osuutesi ja katso, paljonko voit säästää.|Polttopuut toimitettuna|Mahdollinen säästö|Tavarapyörä|Kasvien vaihto|Kaikki mahdollisuudet|Kierros Muran kanssa|Muran esimerkit|Lähelläsi|Hae nimellä tai paikalla|Kaikki|Apu|Tavarat|Ostot|Projektit|Luo|Ei osumia|Tyhjennä suodattimet|Ihmiset ja tapaamiset|Kaupungin palvelut|Näytä|Esimerkki • Et tee tilausta|Näytä lisää|2 m³, jos saamme kokoon 8 m³|Katso laskelma',
+ bs:'Zajedno je jeftinije|Göteborg · Murin primjer. Odaberi svoj dio i vidi koliko možeš uštedjeti.|Drva s dostavom|Moguća ušteda|Teretni bicikl|Razmjena biljaka|Sve mogućnosti|Obilazak s Murom|Murini primjeri|U blizini|Traži po nazivu ili mjestu|Sve|Pomoć|Stvari|Kupovine|Projekti|Kreiraj|Nema rezultata|Poništi filtere|Ljudi i susreti|Gradske usluge|Prikaži|Primjer • Ništa ne naručuješ|Još|Za 2 m³ ako skupimo 8 m³|Vidi izračun',
+ es:'Juntos ahorramos|Gotemburgo · Ejemplo de Mura. Elige tu parte y calcula cuánto ahorrarías.|Leña a domicilio|Ahorro posible|Bici de carga|Intercambio de plantas|Ver todas las oportunidades|Recorrido con Mura|Ejemplos de Mura|Cerca de ti|Busca por nombre o lugar|Todo|Ayuda|Objetos|Compras|Proyectos|Crear|Sin resultados|Quitar filtros|Gente y encuentros|Servicios municipales|Ver|Ejemplo • No se hace ningún pedido|Ver más|Por 2 m³ si llegamos a 8 m³|Ver cálculo',
+ ar:'معاً نوفر المال|غوتنبرغ · مثال مورا. اختر حصتك لتعرف كم يمكنك أن توفّر.|حطب مع التوصيل|توفير محتمل|دراجة شحن|تبادل النباتات|كل الفرص|جولة مع مورا|أمثلة مورا|فرص قريبة|ابحث بالاسم أو المكان|الكل|مساعدة|أغراض|مشتريات|مشاريع|إنشاء|لا نتائج|مسح الفلاتر|أشخاص ولقاءات|خدمات المدينة|عرض|مثال فقط • لن يتم طلب شيء|عرض المزيد|على ٢ م³ إذا وصلنا إلى ٨ م³|عرض الحساب',
+ fa:'با هم ارزان‌تر|یوتبری · مثال مورا. سهمت را انتخاب کن و ببین چقدر می‌توانی پس‌انداز کنی.|هیزم با تحویل|صرفه‌جویی احتمالی|دوچرخه باری|تبادل گیاهان|همه فرصت‌ها|گشت با مورا|مثال‌های مورا|فرصت‌های نزدیک|جستجو بر اساس نام یا مکان|همه|کمک|وسایل|خرید|پروژه‌ها|ایجاد|چیزی پیدا نشد|حذف فیلترها|افراد و دیدارها|خدمات شهری|دیدن|فقط مثال است • سفارشی ثبت نمی‌شود|بیشتر|برای ۲ متر مکعب اگر به ۸ برسیم|مشاهده محاسبه',
+ so:'Wadajir ayaa ka jaban|Göteborg · Tusaalaha Mura. Dooro qaybtaada oo arag inta aad kaydsan karto.|Qoryo la keenayo|Kayd suurtagal ah|Baaskiil xamuul|Isweydaarsiga dhirta|Dhammaan fursadaha|Dalxiis la soco Mura|Tusaalooyinka Mura|Fursado dhow|Ku raadi magac ama goob|Dhammaan|Caawin|Alaab|Iibsi|Mashaariic|Abuur|Waxba lama helin|Ka saar shaandhada|Dadka iyo kulamada|Adeegyada magaalada|Arag|Tusaale keliya • Waxba ma dalbanaysid|Arag in ka badan|2 m³ haddii aan gaarno 8 m³|Arag xisaabta',
+ ku:'Bi hev re erzantir e|Göteborg · Mînaka Mûra. Para xwe hilbijêre û bibîne çiqas dikarî teserûf bikî.|Dar bi radestkirinê|Teserûfa gengaz|Bisîkleta barê|Guhertina nebatan|Hemû derfet|Ger bi Mura re|Mînakên Mura|Derfetên nêzîk|Li nav an cih bigere|Hemû|Alîkarî|Tişt|Kirrîn|Proje|Çêke|Tiştek nehat dîtin|Parzûnan rake|Mirov û hevdîtin|Xizmetên bajêr|Bibîne|Tenê mînak • Tu tiştekî naxwazî|Zêdetir|Ji bo 2 m³ heke em bigihîjin 8 m³|Hesabê bibîne'
 };
 const words=lang=>(copy[lang]||copy.en).split('|');
 const centerCopy={
@@ -84,16 +84,33 @@ function storyPhoto(demo,id){
 }
 const entryScenes=['wood','bike','plants'];
 // Illustrative amounts come from the same frozen demo round as the detail view.
+const joinCopy={
+ ru:'Ещё # до скидки|Выбрать долю',
+ sv:'# kvar till rabatt|Välj andel',
+ en:'# to the discount|Pick my share',
+ uk:'Ще # до знижки|Обрати частку',
+ fi:'Alennukseen vielä #|Valitse osuus',
+ bs:'Još # do popusta|Odaberi dio',
+ es:'Faltan # para el descuento|Elegir mi parte',
+ ar:'ينقصنا # للخصم|اختر حصتك',
+ fa:'# تا تخفیف|انتخاب سهم',
+ so:'# ayaa ka dhiman qiimo-dhimista|Dooro qaybta',
+ ku:'Ji bo erzanbûnê # maye|Parê hilbijêre'
+};
 function invitation(lang,labels,estimate,escape){
+ const [remaining,choose]=(joinCopy[lang]||joinCopy.en).split('|');
+ const gap=estimate?.gap;
+ const hint=Number.isSafeInteger(gap)&&gap>0&&gap<=8000
+  ?remaining.replace('#',new Intl.NumberFormat(lang).format(gap/1000)+(lang==='ru'||lang==='uk'?' м³':' m³')):'';
  const w=words(lang),e=escape;
  const money=estimate?.amount>0?new Intl.NumberFormat(lang,{minimumFractionDigits:2,maximumFractionDigits:2}).format(estimate.amount/100)+' SEK':'';
  return ['purchase','resource','project'].map((kind,i)=>{
   const lead=i===0;
   return '<button type="button" class="entry-example tile-'+kind+'" data-entry-example="'+kind+'">'+
-   '<span class="tile-type">'+glyph(kind)+e(labels[i])+'</span>'+
+   '<span class="tile-type">'+glyph(kind)+e(labels[i])+(lead&&money&&hint?'<span class="entry-gap">'+e(hint)+'</span>':'')+'</span>'+
    '<strong>'+e(w[lead?2:i+3])+'</strong>'+
    (lead&&money?'<span class="tile-value">'+e(w[3])+'<bdi>'+e(money)+'</bdi></span><small>'+e(w[24])+'</small>':'')+
-   '<span class="tile-scene" aria-hidden="true">'+art[kind]+'<span class="story-photo" data-photo="'+entryScenes[i]+'"></span></span><span class="tile-go">'+(lead?e(w[25]):'')+glyph('arrow')+'</span></button>';
+   '<span class="tile-scene" aria-hidden="true">'+art[kind]+'<span class="story-photo" data-photo="'+entryScenes[i]+'"></span></span><span class="tile-go">'+(lead?e(money?choose:w[25]):'')+glyph('arrow')+'</span></button>';
  }).join('')+'<button type="button" class="browse-near" data-browse-near>'+e(w[6])+glyph('arrow')+'</button>';
 }
 const canon=x=>String(x||'').normalize('NFKC').toLowerCase().replace(/ё/g,'е').trim();

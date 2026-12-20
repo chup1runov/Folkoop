@@ -1054,7 +1054,7 @@ const neighborhood=globalThis.FolkoopNeighborhood;
 // The first screen renders an authored scenario, never a quote from the signed-in account.
 globalThis.FolkoopMuraQuote=()=> {
  const sample=globalThis.FolkoopSavings.report(demoSnapshot(true).savings)?.groups.next[0];
- return sample?.mine===2000&&sample.target===8000?{amount:sample.amount}:null;
+ return sample?.mine===2000&&sample.target===8000?{amount:sample.amount,gap:sample.gap}:null;
 };
 let nearView=null;
 function mountNearby(user){

@@ -52,7 +52,9 @@ async def main():
   assert await page.locator('[data-entry-language]').count()==11
   await set_fixture_language(page, 'ru')
   await expect(page.locator('#entryGateTitle')).to_have_text('Вместе дешевле')
-  await expect(page.locator('#entryGateBody')).to_contain_text('берите вещи на время')
+  await expect(page.locator('#entryGateBody')).to_contain_text('Гётеборг · Пример Муры')
+  await expect(page.locator('.entry-gap')).to_have_text('Ещё 2 м³ до скидки')
+  await expect(page.locator('.tile-purchase .tile-go')).to_have_text('Выбрать долю')
   await expect(page.locator('[data-entry="email"]')).to_be_hidden()
   await expect(page.locator('[data-entry="guest"]')).to_have_text('Экскурсия с Мурой')
   await page.screenshot(path=str(OUT/'folkoop-v037-entry-choice-mobile.png'),full_page=True)

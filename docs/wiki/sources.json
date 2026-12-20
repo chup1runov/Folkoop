@@ -103,8 +103,8 @@
       "path": "apps/web/network-ui.js",
       "status": "source-cross-checked",
       "checked_at": "2026-12-20",
-      "checked_scope": "FK-WEB-033. Mobile category controls, Center actions and disclosure. Chromium and WebKit synthetic examples.",
-      "sha256": "344b9e4a2c9a49f681ecb2e729dfb53d64b98b78ef0edba708cc396984f790b5"
+      "checked_scope": "FK-WEB-034. FolkoopMuraQuote amount and remaining volume. Synthetic data only.",
+      "sha256": "7156fa5a829da0c322296582cde9da3e2b2a639a27133d72599205fe7ddc4120"
     },
     {
       "id": "SRC-MURA-CSS",

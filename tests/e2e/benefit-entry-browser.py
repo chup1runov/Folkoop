@@ -27,6 +27,9 @@ def run(browser,lang,kind,w,h):
   assert loc('#folkoopEntryGate').get_attribute('dir')==('rtl' if lang in ('ar','fa') else 'ltr')
   assert loc('.entry-welcome-card').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
   assert loc('[data-entry-example]').evaluate_all('xs=>xs.every(e=>e.getBoundingClientRect().height>=44&&e.innerText.length>10)')
+  expect(loc('.entry-gap')).to_be_in_viewport()
+  expect(loc('.tile-purchase .tile-go')).to_be_in_viewport()
+  assert '#' not in loc('.entry-gap').inner_text()
   if lang in ('ru','sv','ar') and kind=='purchase':
    p.screenshot(path=str(OUT/f'{lang}-{w}-entry.png'))
   loc(f'[data-entry-example={kind}]').click()
