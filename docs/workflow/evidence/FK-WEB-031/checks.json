@@ -6,7 +6,7 @@
   "files": {
     "apps/web/network-client.js": "94920f134d6a3e8e735159af575748218f5085b4f3519976feeb85369060e66a",
     "apps/web/network-task-work.js": "1dc00c95f9ba20acb38ef9ec87cfa2d5c11cf049a4e70cc7f8d31e7deba04e0b",
-    "apps/web/network-ui.js": "5bbb04229e6350ec71fc8cab2aba6f95f53ae7f7af20ae7eb934f84e03ffd5f4",
+    "apps/web/network-ui.js": "2bfae6c0711cb2d1e70bb51faa9e1381b8aac8ecb8b574a9092797186d1d701a",
     "scripts/ci/browser-smoke.sh": "341c388f923563d00109d6adf9a05cb9c8c590c49a2e24a22a62599eb2889a6f",
     "scripts/ci/test-database-native.mjs": "4919dcfe63e555c777f2a551312437a016bcb478902ffbd33c4f437600e23fc7",
     "scripts/ci/webkit-smoke.sh": "e66264154110457812646442183adc4b8cdc775cbe35190846f705dc72617eae",
@@ -18,7 +18,7 @@
     "tests/e2e/discovery-browser.py": "ac227c7571c88a65c75f562542a53c8e9bbfa14eadc9e68dfa9971283df562cb",
     "tests/e2e/email-recovery-browser.py": "ee1253e3d28e6c8e9458554466ad0f207b662ee8294fcc8d23a2e5afe4a0fd57",
     "tests/e2e/marketplace-browser.py": "238a11f4e28492e4eca3c281a803a39514ddb3b89ccd3f97e140be63b56e9334",
-    "tests/e2e/network-browser.py": "53a067f49a84dc0a32a86195ccb57b14fa69f7da3468e84bf871addf69500a20",
+    "tests/e2e/network-browser.py": "e5d575cf113ea4c0f0f4cb1b020e2c77b470bf8cef85d9c26c9736285ce640e7",
     "tests/e2e/purchase-lifecycle-browser.py": "448a7b2ea2bb6230405b269e80fb67c9a3c6e6bd8ea2c19c93cbb8c2c8b21c2c",
     "tests/e2e/session-tabs-browser.py": "1df6c1266e70717dd30c6f498ebaf0091f6555bfbeae06c814c7d623d7ec110f",
     "tests/integration/network.test.mjs": "9d8971b41d8903d6986d5795b6f8c390574fc27683110ed4e3663f7fd3266ff8",
@@ -42,5 +42,10 @@
     "No real emails, OAuth, or production participant edits.",
     "No physical device or backup restoration.",
     "Unsaved profile edits do not persist across reload, account changes or termination."
-  ]
+  ],
+  "pre_release": {
+    "revision": "1198f258607445a635594d65d0df363b917a084a",
+    "workflow": 50558374996,
+    "result": "Stopped before deploy. Mobile profile test did not observe save confirmation. Local 62-browser sweep passed. Delayed response exposed an editable account shell before first profile read. Editor now waits for owner snapshot, test holds initial request and asserts checked write and visible confirmation."
+  }
 }

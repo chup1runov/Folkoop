@@ -103,8 +103,8 @@
       "path": "apps/web/network-ui.js",
       "status": "source-cross-checked",
       "checked_at": "2026-12-20",
-      "checked_scope": "FK-WEB-031. Session ownership, sign-in retry, checked profile write. Local synthetic tests, no hosted sign-in. Earlier scope retained in Git history.",
-      "sha256": "5bbb04229e6350ec71fc8cab2aba6f95f53ae7f7af20ae7eb934f84e03ffd5f4"
+      "checked_scope": "FK-WEB-031. Profile editor waits for owner data, session ownership, retry, conflict choices. Local synthetic tests.",
+      "sha256": "2bfae6c0711cb2d1e70bb51faa9e1381b8aac8ecb8b574a9092797186d1d701a"
     },
     {
       "id": "SRC-MURA-CSS",

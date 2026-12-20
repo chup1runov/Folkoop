@@ -160,6 +160,12 @@ const conflictLabels={
 };
 function mountProfileEditor(form){
  if(!form)return;
+ // A session can be ready before its first read. An empty shell is not
+ // evidence that this person has no profile, so never edit that shell.
+ if(!data.muraOwner||data.muraOwner!==currentUser()?.id){
+  form.closest('details').hidden=true;
+  return;
+ }
  profileForms.set(form,profileSnapshot(data.profile));
  if(profileDraft)form.closest('details').open=true;
  if(profileConflict===undefined)return;
@@ -185,7 +191,7 @@ function mountProfileEditor(form){
  }
 }
 async function saveProfileForm(form,values){
- if(profileConflict!==undefined)return false;
+ if(profileConflict!==undefined||!profileForms.has(form))return false;
  const expected=profileDraft?profileBase:profileForms.get(form);
  if(expected===undefined)throw new Error('Missing profile baseline');
  const draft={name:values.name,skills:values.skills,about:values.about,listed:values.listed==='on'};

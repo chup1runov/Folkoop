@@ -51,6 +51,7 @@ async def main():
   await context.close()
   state={'profile':[],'groups':[],'members':[],'posts':[],'requests':[],'fail_post':False,'chats':[],'chat_members':[],'chat_invites':[],'chat_messages':[],'cooperations':[],'coop_members':[],'coop_updates':[],'tasks':[],'commitments':[],'purchase_offers':[],'purchase_choice':[],'economic_flows':[],'economic_roles':[],'other_profile':{'id':OTHER,'name':'Synthetic Bob','skills':'Design','about':'Pilot tester','listed':True}}
   context=await browser.new_context(service_workers='block',locale='ru-RU',viewport={'width':390,'height':844})
+  reading=asyncio.Event();resume=asyncio.Event()
   async def routing(route):
    url=route.request.url
    if url.endswith('/network-config.js'):
@@ -128,7 +129,10 @@ async def main():
       await route.fulfill(status=500,json={'private_error':'must not echo'});return
      state['posts']=[{'id':PID,'author_id':UID,'community_id':CID,'body':payload['p_body']}];result=PID
     elif '/fk_profiles?' in url:
-     if 'id=eq.'+UID in url:result=state['profile']
+     if 'id=eq.'+UID in url:
+      reading.set()
+      await asyncio.wait_for(resume.wait(),12)
+      result=state['profile']
      elif 'listed=eq.true' in url:result=[p for p in state['profile'] if p['listed']]+[state['other_profile']]
      else:result=state['profile']+[state['other_profile']]
     elif '/fk_communities?' in url:result=state['groups']
@@ -196,6 +200,10 @@ async def main():
   await page.check('#netLogin [name=policyAccepted]')
   await page.click('#netLogin [value=verify]')
   await expect(page.locator('.personal-identity')).to_be_visible()
+  await asyncio.wait_for(reading.wait(),8)
+  try:
+   await expect(page.locator('.profile-editor')).to_be_hidden()
+  finally:resume.set()
   expected_policy={
    'p_code':'FOLK-TEST-INVITE-01',
    'p_terms_version':'2026-09-29-v1',
@@ -208,19 +216,20 @@ async def main():
   xss_short='<img src=x onerror=window.__folkoopXssProbe=7>'
   xss='<img src=x onerror="window.__folkoopXssProbe=7"><script>window.__folkoopXssProbe=8<\\/script>'
   await page.evaluate("window.__folkoopXssProbe=0")
-  await page.locator('.profile-editor').wait_for()
-  if await page.locator('.profile-editor').get_attribute('open') is None: await page.locator('.profile-editor > summary').click()
+  editor=page.locator('.profile-editor')
+  await expect(editor).to_be_visible()
+  if await editor.get_attribute('open') is None:await editor.locator('summary').click()
+  submit=editor.locator('#netProfile > button')
+  await expect(submit).to_be_enabled()
   await page.fill('#netProfile [name=name]',xss_short+' Alice')
-  await page.locator('.profile-editor').wait_for()
-  if await page.locator('.profile-editor').get_attribute('open') is None: await page.locator('.profile-editor > summary').click()
   await page.fill('#netProfile [name=skills]',xss_short+' Design')
-  await page.locator('.profile-editor').wait_for()
-  if await page.locator('.profile-editor').get_attribute('open') is None: await page.locator('.profile-editor > summary').click()
   await page.fill('#netProfile [name=about]',xss+' About')
-  await page.locator('.profile-editor').wait_for()
-  if await page.locator('.profile-editor').get_attribute('open') is None: await page.locator('.profile-editor > summary').click()
-  await page.click('#netProfile button')
+  async with page.expect_response(lambda r:r.url.endswith('/fk_save_profile_checked') and r.request.method=='POST') as sent:
+   await submit.click()
+  response=await sent.value
+  assert response.ok and response.request.post_data_json['p_expected'] is None
   await expect(page.locator('#netStatus')).to_contain_text('Сохранено на сервере')
+  assert sum(url.endswith('/fk_save_profile_checked') for url,_ in state['requests'])==1
   assert state['profile'][0]['listed'] is False
   assert xss_short in state['profile'][0]['name']
   assert await page.locator('#networkPanel img[src="x"]').count()==0
