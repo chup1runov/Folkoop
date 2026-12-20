@@ -181,5 +181,33 @@ try{
   const {checkPurchaseBrowser}=await import('../../tests/e2e/purchase-postgres-browser.mjs');
   await checkPurchaseBrowser({connect,db,owner,member,cid});
  }
+ const {capture,recover,seal,open}=await import('../backup/accounts.mjs');
+ const photos=(await readFile('supabase/tests/network-photos.sql','utf8')).replace(/(?:10101010|20202020|30303030)-/g,id=>'b'+id.slice(1));
+ await run(db,photos.slice(0,photos.indexOf('select photo_test.ok(photo_test.denied'))+String.raw`
+ select set_config('request.jwt.claim.sub',:'b',true);
+ select public.fk_save_profile('Other','','',true);
+ select public.fk_start_direct(:'a') as chat \gset
+ select public.fk_send_message(:'chat','Recovery test');
+ commit;`);
+ const snapshot=await capture(db),password=crypto.randomUUID(),cipher=seal(snapshot,password);
+ const archiveFile=join(folder,'backup.fk');
+ await (await import('node:fs/promises')).writeFile(archiveFile,cipher,{flag:'wx',mode:0o600});
+ const copy=open(await readFile(archiveFile),password);
+ assert.deepEqual(copy,snapshot);
+ const damaged=Buffer.from(cipher);damaged[42]^=1;
+ assert.throws(()=>open(damaged,password));assert.throws(()=>open(cipher,crypto.randomUUID()));
+ await assert.rejects(recover(db,snapshot),/Isolated/);
+ await db.query('create database folkoop_restore_test');
+ const target=new Client({...cfg,database:'folkoop_restore_test'});await target.connect();clients.push(target);
+ await run(target,(await readFile('supabase/tests/network-bootstrap.sql','utf8')).replace(/^create role .*$/gm,''));
+ for(const f of (await readdir('supabase/migrations')).filter(x=>x.endsWith('.sql')).sort())await run(target,await readFile('supabase/migrations/'+f,'utf8'));
+ await assert.rejects(recover(target,{...snapshot,schema:[]}),/Schema mismatch/);
+ await assert.rejects(recover(target,snapshot),e=>e.code==='23503');
+ await target.query('insert into auth.users select unnest($1::uuid[])',[(await db.query('select id from auth.users')).rows.map(x=>x.id)]);
+ await recover(target,copy);
+ assert.deepEqual((await capture(target)).rows,snapshot.rows);
+ await assert.rejects(recover(target,snapshot),/not empty/);
+ for(const name of ['fk_photos','fk_messages','fk_cooperations','fk_purchase_rounds'])assert(snapshot.rows[snapshot.schema.findIndex(t=>t.name===name)].length>0,name);
+ console.log('PASS encrypted backup and isolated restore',snapshot.schema.length,'tables');
  console.log(JSON.stringify({result:'passed',migrations,tests,concurrentCases:9,engine:'PostgreSQL 17.11',limits:['Synthetic auth schema/claims, no hosted Supabase Auth','Loopback disposable database; not deployment evidence']}));
 }catch(e){console.error(e.stack);process.exitCode=1;}finally{for(const c of clients)await c.end().catch(()=>{});if(started)execFileSync(join(bin,'pg_ctl'),['-D',join(folder,'data'),'-m','fast','-w','stop'],{stdio:'pipe'});console.log('Disposable cluster stopped:',folder);}

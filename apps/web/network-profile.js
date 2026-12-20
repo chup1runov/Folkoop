@@ -17,6 +17,64 @@ const exportCopy={
  ku:['Rapora derxistinê','Tomarên di pelê de','Beşên bi tomarên kêm','Beşên ku temambûna wan nayê zanîn','Ev ne kopiyeke temam a hesabê ye. Pelê taybet bihêle. Ji bo kopiyeke temam an girtina hesabê bi berpirsiyarê pilotê re têkilî dayne.']
 };
 
+const archiveLabels={
+ ru:'Открыть личный архив|Только просмотр на устройстве. В аккаунте ничего не изменится.|Фото|Мои сообщения|Задачи проектов|Заявки на закупки|Не удалось прочитать архив|Закрыть',
+ en:'Open personal archive|Local preview only. Your account stays unchanged.|Photos|My messages|Project tasks|Purchase commitments|Cannot read archive|Close',
+ sv:'Öppna eget arkiv|Lokal visning. Kontot ändras inte.|Foton|Mina meddelanden|Projektuppgifter|Inköpsåtaganden|Kan inte läsa arkivet|Stäng',
+ uk:'Відкрити архів|Лише перегляд на пристрої.|Фото|Мої повідомлення|Завдання|Закупівлі|Помилка читання|Закрити',
+ fi:'Avaa arkisto|Vain paikallinen esikatselu.|Kuvat|Viestini|Tehtävät|Ostot|Lukuvirhe|Sulje',
+ es:'Abrir archivo|Solo vista local.|Fotos|Mis mensajes|Tareas|Compras|Error de lectura|Cerrar',
+ bs:'Otvori arhivu|Samo lokalni pregled.|Slike|Moje poruke|Zadaci|Kupovine|Greška čitanja|Zatvori',
+ ar:'فتح الأرشيف|عرض محلي فقط.|صور|رسائلي|مهام|مشتريات|تعذرت القراءة|إغلاق',
+ fa:'باز کردن بایگانی|فقط نمایش محلی.|عکس‌ها|پیام‌های من|کارها|خریدها|خطای خواندن|بستن',
+ so:'Fur kaydka|Kaliya ku eeg qalabka.|Sawirro|Farriimahayga|Hawlaha|Iibsiga|Akhris lama heli karo|Xir',
+ ku:'Arşîvê veke|Tenê li ser amûrê bibîne.|Wêne|Peyamên min|Kar|Kirrîn|Nayê xwendin|Bigire'
+};
+function mountArchive(host){
+ const parent=host.querySelector('.account-settings');
+ if(!parent||!parent.querySelector('[data-net=export]'))return;
+ const labels=(archiveLabels[document.documentElement.lang]||archiveLabels.en).split('|');
+ const el=(name,value='')=>{const e=document.createElement(name);e.textContent=value;return e;};
+ const panel=el('details'),input=el('input'),out=el('div'),close=el('button',labels[7]);
+ input.type='file';input.accept='.json';input.setAttribute('aria-label',labels[0]);
+ out.style.overflowWrap='anywhere';out.setAttribute('aria-live','polite');
+ close.type='button';close.onclick=()=>{panel.open=false;};
+ let generation=0;
+ panel.ontoggle=()=>{if(!panel.open){generation++;out.replaceChildren();input.value='';}};
+ input.onchange=async()=>{
+  const ticket=++generation,file=input.files[0];out.replaceChildren();
+  if(!file)return;
+  try{
+   const data=JSON.parse(await file.text());
+   if(!panel.isConnected||ticket!==generation||!panel.open)return;
+   if(data?.manifest?.format!=='folkoop-visible-records-v2')throw Error();
+   const groups=[data.photos,data.messages,data.tasks,data.commitments];
+   if(!groups.every(Array.isArray))throw Error();
+   const photos=groups[0].flatMap(p=>[p.jpeg,...(p.extras||[])]);
+   groups[0]=photos;
+   groups.forEach((items,i)=>{
+    const section=el('details'),more=el('button','+ 10');
+    section.append(el('summary',labels[i+2]+' · '+items.length));out.append(section);
+    let pos=0;
+    function page(){
+     const end=Math.min(items.length,pos+10);
+     for(;pos<end;pos++){
+      const row=items[pos];
+      if(i===0){
+       if(typeof row!=='string'||!/^\/9j\/[A-Za-z0-9+/=]+$/.test(row))continue;
+       const img=el('img');img.width=112;img.alt=labels[2];img.src='data:image/jpeg;base64,'+row;section.append(img);
+      }else section.append(el('p',String(i===1?row?.body??'':i===2?row?.title??'':[row?.quantity,row?.note,row?.cooperation_id].filter(Boolean).join(' · '))));
+     }
+     if(pos<items.length)section.append(more);else more.remove();
+    }
+    more.type='button';more.onclick=page;page();
+   });
+   out.append(close);
+  }catch{if(ticket===generation)out.textContent=labels[6];}
+ };
+ panel.append(el('summary',labels[0]),el('p',labels[1]),input,out);
+ parent.querySelector('[data-net=export]').closest('.actions').after(panel);
+}
 function create({
   escape,
   getData,
@@ -72,5 +130,5 @@ function create({
   return Object.freeze({render,renderExportReport});
 }
 
-globalThis.FolkoopNetworkProfile=Object.freeze({create,exportCopy});
+globalThis.FolkoopNetworkProfile=Object.freeze({create,exportCopy,mountArchive});
 })();

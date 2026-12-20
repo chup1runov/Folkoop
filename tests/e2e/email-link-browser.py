@@ -47,6 +47,13 @@ async def main():
   download=await exported.value
   exported_data=json.loads(Path(await download.path()).read_text())
   assert exported_data['manifest']['completeAccountExport'] is False
+  picker=page.locator('.account-settings input[type=file][accept=".json"]')
+  await picker.locator('..').locator('summary').first.click()
+  await picker.set_input_files({'name':'test.json','mimeType':'application/json','buffer':b'{}'})
+  await expect(picker.locator('..')).to_contain_text('Не удалось прочитать')
+  await picker.set_input_files({'name':'own.json','mimeType':'application/json','buffer':json.dumps(exported_data).encode()})
+  await expect(picker.locator('..').locator('details')).to_have_count(4)
+  await picker.locator('..').locator('button').last.click()
   # The fixture exposes price watches. Its empty result is a covered section.
   sections=exported_data['manifest']['sections']
   # Explicit contract, independent of the client query order. Even empty

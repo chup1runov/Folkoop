@@ -1590,6 +1590,7 @@ function render(){
  if(keepProgress&&progressPane)progressPane.open=true;
  globalThis.FolkoopVolumePrices.watch();
  savings.watch();deals.watch();mountNearby(u);
+ if(u&&!guestDemo&&r==='settings')globalThis.FolkoopNetworkProfile.mountArchive(host);
  if(u&&!guestDemo)mountProfileEditor(host.querySelector('#netProfile'));
  if(u&&!guestDemo&&api?.user()?.id===u.id)globalThis.FolkoopTaskWork?.mountFeedback?.(host,api,u.id,data,selectedCoop);
  if(u&&!guestDemo&&api?.user()?.id===u.id)globalThis.FolkoopPhotos?.mount(host,api,u.id,data,selectedCoop,lang(),photoEdits);

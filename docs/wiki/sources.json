@@ -103,8 +103,8 @@
       "path": "apps/web/network-ui.js",
       "status": "source-cross-checked",
       "checked_at": "2026-12-20",
-      "checked_scope": "FK-WEB-031. Profile editor waits for owner data, session ownership, retry, conflict choices. Local synthetic tests.",
-      "sha256": "2bfae6c0711cb2d1e70bb51faa9e1381b8aac8ecb8b574a9092797186d1d701a"
+      "checked_scope": "FK-WEB-032 local archive preview in Chromium and WebKit, synthetic accounts",
+      "sha256": "0b53fe42c511d0fc547ec968c9a1852995fbb26ed8d9bfc0e443058763c8dca8"
     },
     {
       "id": "SRC-MURA-CSS",
@@ -350,9 +350,9 @@
       "id": "SRC-CI-ARCHIVE",
       "path": "tests/e2e/email-link-browser.py",
       "checked_at": "2026-12-20",
-      "status": "source-reviewed",
-      "checked_scope": "FK-CI-002. Browser export contract. 54 named collections, no duplicate, personal history and explicit scope.",
-      "sha256": "a65434a0b44613d333b7ac99af6189a99461421537d338e5226e96993af6b064"
+      "status": "source-cross-checked",
+      "checked_scope": "FK-WEB-032 local archive preview in Chromium and WebKit, synthetic accounts",
+      "sha256": "1be809814cbbbda167bd58348f7b715d732da74fbb9f111d1f2406c91ba6eb6c"
     }
   ]
 }
