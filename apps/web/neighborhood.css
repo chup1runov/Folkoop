@@ -734,3 +734,10 @@ html[data-nav-style=icons] #mobileContextDock [data-mobile-action=saved] span,ht
 #workspace .center-home .center-route-link:before{content:'';position:absolute;inset:0}
 #workspace .center-home .center-route-link svg{flex:0 0 18px;width:18px;height:18px;color:var(--accent)}
 #workspace .center-route-link:hover{color:var(--accent)}
+@media(max-width:359px){
+ #networkPanel .neighborhood .near-head{gap:4px}
+ #networkPanel .neighborhood .near-head h2{font-size:1.06rem}
+ #networkPanel .neighborhood .near-head .near-mura{font-size:.75rem}
+ #networkPanel .neighborhood .deal-links a{padding-inline:3px;justify-content:center}
+ #networkPanel .neighborhood .deal-links a svg{display:none}
+}

@@ -43,13 +43,19 @@ def check(browser,lang,width,height,theme):
   assert el('.near-filters button').evaluate_all("aa=>aa.length===6&&aa.every(x=>x.scrollWidth<=x.clientWidth+1&&x.getBoundingClientRect().height>=44)")
   shot('mixed')
   if width<760:
+   strip=el('.near-filters')
+   row=strip.bounding_box()['height']
+   assert row<=48, row
    toggle=el('.near-expand-kinds')
    toggle.click()
    expect(toggle).to_have_attribute('aria-expanded','true')
    assert el('.near-filters').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
    toggle.click()
    expect(toggle).to_have_attribute('aria-expanded','false')
-   if lang=='ru':assert visible.first.bounding_box()['y']<=250
+   assert abs(strip.bounding_box()['height']-row)<=1
+   if lang=='ru':
+    y=visible.first.bounding_box()['y']
+    assert y <= (250 if width>=360 else height/2), (width,height,y)
   el('[data-near-more]').click()
   assert visible.count()>12
   for kind in ('purchase','need','offer','project','resource'):
