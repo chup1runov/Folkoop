@@ -1056,8 +1056,12 @@ globalThis.FolkoopMuraQuote=()=> {
  const sample=globalThis.FolkoopSavings.report(demoSnapshot(true).savings)?.groups.next[0];
  return sample?.mine===2000&&sample.target===8000?{amount:sample.amount,gap:sample.gap}:null;
 };
-let nearView=null;
+let nearView=null,feedTimer,refreshFeed;
+const feedQuotes=new WeakMap();
+window.addEventListener('offline',()=>refreshFeed?.());
+window.addEventListener('pageshow',()=>refreshFeed?.());
 function mountNearby(user){
+ clearTimeout(feedTimer);refreshFeed=null;
  const input=host.querySelector('[data-near-query]');
  if(!input||!user)return;
  const scope=guestDemo?'mura':user.id;
@@ -1117,7 +1121,84 @@ function mountNearby(user){
  };
  more.onclick=()=>{const ix=state.limit;state.limit+=12;draw();host.querySelectorAll('[data-together-card]:not([hidden]) .near-open')[ix]?.focus();};
  host.querySelector('[data-near-reset]').onclick=()=>{state.kind='all';input.value=state.query='';area.value='';area.onchange();input.focus();};
- draw();
+ // Work only with cards that survived access checks and the hide/block filters.
+ const demo=guestDemo,snapshot=data;
+ const baseline=items.slice(),list=rootPaths.parentElement;
+ const byId=new Map(baseline.map(item=>[item.card.dataset.photoItem,item]));
+ const pool=snapshot.cooperations.filter(x=>byId.has(x.id));
+ const preferences=globalThis.FolkoopDiscovery.read(user.id,demo);
+ const watched=(snapshot.priceWatches||[]).filter(x=>x.user_id===user.id).map(x=>x.cooperation_id);
+ const text=deals.words(lang()),topics=['food','home','garden','tools'];
+ const toggle=document.createElement('button');
+ toggle.type='button';toggle.dataset.smartFeed='';toggle.textContent=text[1];toggle.setAttribute('aria-label',text[1]);
+ toggle.setAttribute('aria-controls','nearPreferences');toggle.setAttribute('aria-expanded','false');
+ input.closest('.near-find').append(toggle);
+ const panel=document.createElement('div');
+ panel.id='nearPreferences';panel.hidden=true;
+ const mode=(key,label)=>'<button data-smart-feed="'+key+'" type="button">'+esc(label)+'</button>';
+ panel.innerHTML='<div>'+mode('off',words[15])+mode('on',text[1])+'</div>'+topics.map((k,i)=>mode(k,text[i+5])).join('')+'<small role="status"></small>';
+ toggle.parentElement.after(panel);
+ toggle.onclick=()=>{
+  panel.hidden=!panel.hidden;
+  toggle.setAttribute('aria-expanded',String(!panel.hidden));
+ };
+ panel.onkeydown=event=>{
+  if(event.key==='Escape'){event.preventDefault();event.stopPropagation();toggle.click();toggle.focus();}
+ };
+ const current=()=>input.isConnected&&data===snapshot&&guestDemo===demo&&currentUser()?.id===user.id;
+ let request=null,quotes=[];
+ function personalize(){
+  if(!current())return;
+  clearTimeout(feedTimer);
+  const choice=deals.prefs(user.id,demo),now=Date.now();
+  toggle.classList.toggle('is-personal',choice.smart);
+  for(const button of panel.querySelectorAll('button')){
+   const key=button.dataset.smartFeed;
+   button.setAttribute('aria-pressed',String(key==='on'?choice.smart:key==='off'?!choice.smart:choice.topics.includes(key)));
+  }
+  panel.querySelector('small').textContent=choice.persistent?'':globalThis.FolkoopDiscovery.text(11);
+  const fresh=demo||navigator.onLine!==false&&snapshot.loadedAt<=now&&now<snapshot.loadedAt+60000;
+  if(choice.smart&&!demo&&fresh&&snapshot.muraOwner===user.id&&pool.some(x=>x.kind==='purchase')&&!request){
+   // Share only within a single account snapshot; never cache prices on disk.
+   if(!feedQuotes.has(snapshot))feedQuotes.set(snapshot,api.purchaseOpportunities().catch(()=>null));
+   request=feedQuotes.get(snapshot);
+   request.then(rows=>{
+    if(current()&&Array.isArray(rows)){quotes=rows;personalize();}
+   });
+  }
+  const feed=choice.smart?neighborhood.personal(pool,{choice,preferences,home,demo,watched,now,
+   quotes:fresh?(demo?snapshot.deals:quotes)||[]:[],processes:fresh?snapshot.allProcesses||[]:[]}):null;
+  const order=feed?feed.result.map(x=>byId.get(x.id)):baseline;
+  const reasons=new Map(feed?.result.map(x=>[x.id,x.reason])||[]);
+  for(const item of baseline){
+   const reason=reasons.get(item.card.dataset.photoItem);
+   const meta=item.card.querySelector('.near-text small');
+   meta.querySelector('.feed-reason')?.remove();
+   if(reason){
+    const why=document.createElement('b');
+    why.className='feed-reason';why.textContent=' · '+neighborhood.reason(lang(),reason);
+    meta.append(why);
+   }
+  }
+  if(order.some((item,i)=>item!==items[i])){
+   items.splice(0,items.length,...order);
+   for(const item of items)list.append(item.card);
+   if(items[2])items[2].card.after(rootPaths);else list.append(rootPaths);
+  }
+  draw();
+  const expires=Math.min(feed?.until??Infinity,demo?Infinity:snapshot.loadedAt+60000);
+  if(feed&&fresh&&Number.isFinite(expires))feedTimer=setTimeout(personalize,Math.max(1,expires-now+1));
+ }
+ panel.onclick=event=>{
+  const key=event.target.closest('button')?.dataset.smartFeed;
+  if(!key||!current())return;
+  const choice=deals.prefs(user.id,demo);
+  if(topics.includes(key))deals.update(user.id,demo,'topic',key);
+  if(choice.smart!==(key!=='off'))deals.update(user.id,demo,'smart');
+  personalize();
+ };
+ refreshFeed=personalize;
+ personalize();
 }
 api?.onChange(()=>{nearView=null;});
 let dealLimit=6,dealOrigin=null;
@@ -1668,7 +1749,7 @@ function render(){
   host.querySelectorAll('[data-coop-section="manage"]').forEach(x=>x.hidden=true);
   host.querySelectorAll('[data-net="refresh"]').forEach(b=>b.hidden=true);
   host.querySelectorAll('[data-net="logout"]').forEach(b=>{b.textContent=ht('demoExit');b.hidden=r!=='me';b.disabled=false;b.removeAttribute('aria-disabled');});
-  const keep='.near-expand-kinds,[data-project-jump],[data-near-expand],[data-practice-start],[data-practice-compare],[data-near-more],[data-near-reset],[data-together-kind],[data-deal-action],[data-price-action],[data-volume-pick],[data-volume-mode],[data-share-step],[data-feedback],[data-workshop],[data-for-you-wish],[data-for-you-back],[data-for-you-sample],[data-discovery],[data-shared-step],[data-purchase-jump],[data-home="openCoop"],[data-home="openCommunity"],[data-net="open"],[data-net="back"],[data-net="openChat"],[data-net="backChats"],[data-net="logout"],[data-coop="open"],[data-coop="back"],[data-coop="openLinkedChat"],[data-coop="openNotify"]';
+  const keep='[data-smart-feed],.near-expand-kinds,[data-project-jump],[data-near-expand],[data-practice-start],[data-practice-compare],[data-near-more],[data-near-reset],[data-together-kind],[data-deal-action],[data-price-action],[data-volume-pick],[data-volume-mode],[data-share-step],[data-feedback],[data-workshop],[data-for-you-wish],[data-for-you-back],[data-for-you-sample],[data-discovery],[data-shared-step],[data-purchase-jump],[data-home="openCoop"],[data-home="openCommunity"],[data-net="open"],[data-net="back"],[data-net="openChat"],[data-net="backChats"],[data-net="logout"],[data-coop="open"],[data-coop="back"],[data-coop="openLinkedChat"],[data-coop="openNotify"]';
   const practice='[data-mura-answer],[data-mura-center-answer],[data-mura-profile-return],[data-mura-message-return],[data-mura-center-return],[data-mura-together-return]';
   // Stories own their local-only Mura actions; keep those controls usable.
   host.querySelectorAll('button').forEach(b=>{if(!b.matches(keep)&&!b.matches(practice)&&!b.closest('#accountStories'))b.hidden=true;});

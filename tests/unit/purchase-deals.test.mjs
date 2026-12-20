@@ -92,3 +92,49 @@ test('preferences store only local codes, separate users and Mura, tolerate unav
  assert.equal(F.prefs('c',false).topics.join(','),'tools');
  assert.equal(F.prefs('c',false).persistent,false);
 });
+
+vm.runInContext(readFileSync('apps/web/neighborhood.js','utf8'),ctx);
+const N=ctx.FolkoopNeighborhood;
+const post=(id,title,location_text='',kind='resource')=>({id,title,location_text,kind,status:'open'});
+const feed=(items,opts={})=>N.personal(items,{choice:{topics:[]},preferences,now,...opts}).result;
+test('personal order uses declared topics, city with country, district and explicit actions',()=>{
+ const list=[post('a','Bread','London · CA'),post('b','Tools','London · GB'),post('c','Coffee','Camden · London · GB')];
+ const home={city:'London',country:'GB',district:'Camden'};
+ const r=feed(list,{home});
+ assert.equal(r.map(x=>x.reason||'-').join(','),'district,city,-');
+ assert.equal(feed(list,{home,choice:{topics:['tools']}})[0].id,'b');
+ assert.equal(feed(list,{watched:['b']})[0].reason,'watch');
+ const result=feed(list,{preferences:{...preferences,saved:['c']}});
+ assert.equal(result.map(x=>x.id).join(''),'cab');
+ assert.equal(result[1].reason,'similar');
+ const pool=N.order(list,{saved:['c'],hidden:['c']},[],false);
+ assert.equal(feed(pool,{preferences:{...preferences,saved:['c']}})[0].score,0);
+ assert.equal(feed([post('one','Coffee','London')],{home})[0].score,0);
+});
+test('price benefit is a ratio, expiration and invalid deadlines never create urgency',()=>{
+ const list=[post('x','Other'),post('a','Wood','','purchase')];
+ const proc=ms=>[{cooperation_id:'a',confirmation_deadline:new Date(now+ms).toISOString(),stage:'confirming'}];
+ const quote={...wood,deadline:null};
+ const r=feed(list,{quotes:[quote]})[0];
+ assert.equal(r.reason,'saving');
+ assert(Math.abs(r.score-80*15750/179000)<1e-8);
+ assert.equal(feed(list,{quotes:[{...quote,currency:'EUR'}]})[0].score,r.score);
+ assert.equal(feed(list,{processes:proc(86400000)})[0].reason,'soon');
+ assert.equal(feed(list,{processes:proc(3*86400000)})[0].score,10);
+ assert.equal(feed(list,{processes:proc(3*86400000+1)})[0].score,0);
+ assert.equal(feed(list,{quotes:[quote],processes:proc(0)})[0].id,'x');
+ assert.equal(feed(list,{quotes:[wood],now:now+1234})[0].id,'x');
+ assert.equal(feed(list,{quotes:[{...quote,unit_price:-1}]})[0].id,'x');
+ assert.equal(feed([list[0],{...list[1],status:'closed'}],{watched:['a']})[0].id,'x');
+});
+test('smart mode and localized reasons are isolated from the example account',()=>{
+ F.update('real',false,'smart');
+ assert.equal(F.prefs('real',false).smart,false);
+ assert.equal(F.prefs('other',false).smart,true);
+ F.update('real',true,'smart');
+ assert.equal(F.prefs('real',true).smart,true);
+ assert.equal(F.prefs('real',false).smart,false);
+ F.update('real',true,'smart');
+ for(const lang of 'ru sv en uk fi es ar fa so ku bs'.split(' '))
+  for(const key of 'topic saved similar watch district city soon saving'.split(' '))assert.ok(N.reason(lang,key));
+});

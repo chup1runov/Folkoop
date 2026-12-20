@@ -57,6 +57,19 @@ def check(browser,lang,width,height,theme):
   assert visible.evaluate_all("a=>a.slice(0,3).map(e=>e.dataset.kind)")==['purchase','resource','project']
   assert el('.near-filters button').evaluate_all("aa=>aa.length===6&&aa.every(x=>x.scrollWidth<=x.clientWidth+1&&x.getBoundingClientRect().height>=44)")
   shot('mixed')
+  order=visible.evaluate_all('xs=>xs.map(x=>x.dataset.photoItem)')
+  menu=el('.near-find [data-smart-feed]')
+  menu.click()
+  el('[data-smart-feed=food]').click()
+  expect(el('[data-smart-feed=on]')).to_have_attribute('aria-pressed','true')
+  expect(visible.first.locator('.feed-reason')).to_be_visible()
+  if lang=='ru':expect(visible.first).to_contain_text('Кофе')
+  assert el('.near-find').evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+  fits()
+  el('[data-smart-feed=food]').click()
+  el('[data-smart-feed=off]').click()
+  menu.click()
+  assert order==visible.evaluate_all('xs=>xs.map(x=>x.dataset.photoItem)')
   if width<760:
    strip=el('.near-filters')
    row=strip.bounding_box()['height']

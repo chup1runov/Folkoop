@@ -778,3 +778,17 @@ html[data-nav-style=icons] #mobileContextDock [data-mobile-action=saved] span,ht
 @media(min-height:750px){
  #folkoopEntryGate.entry-benefits:has(.entry-interests){padding-top:max(6vh,env(safe-area-inset-top))}
 }
+
+#networkPanel .near-find:has([data-smart-feed]){grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto}
+#networkPanel [data-smart-feed]{transition:none;min-height:44px;font-size:.81rem;padding:5px 9px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);font-weight:620;line-height:1.2}
+#networkPanel .near-find [data-smart-feed]{max-width:28vw;overflow-wrap:anywhere}
+#networkPanel [data-smart-feed]:is(.is-personal,[aria-pressed=true]){background:var(--accent);border-color:var(--accent);color:var(--surface)}
+#networkPanel #nearPreferences:not([hidden]){display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+#networkPanel #nearPreferences small:empty{display:none}
+#networkPanel .feed-reason{font-weight:600;color:var(--accent)}
+@media(max-width:360px){#networkPanel [data-smart-feed]{font-size:.76rem;padding-inline:6px}}
+#networkPanel .near-find [data-smart-feed][aria-expanded=true]{position:relative;color:transparent}
+#networkPanel .near-find [data-smart-feed][aria-expanded=true]::after{content:'×';position:absolute;inset:0;display:grid;place-items:center;background:var(--soft);color:var(--ink);border-radius:inherit;font-size:1.35rem}
+#networkPanel #nearPreferences>div{flex:1 0 100%;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#networkPanel #nearPreferences>button{flex:auto;font-size:.78rem;padding-inline:5px}
+#networkPanel #nearPreferences>button[aria-pressed=true]{background:var(--soft);color:var(--accent);border-color:var(--accent)}

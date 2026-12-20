@@ -103,8 +103,8 @@
       "path": "apps/web/network-ui.js",
       "status": "source-cross-checked",
       "checked_at": "2026-12-20",
-      "checked_scope": "FK-WEB-034. FolkoopMuraQuote amount and remaining volume. Synthetic data only.",
-      "sha256": "7156fa5a829da0c322296582cde9da3e2b2a639a27133d72599205fe7ddc4120"
+      "checked_scope": "FK-WEB-036. mountNearby personal order, opt-out and optional purchase estimates. Synthetic account and Mura.",
+      "sha256": "d1511937571c572bb6aa2f91c6c56adb3f8b45b3e161ad7968a6aeabc715b07b"
     },
     {
       "id": "SRC-MURA-CSS",

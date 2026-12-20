@@ -130,6 +130,70 @@ function order(rows,prefs,blocks,demo){
  for(let i=0;i<Math.max(...lanes.map(l=>l.length));i++)for(const lane of lanes)if(lane[i])result.push(lane[i]);
  return result.concat(pool.filter(x=>!['active','open'].includes(x.status)));
 }
+// Only receives the already visible, block-checked pool. Scores are dimensionless.
+function personal(rows,{choice,preferences,home,demo,watched=[],quotes=[],processes=[],now=Date.now()}){
+ const deals=globalThis.FolkoopDeals;
+ const saved=new Set(preferences.saved),tracking=new Set(watched);
+ const prices=new Map(deals.rank(quotes,{choice:{topics:[]},preferences,now}).map(x=>[x.id,x]));
+ const deadlines=new Map(processes.filter(p=>p.stage==='confirming').map(p=>[p.cooperation_id,Date.parse(p.confirmation_deadline)]));
+ const affinity=new Set();
+ for(const x of rows)if(saved.has(x.id)||tracking.has(x.id))for(const tag of deals.topics(x.title))affinity.add(tag);
+ const day=86400000;
+ let until=Infinity;
+ const result=rows.map(x=>{
+  const signals=[];
+  const add=(reason,points)=>signals.push({reason,points});
+  const active=['active','open'].includes(x.status);
+  if(active){
+   const tags=deals.topics(x.title);
+   if(tags.some(k=>choice.topics.includes(k)))add('topic',32);
+   if(saved.has(x.id))add('saved',20);
+   else if(tags.some(k=>affinity.has(k)))add('similar',8);
+   if(tracking.has(x.id))add('watch',22);
+   const p=placeOf(x.location_text,demo);
+   if(home?.city&&placeKey(p.city)===placeKey(home.city)&&p.country&&p.country===home.country){
+    if(p.district&&placeKey(p.district)===placeKey(home.district))add('district',20);
+    else add('city',10);
+   }
+   if(x.kind==='purchase'){
+    const deal=prices.get(x.id),end=deadlines.get(x.id);
+    // A past confirmation is not an urgent invitation or a current discount.
+    if(end===undefined||end>now){
+     const close=Math.min(end??Infinity,deal?.p.until??Infinity);
+     if(close>now&&close-now<=3*day){add('soon',close-now<=day?20:10);until=Math.min(until,close);}
+     if(deal?.p.group==='next'){
+      const q=deal.p;
+      const ratio=q.before>0?q.amount/q.before:deal.discount;
+      if(Number.isFinite(ratio)&&ratio>0&&ratio<=1){
+       add('saving',Math.min(24,ratio*80));
+       until=Math.min(until,q.until);
+      }
+     }
+    }
+   }
+  }
+  signals.sort((a,b)=>b.points-a.points);
+  return {id:x.id,active,score:signals.reduce((n,s)=>n+s.points,0),reason:signals[0]?.reason};
+ });
+ result.sort((a,b)=>Number(b.active)-Number(a.active)||b.score-a.score);
+ return {result,until};
+}
+const reasons={
+ ru:'По интересам|Сохранено|Похоже на твой выбор|Следишь за ценой|Твой район|Твой город|Срок до 3 дней|Возможна экономия',
+ en:'Your interests|Saved|Similar to your picks|Price watch|Your area|Your city|Due within 3 days|Potential savings',
+ sv:'Dina intressen|Sparat|Liknar dina val|Prisbevakning|Ditt område|Din stad|Inom 3 dagar|Möjlig besparing',
+ uk:'За інтересами|Збережено|Схоже на твій вибір|Стежиш за ціною|Твій район|Твоє місто|До 3 днів|Можна заощадити',
+ fi:'Kiinnostuksesi|Tallennettu|Kuten valintasi|Hintavahti|Alueesi|Kaupunkisi|3 päivän sisällä|Voit säästää',
+ es:'Tus intereses|Guardado|Similar a tus elecciones|Alerta de precio|Tu barrio|Tu ciudad|Vence en 3 días o menos|Posible ahorro',
+ bs:'Tvoji interesi|Sačuvano|Slično tvom izboru|Pratiš cijenu|Tvoje naselje|Tvoj grad|Rok do 3 dana|Moguća ušteda',
+ ar:'اهتماماتك|محفوظ|مشابه لاختياراتك|متابعة السعر|حيّك|مدينتك|خلال ٣ أيام|توفير محتمل',
+ fa:'علاقه‌های تو|ذخیره شده|مثل انتخاب‌هایت|پیگیری قیمت|محله تو|شهر تو|تا ۳ روز دیگر|امکان صرفه‌جویی',
+ so:'Danahaaga|Kaydsan|Sida doorashadaada|La socodka qiimaha|Xaafaddaada|Magaaladaada|3 maalmood gudahood|Kayd suurtagal ah',
+ ku:'Eleqeyên te|Tomarkirî|Wek hilbijartina te|Şopandina bihayî|Taxa te|Bajarê te|Di 3 rojan de|Teserûfa gengaz'
+};
+function reason(lang,key){
+ return (reasons[lang]||reasons.en).split('|')[['topic','saved','similar','watch','district','city','soon','saving'].indexOf(key)];
+}
 // Compact discovery, purchase practice and account entry. Only public locality
 // labels from available cards are used here, never coordinates or a profile.
 const quickCopy={
@@ -238,5 +302,5 @@ function footer(lang,e){
  return '<div class="near-tail"><div data-near-empty hidden role="status">'+e(w[17])+' <button type="button" data-near-expand hidden>'+e(quick(lang)[4])+'</button> <button type="button" data-near-reset>'+e(w[18])+'</button></div>'+
  '<button type="button" data-near-more hidden>'+e(w[23])+'</button></div>';
 }
-globalThis.FolkoopNeighborhood=Object.freeze({words,quick,placeOf,places,placeButton,placeKey,swipe,centerTips,entryMoney,browseButton,invitation,order,controls,routes,row,footer,glyph,storyPhoto});
+globalThis.FolkoopNeighborhood=Object.freeze({words,quick,placeOf,places,placeButton,placeKey,swipe,centerTips,entryMoney,browseButton,invitation,order,personal,reason,controls,routes,row,footer,glyph,storyPhoto});
 })();

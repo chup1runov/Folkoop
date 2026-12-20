@@ -45,16 +45,18 @@ function prefs(user,demo){
  const key='folkoop-deals-v1:'+(demo?'mura':user);
  let raw=memory.get(key);
  if(!unavailable.has(key))try{raw=JSON.parse(localStorage.getItem(key)||'null');}catch{unavailable.add(key);}
- return {key,topics:categories.filter(k=>Array.isArray(raw?.topics)&&raw.topics.includes(k)),
+ return {key,smart:typeof raw?.smart==='boolean'?raw.smart:!demo,topics:categories.filter(k=>Array.isArray(raw?.topics)&&raw.topics.includes(k)),
   order:['closest','discount'].includes(raw?.order)?raw.order:'personal',near:raw?.near===true,persistent:!unavailable.has(key)};
 }
 function update(user,demo,action,value){
  const p=prefs(user,demo);
  if(action==='topic'&&categories.includes(value))p.topics=p.topics.includes(value)?p.topics.filter(x=>x!==value):p.topics.concat(value);
  else if(action==='order'&&['personal','discount','closest'].includes(value))p.order=value;
+ else if(action==='smart')p.smart=!p.smart;
  else if(action==='near')p.near=!p.near;
  else return;
  const raw={topics:p.topics,order:p.order,near:p.near};
+ if(p.smart!==!demo)raw.smart=p.smart;
  memory.set(p.key,raw);
  try{localStorage.setItem(p.key,JSON.stringify(raw));unavailable.delete(p.key);}catch{unavailable.add(p.key);}
 }
