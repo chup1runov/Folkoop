@@ -2,7 +2,7 @@
   "schema_version": 1,
   "id": "FK-WEB-031",
   "updated": "2026-12-20",
-  "phase": "finalizing",
+  "phase": "complete",
   "spec": "docs/workflow/tasks/FK-WEB-031.md",
   "authorization": {
     "status": "accepted",
@@ -68,11 +68,13 @@
     },
     {
       "id": "FK-WEB-031-T04",
-      "status": "in_progress",
+      "status": "done",
       "requirements": [
         "FK-WEB-031-R04"
       ],
-      "evidence": []
+      "evidence": [
+        "FK-WEB-031-E04"
+      ]
     }
   ],
   "evidence": [
@@ -102,8 +104,17 @@
         "C03"
       ],
       "path": "docs/workflow/evidence/FK-WEB-031/checks.json"
+    },
+    {
+      "id": "FK-WEB-031-E04",
+      "kind": "deterministic",
+      "result": "passed",
+      "checks": [
+        "C04"
+      ],
+      "path": "docs/workflow/evidence/FK-WEB-031/checks.json"
     }
   ],
   "open_questions": [],
-  "next_action": "Check hosted CI and both public manifests against the implementation commit before closing C04."
+  "next_action": "Stage 3 verified on b98820f. Subsequent commits need their own manifest and CI checks. Optional separate drill for backup restoration and real provider sessions."
 }

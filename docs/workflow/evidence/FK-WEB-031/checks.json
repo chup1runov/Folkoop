@@ -29,7 +29,7 @@
     "C01": "Local session-server.mjs + Chromium, 390/1366 px. server-session, email-recovery, session-tabs, account-continuity passed. Synthetic delivery 429/503 and callback, restored cookie, expiry, logout in two tabs, no upload of local drafts. Node covers stale account reads, writes and logout, local signal fallback and global logout.",
     "C02": "account-devices Chromium and WebKit, 390/1366. Delayed first claim across navigation, history on device two, retry on 503. Discovery single sync during local actions. cheer-mobile synthetic Chromium and WebKit. Concurrent database claim only once.",
     "C03": "Both profile choices and reload in two isolated browser contexts. PostgreSQL 17.11, 67 migrations, 32 SQL scripts, 9 concurrent cases, including conflicting writes. No anonymous execute. Legacy API retained.",
-    "C04": "Static smoke, 724 Node tests passed. Local pre-release sweep across Chromium/WebKit, profile-exchange timed out during parallel testing, passed on separate reruns. Production build and asset audits passed. Hosted checks tracked independently."
+    "C04": "724 Node tests. 62/62 final browser entries. Self-review. Production build and asset audits passed. CI and both sites verified in release."
   },
   "migration": {
     "name": "checked_profile_save",
@@ -47,5 +47,47 @@
     "revision": "1198f258607445a635594d65d0df363b917a084a",
     "workflow": 50558374996,
     "result": "Stopped before deploy. Mobile profile test did not observe save confirmation. Local 62-browser sweep passed. Delayed response exposed an editable account shell before first profile read. Editor now waits for owner snapshot, test holds initial request and asserts checked write and visible confirmation."
+  },
+  "release": {
+    "revision": "b98820f4587d093afdb7f1c9bc7fcb454a291c05",
+    "checked_at": "2026-12-20",
+    "pages_run": 50558861854,
+    "authorization_run": 50558861900,
+    "result": "passed",
+    "published": [
+      {
+        "origin": "https://chup1runov.github.io/Folkoop/",
+        "revision": "b98820f4587d093afdb7f1c9bc7fcb454a291c05",
+        "commonId": "c45a3ddba7595d0a387e",
+        "buildId": "c45a3ddba7595d0a387e",
+        "assets": 16,
+        "service_worker": true,
+        "browsers": [
+          "chromium",
+          "webkit"
+        ],
+        "widths": [
+          390,
+          1366
+        ]
+      },
+      {
+        "origin": "https://folkoop.pages.dev/",
+        "revision": "b98820f4587d093afdb7f1c9bc7fcb454a291c05",
+        "commonId": "c45a3ddba7595d0a387e",
+        "buildId": "383c52c249adeef80f59",
+        "assets": 16,
+        "service_worker": true,
+        "browsers": [
+          "chromium",
+          "webkit"
+        ],
+        "widths": [
+          390,
+          1366
+        ]
+      }
+    ],
+    "browser_check": "Public files + locally intercepted account routes. Both sites and engines. No live writes. Local repeat passed 42 Chromium / 20 WebKit entries, plus session and cheer scripts."
   }
 }
