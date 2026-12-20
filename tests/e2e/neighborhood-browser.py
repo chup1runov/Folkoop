@@ -42,6 +42,14 @@ def check(browser,lang,width,height,theme):
   assert visible.evaluate_all("a=>a.slice(0,3).map(e=>e.dataset.kind)")==['purchase','resource','project']
   assert el('.near-filters button').evaluate_all("aa=>aa.length===6&&aa.every(x=>x.scrollWidth<=x.clientWidth+1&&x.getBoundingClientRect().height>=44)")
   shot('mixed')
+  if width<760:
+   toggle=el('.near-expand-kinds')
+   toggle.click()
+   expect(toggle).to_have_attribute('aria-expanded','true')
+   assert el('.near-filters').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+   toggle.click()
+   expect(toggle).to_have_attribute('aria-expanded','false')
+   if lang=='ru':assert visible.first.bounding_box()['y']<=250
   el('[data-near-more]').click()
   assert visible.count()>12
   for kind in ('purchase','need','offer','project','resource'):
@@ -71,6 +79,9 @@ def check(browser,lang,width,height,theme):
    el('.near-paths [href="#/center"]').click()
    expect(el('.center-live-grid')).to_be_visible()
    shot('center')
+   el('.center-local-card summary').click()
+   expect(el('.center-local-card p').first).to_be_visible()
+   el('.center-local-card summary').click()
    el('.center-about summary').click()
    expect(el('.center-about h3').first).to_be_visible()
    el('[data-center-route=people] a').click()

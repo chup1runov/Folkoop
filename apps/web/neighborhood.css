@@ -670,3 +670,67 @@ html[data-nav-style=icons] #mobileContextDock [data-mobile-action=saved] span,ht
 #networkPanel .cheer-log>div{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:6px;border-top:1px solid var(--line);padding:5px 0;font-size:.81rem;overflow-wrap:anywhere}
 #networkPanel .cheer-log svg{width:32px;height:32px}
 #networkPanel .cheer-log time{color:var(--muted);font-size:.75rem}
+
+/* A single category strip on phones. All six controls keep their native tab order. */
+.near-expand-kinds{display:none}
+#networkPanel .near-categories{min-width:0;max-width:100%}
+#networkPanel .near-list .near-text .near-benefit{font-variant-numeric:tabular-nums}
+#workspace .center-local-card details summary{min-height:44px;cursor:pointer;align-content:center;color:var(--accent)}
+#workspace .center-local-card details summary h2{display:inline;font-size:.95rem;margin:0;color:inherit}
+@media(max-width:759px){
+ #networkPanel .near-categories{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:start;gap:3px;margin-top:3px}
+ #networkPanel .near-categories .near-filters{display:flex;margin:0;padding:0;gap:3px;overflow-x:auto;overscroll-behavior-x:contain;padding-inline-end:20px}
+ #networkPanel .near-categories:has([aria-expanded=false]) .near-filters{mask-image:linear-gradient(to left,transparent,#000 22px)}
+ #networkPanel .near-categories:dir(rtl):has([aria-expanded=false]) .near-filters{mask-image:linear-gradient(to right,transparent,#000 22px)}
+ #networkPanel .near-categories:has([aria-expanded=false]) .near-filters:focus-within{mask-image:none}
+ #networkPanel .near-categories .near-filters button{flex:none;padding:6px 10px;white-space:nowrap;min-height:44px}
+ #networkPanel .near-categories .near-filters button:before{inset:5px 0;border:0;background:transparent}
+ #networkPanel .near-categories .near-filters button[aria-pressed=true]:before{background:var(--accent)}
+ #networkPanel .near-categories .near-expand-kinds{display:grid;background-color:var(--soft);border-radius:50%;place-items:center;min-height:44px;width:44px;margin:0;padding:0;color:var(--accent);border:0}
+ .near-expand-kinds[aria-expanded=true] svg{transform:rotate(180deg)}
+ #networkPanel .near-categories:has([aria-expanded=true]) .near-filters{flex-wrap:wrap;padding-inline-end:0}
+ #networkPanel .near-categories:has([aria-expanded=true]) .near-filters button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+ #networkPanel .neighborhood .near-head{margin:2px 0 6px}
+ #networkPanel .neighborhood .deal-links{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);margin:0 0 4px;gap:4px}
+ #networkPanel .neighborhood .deal-links a,#networkPanel .near-paths a{min-height:44px;gap:6px;padding:4px 7px;background:transparent;border:0;line-height:1.2;color:var(--accent);font-size:.84rem;overflow-wrap:anywhere}
+ #networkPanel .neighborhood .deal-links a:last-child{justify-content:flex-end;background:transparent;border:0}
+ #networkPanel .near-list,#networkPanel .draft-grid:has(>[data-together-card]),#workspace .center-home .center-live-grid{gap:0;border-radius:16px;background:var(--surface)}
+ #networkPanel .near-list article.card,#networkPanel .draft-grid article[data-together-card],#workspace .center-home .center-live-card{border:0;border-bottom:1px solid var(--line);border-radius:0!important;box-shadow:none;background:transparent}
+ #networkPanel .near-list .near-open{padding:10px;gap:10px;border-radius:12px}
+ #networkPanel .near-list .near-text>small{font-size:.76rem}
+ #networkPanel .near-list .near-text strong{font-size:1rem}
+ #networkPanel .near-list .near-text .near-benefit{font-size:.85rem;line-height:1.3}
+ #networkPanel .near-paths{border-block-end:1px solid var(--line);margin:0}
+ #networkPanel .draft-grid article[data-together-card]{padding:9px 11px!important;gap:3px 6px;grid-template-areas:"status status" "title title" "location open" "more open"}
+ #networkPanel .draft-grid article[data-together-card] .compact-description[open]{grid-area:more;grid-column:1/-1}
+ #networkPanel .draft-grid article[data-together-card] [data-coop=open]{min-height:44px;align-self:end;background:var(--soft);color:var(--accent);border:0}
+ #networkPanel .draft-grid article[data-together-card] h3{font-size:1rem}
+ #networkPanel .near-profile-route a{min-height:44px;background:transparent;padding-inline:4px;margin:0}
+ #networkPanel .demo-profile-card,#networkPanel .personal-identity{border:0!important;box-shadow:none;border-radius:16px}
+ #networkPanel .demo-profile-card .mura-profile-head h2{font-size:1.25rem}
+ #networkPanel .demo-profile-card p{margin-block:3px}
+ #networkPanel details.compact-section,#networkPanel details.for-you-demo{margin-block:0;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none}
+ #networkPanel details.compact-section>summary,#networkPanel details.for-you-demo>summary{min-height:44px;padding-block:10px;align-content:center}
+ #networkPanel .story-strip{margin-block:0;padding-block:0}
+ #networkPanel .story-strip .story-circle{min-height:69px}
+ #networkPanel .story-strip .story-circle>span:first-child{width:48px;height:48px}
+ #workspace .center-home{gap:8px}
+ #workspace .center-home .center-home-hero{padding:3px 0 8px;grid-template-columns:minmax(0,1fr);background:transparent;gap:4px}
+ #workspace .center-home .center-home-hero img{display:none}
+ #workspace .center-home .center-home-meta{grid-column:1;margin:0}
+ #workspace .center-home .center-home-meta .meta{display:none}
+ #workspace .center-home .center-live-card{padding:7px 10px;min-height:58px;position:relative}
+ #workspace .center-home .center-live-card:has(.center-route-link) h2{grid-column:2/-1;width:100%}
+ #workspace .center-home .center-live-card:focus-within{outline:2px solid var(--accent);outline-offset:-2px}
+ #workspace .center-home .center-local-card{padding:4px 10px;box-shadow:none;border:0}
+ #networkPanel .compact-messenger .mura-chat-grid .mura-chat-card{padding:7px 10px!important;gap:10px;min-height:62px;box-shadow:none}
+ #networkPanel .compact-messenger .mura-chat-card .mura-chat-preview{margin:2px 0 0;line-height:1.25}
+ #networkPanel .compact-messenger .mura-chat-card h3{line-height:1.24;font-size:1rem}
+ #networkPanel .compact-messenger .mura-chat-grid{border:0;border-radius:14px}
+}
+
+#workspace .center-home .center-live-card:has(.center-route-link){position:relative}
+#workspace .center-home .center-route-link{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;color:var(--ink);text-decoration:none}
+#workspace .center-home .center-route-link:before{content:'';position:absolute;inset:0}
+#workspace .center-home .center-route-link svg{flex:0 0 18px;width:18px;height:18px;color:var(--accent)}
+#workspace .center-route-link:hover{color:var(--accent)}

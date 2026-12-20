@@ -1063,6 +1063,17 @@ function mountNearby(user){
  const scope=guestDemo?'mura':user.id;
  if(nearView?.scope!==scope)nearView={scope,kind:'all',area:'',query:'',limit:12};
  const rootPaths=host.querySelector('.near-paths');
+ const expandKinds=host.querySelector('.near-expand-kinds');
+ function revealKind(){
+  const item=host.querySelector('.near-filters [aria-pressed=true]');
+  if(!item||expandKinds.getAttribute('aria-expanded')==='true')return;
+  const strip=item.parentElement,rect=strip.getBoundingClientRect(),box=item.getBoundingClientRect();
+  if(box.left<rect.left||box.right>rect.right)strip.scrollLeft+=box.left-rect.left+(box.width-rect.width)/2;
+ }
+ expandKinds.onclick=()=>{
+  expandKinds.setAttribute('aria-expanded',String(expandKinds.getAttribute('aria-expanded')!=='true'));
+  revealKind();
+ };
  const state=nearView,filters=host.querySelectorAll('[data-together-kind]'),more=host.querySelector('[data-near-more]');
  const canon=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/ё/g,'е').trim();
  const items=[...host.querySelectorAll('[data-together-card]')].map(card=>({card,place:neighborhood.placeOf(card.querySelector('.near-text')?.dataset.place,guestDemo),text:canon([...card.querySelectorAll('.near-text>*')].map(el=>el.textContent).join(' '))}));
@@ -1094,6 +1105,7 @@ function mountNearby(user){
    const current=b.dataset.togetherKind===state.kind;
    b.setAttribute('aria-pressed',String(current));b.classList.toggle('active',current);
   }
+  revealKind();
   more.hidden=count<=state.limit;
   rootPaths.hidden=!!q||!!state.area||state.kind!=='all';
   host.querySelector('[data-near-empty]').hidden=count>0;
@@ -1278,7 +1290,7 @@ function renderCooperation(u,r){
  let html=`<div class="row"><div><h2>${esc(ct(projectMode?'projectsTitle':'togetherTitle'))}</h2><p class="meta">${esc(ct(projectMode?'projectDesc':'networkDesc'))}</p></div>${guestDemo?'':`<div>${btn('refresh','refresh')}${btn('logout','out')}</div>`}</div>`;
  if(nearby){
   html='<section class="neighborhood">'+neighborhood.controls(lang(),guestDemo,esc)+
-   ['purchase','resource','project','need','offer'].map(k=>`<button type="button" data-together-kind="${k}">${esc(k==='purchase'?w[14]:k==='resource'?w[13]:k==='project'?w[15]:neighborhood.quick(lang())[k==='need'?5:6])}</button>`).join('')+'</div>';
+   ['purchase','resource','project','need','offer'].map(k=>`<button type="button" data-together-kind="${k}">${esc(k==='purchase'?w[14]:k==='resource'?w[13]:k==='project'?w[15]:neighborhood.quick(lang())[k==='need'?5:6])}</button>`).join('')+`</div><button type="button" class="near-expand-kinds" aria-controls="nearKinds" aria-expanded="false" aria-label="${esc(({ru:'Все категории',sv:'Alla kategorier',uk:'Усі категорії',fi:'Kaikki luokat',es:'Todas las categorías',bs:'Sve kategorije',ku:'Hemû kategorî',ar:'كل الفئات',fa:'همه دسته‌ها',so:'Dhammaan qaybaha'})[lang()]||'All categories')}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></div>`;
   html+=priceActions.inbox({data,user:u,language:lang(),escape:esc,demo:guestDemo})+'<div class="deal-links">'+deals.link(lang())+savings.link(lang())+'</div>'+savedShortcut(u,list);
 
  }
@@ -1656,7 +1668,7 @@ function render(){
   host.querySelectorAll('[data-coop-section="manage"]').forEach(x=>x.hidden=true);
   host.querySelectorAll('[data-net="refresh"]').forEach(b=>b.hidden=true);
   host.querySelectorAll('[data-net="logout"]').forEach(b=>{b.textContent=ht('demoExit');b.hidden=r!=='me';b.disabled=false;b.removeAttribute('aria-disabled');});
-  const keep='[data-project-jump],[data-near-expand],[data-practice-start],[data-practice-compare],[data-near-more],[data-near-reset],[data-together-kind],[data-deal-action],[data-price-action],[data-volume-pick],[data-volume-mode],[data-share-step],[data-feedback],[data-workshop],[data-for-you-wish],[data-for-you-back],[data-for-you-sample],[data-discovery],[data-shared-step],[data-purchase-jump],[data-home="openCoop"],[data-home="openCommunity"],[data-net="open"],[data-net="back"],[data-net="openChat"],[data-net="backChats"],[data-net="logout"],[data-coop="open"],[data-coop="back"],[data-coop="openLinkedChat"],[data-coop="openNotify"]';
+  const keep='.near-expand-kinds,[data-project-jump],[data-near-expand],[data-practice-start],[data-practice-compare],[data-near-more],[data-near-reset],[data-together-kind],[data-deal-action],[data-price-action],[data-volume-pick],[data-volume-mode],[data-share-step],[data-feedback],[data-workshop],[data-for-you-wish],[data-for-you-back],[data-for-you-sample],[data-discovery],[data-shared-step],[data-purchase-jump],[data-home="openCoop"],[data-home="openCommunity"],[data-net="open"],[data-net="back"],[data-net="openChat"],[data-net="backChats"],[data-net="logout"],[data-coop="open"],[data-coop="back"],[data-coop="openLinkedChat"],[data-coop="openNotify"]';
   const practice='[data-mura-answer],[data-mura-center-answer],[data-mura-profile-return],[data-mura-message-return],[data-mura-center-return],[data-mura-together-return]';
   // Stories own their local-only Mura actions; keep those controls usable.
   host.querySelectorAll('button').forEach(b=>{if(!b.matches(keep)&&!b.matches(practice)&&!b.closest('#accountStories'))b.hidden=true;});

@@ -193,7 +193,7 @@ function controls(lang,demo,e){
  return '<div class="near-head"><h2>'+e(quick(lang)[15])+'</h2>'+(demo?'<span class="near-mura">'+e(w[8])+'</span>':'')+'</div>'+
  '<div class="near-find"><label class="near-search">'+glyph('search')+'<input type="search" autocomplete="off" maxlength="96" data-near-query placeholder="'+e(shortSearch[lang]||w[10])+'" aria-label="'+e(w[10])+'"></label>'+
  '<select data-near-area aria-label="'+e(quick(lang)[16])+'"></select></div>'+
- '<div class="near-filters" role="group" aria-label="'+e(quick(lang)[15])+'">'+
+ '<div class="near-categories"><div id="nearKinds" class="near-filters" role="group" aria-label="'+e(quick(lang)[15])+'">'+
  '<button data-together-kind="all" type="button" aria-pressed="true">'+e(w[11])+'</button>';
 }
 function routes(lang,e){

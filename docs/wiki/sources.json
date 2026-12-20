@@ -95,16 +95,16 @@
       "path": "apps/web/folkoop.js",
       "status": "source-cross-checked",
       "checked_at": "2026-12-20",
-      "checked_scope": "Matched source in f74e2fa to local record. Prior check only — FK-WEB-014. Навигация, формы и переходы по проекту, локальные браузерные проверки.",
-      "sha256": "7149af9fa105f63cb1acb98831bff2ed604bf1689da1ce333d0034a65997d483"
+      "checked_scope": "FK-WEB-033. Mobile category controls, Center actions and disclosure. Chromium and WebKit synthetic examples.",
+      "sha256": "b2aae09e3621a0acc39e4fe8b7a3ef0c4a8cbf7567f043e4a9ae851d71a9ff7f"
     },
     {
       "id": "SRC-NETWORK-UI",
       "path": "apps/web/network-ui.js",
       "status": "source-cross-checked",
       "checked_at": "2026-12-20",
-      "checked_scope": "FK-WEB-032 local archive preview in Chromium and WebKit, synthetic accounts",
-      "sha256": "0b53fe42c511d0fc547ec968c9a1852995fbb26ed8d9bfc0e443058763c8dca8"
+      "checked_scope": "FK-WEB-033. Mobile category controls, Center actions and disclosure. Chromium and WebKit synthetic examples.",
+      "sha256": "344b9e4a2c9a49f681ecb2e729dfb53d64b98b78ef0edba708cc396984f790b5"
     },
     {
       "id": "SRC-MURA-CSS",

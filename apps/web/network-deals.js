@@ -99,7 +99,7 @@ function rank(rows,{choice,preferences,city,now=Date.now()}){
 }
 
 function link(lang){
- return '<a class="deals-link" href="#/together/deals"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5m0 14h18M6 8l5 5 4-4 6 6m-5 0h5v-5"/></svg>'+words(lang)[0]+'<span aria-hidden="true">›</span></a>';
+ return '<a class="deals-link" href="#/together/deals"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5m0 14h18M6 8l5 5 4-4 6 6m-5 0h5v-5"/></svg>'+(({ru:'Выгодные покупки',sv:'Bra köp',en:'Deals',uk:'Вигідні покупки',es:'Ofertas',fi:'Edut',bs:'Povoljne kupovine',ar:'العروض',fa:'پیشنهادها',ku:'Derfet',so:'Fursado'})[lang]||words(lang)[0])+'<span aria-hidden="true">›</span></a>';
 }
 
 function render({rows,loadedAt,pending='',demo,lang,escape:e,user,city,back,refresh,limit=6,now=Date.now()}){
