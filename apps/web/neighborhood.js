@@ -302,5 +302,56 @@ function footer(lang,e){
  return '<div class="near-tail"><div data-near-empty hidden role="status">'+e(w[17])+' <button type="button" data-near-expand hidden>'+e(quick(lang)[4])+'</button> <button type="button" data-near-reset>'+e(w[18])+'</button></div>'+
  '<button type="button" data-near-more hidden>'+e(w[23])+'</button></div>';
 }
-globalThis.FolkoopNeighborhood=Object.freeze({words,quick,placeOf,places,placeButton,placeKey,swipe,centerTips,entryMoney,browseButton,invitation,order,personal,reason,controls,routes,row,footer,glyph,storyPhoto});
+// Optional in-app reminders. No messages, browser push or automatic subscriptions.
+const reminderCopy={
+ ru:'Сводка в ленте|Выкл.|Раз в сутки|Раз в неделю|Что ищешь? Например, велосипед|Сохранить|До скидки осталось|По твоему запросу|Помощь в твоём городе|Скрыть|Сохранено в этом браузере|Не удалось сохранить',
+ en:'Feed digest|Off|Daily|Weekly|Looking for something? E.g. bike|Save|Left until discount|Matches your request|Help in your city|Dismiss|Saved in this browser|Could not save',
+ sv:'Tips i flödet|Av|Dagligen|Varje vecka|Vad söker du? T.ex. cykel|Spara|Kvar till rabatt|Matchar din sökning|Hjälp i din stad|Dölj|Sparat i webbläsaren|Kunde inte spara',
+ uk:'Зведення у стрічці|Вимк.|Раз на добу|Щотижня|Що шукаєш? Наприклад, велосипед|Зберегти|До знижки залишилось|За твоїм запитом|Допомога у твоєму місті|Сховати|Збережено в браузері|Не вдалося зберегти',
+ fi:'Vinkit syötteessä|Pois|Päivittäin|Viikoittain|Mitä etsit? Esim. pyörä|Tallenna|Alennukseen puuttuu|Vastaa hakuasi|Apua kaupungissasi|Piilota|Tallennettu selaimeen|Tallennus epäonnistui',
+ es:'Resumen en el inicio|No|Diario|Semanal|¿Qué buscas? Por ejemplo, bici|Guardar|Falta para el descuento|Coincide con tu búsqueda|Ayuda en tu ciudad|Ocultar|Guardado en este navegador|No se pudo guardar',
+ bs:'Sažetak u prikazu|Isključeno|Dnevno|Sedmično|Šta tražiš? Npr. bicikl|Sačuvaj|Do popusta nedostaje|Odgovara pretrazi|Pomoć u tvom gradu|Sakrij|Sačuvano u pregledniku|Nije sačuvano',
+ ar:'ملخص في الخلاصة|إيقاف|يومياً|أسبوعياً|ما الذي تبحث عنه؟ مثل دراجة|حفظ|المتبقي للخصم|يطابق طلبك|مساعدة في مدينتك|إخفاء|تم الحفظ في المتصفح|تعذر الحفظ',
+ fa:'خلاصه در فهرست|خاموش|روزانه|هفتگی|دنبال چه می‌گردی؟ مثلاً دوچرخه|ذخیره|تا تخفیف مانده|مطابق درخواستت|کمک در شهر تو|پنهان کردن|در مرورگر ذخیره شد|ذخیره نشد',
+ so:'Warbixinta liiska|Dami|Maalinle|Toddobaadle|Maxaad raadinaysaa? Tusaale baaskiil|Kaydi|Inta ka dhiman qiimo-dhimista|Ku habboon raadintaada|Caawimo magaaladaada|Qari|Lagu kaydiyey biraawsarka|Lama kaydin',
+ ku:'Kurte di lîsteyê de|Girtî|Rojane|Heftane|Tu li çi digerî? Mînak bisîklet|Tomar bike|Ji bo erzanbûnê maye|Li gor daxwaza te|Alîkarî li bajarê te|Veşêre|Di gerokê de hat tomarkirin|Nehat tomarkirin'
+};
+const reminderWords=lang=>(reminderCopy[lang]||reminderCopy.en).split('|');
+const period=86400000;
+function reminderState(raw){
+ const days=[1,7].includes(raw?.days)?raw.days:0;
+ return {days,query:days&&typeof raw.query==='string'?raw.query.trim().slice(0,60):'',
+  last:Number.isSafeInteger(raw?.last)&&raw.last>0?raw.last:0,
+  seen:Array.isArray(raw?.seen)?raw.seen.filter(x=>typeof x==='string'&&x.length<=100).slice(-100):[]};
+}
+function reminderPick(rows,{state,now,user,demo,home,preferences,choice,watched,quotes,processes},currentId){
+ if(!state.days||!currentId&&state.last&&now-state.last<state.days*period)return;
+ const deals=globalThis.FolkoopDeals;
+ const prices=new Map(deals.rank(quotes,{choice:{topics:[]},preferences,now}).map(x=>[x.id,x]));
+ const query=canon(state.query);
+ let best;
+ for(const x of rows){
+  if(x.hidden||x.owner_id===user||preferences.hidden.includes(x.id)||!['active','open'].includes(x.status)||
+     (currentId?currentId!==x.id:state.seen.includes(x.id)))continue;
+  const age=now-Date.parse(x.created_at);
+  const recent=demo||age>=0&&age<7*period;
+  let pick;
+  if(query&&['resource','offer'].includes(x.kind)&&canon(x.title).includes(query)){
+   pick={type:7,priority:3};
+  }else if(x.kind==='purchase'){
+   const price=prices.get(x.id),q=price?.p;
+   const process=processes.find(p=>p.cooperation_id===x.id);
+   if(process?.stage==='confirming'&&!(Date.parse(process.confirmation_deadline)>now))continue;
+   if(q?.group!=='next'||!(q.gap>0&&q.gap<=q.target/4&&q.next<q.rate))continue;
+   if(!q.mine&&!preferences.saved.includes(x.id)&&!watched.includes(x.id)&&!deals.topics(x.title).some(k=>choice.topics.includes(k)))continue;
+   pick={type:6,priority:2,gap:q.gap,unit:price.unit,until:Math.min(q.until,process?.stage==='confirming'?Date.parse(process.confirmation_deadline):Infinity)};
+  }else if(recent&&x.kind==='offer'&&home?.country&&home.city){
+   const place=placeOf(x.location_text,demo);
+   if(place.country===home.country&&placeKey(place.city)===placeKey(home.city))pick={type:8,priority:1};
+  }
+  if(pick&&(!best||best.priority<pick.priority))best={...pick,id:x.id,title:x.title};
+ }
+ return best;
+}
+globalThis.FolkoopNeighborhood=Object.freeze({reminderWords,reminderPick,reminderState,words,quick,placeOf,places,placeButton,placeKey,swipe,centerTips,entryMoney,browseButton,invitation,order,personal,reason,controls,routes,row,footer,glyph,storyPhoto});
 })();

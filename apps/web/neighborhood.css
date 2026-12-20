@@ -792,3 +792,19 @@ html[data-nav-style=icons] #mobileContextDock [data-mobile-action=saved] span,ht
 #networkPanel #nearPreferences>div{flex:1 0 100%;display:grid;grid-template-columns:1fr 1fr;gap:4px}
 #networkPanel #nearPreferences>button{flex:auto;font-size:.78rem;padding-inline:5px}
 #networkPanel #nearPreferences>button[aria-pressed=true]{background:var(--soft);color:var(--accent);border-color:var(--accent)}
+#networkPanel #nearPreferences .digest-settings{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:center}
+.digest-settings label{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:.81rem;min-width:0}
+#networkPanel .digest-settings :is(input,select,button){min-height:44px;margin:0;padding:5px 7px;border-radius:10px;font-size:.82rem;min-width:0}
+#networkPanel .digest-settings select{width:auto;max-width:60%}
+#networkPanel .digest-settings input,.digest-settings small{grid-column:1/-1}
+#networkPanel .digest-settings button{grid-area:1/2}
+#networkPanel .near-digest:not([hidden]){display:flex;align-items:center;gap:4px;background:var(--soft);border-radius:12px;margin:6px 0}
+#networkPanel .near-digest button{min-width:44px;min-height:44px;background:transparent;color:var(--ink);border:0;text-align:start;padding:7px 10px}
+#networkPanel .near-digest button:first-child{flex:1;min-width:0}
+.near-digest :is(strong,small){display:block;font-size:.88rem;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.near-digest small{font-size:.77rem;color:var(--accent)}
+#networkPanel .digest-settings :is(input,select,button){border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:.81rem}
+#networkPanel .digest-settings button{background:var(--accent);border-color:var(--accent);color:var(--surface);font-weight:620}
+#networkPanel .digest-settings input{width:100%;font-size:16px}
+#networkPanel .digest-settings label{margin:0}
+#networkPanel .near-digest button:last-child{font-size:1.2rem;text-align:center}

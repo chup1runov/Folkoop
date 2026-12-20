@@ -1056,12 +1056,14 @@ globalThis.FolkoopMuraQuote=()=> {
  const sample=globalThis.FolkoopSavings.report(demoSnapshot(true).savings)?.groups.next[0];
  return sample?.mine===2000&&sample.target===8000?{amount:sample.amount,gap:sample.gap}:null;
 };
-let nearView=null,feedTimer,refreshFeed;
+let nearView=null,feedTimer,refreshFeed,digestSync,digestTimer;
+window.addEventListener('storage',e=>digestSync?.(e.key));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshFeed?.();});
 const feedQuotes=new WeakMap();
 window.addEventListener('offline',()=>refreshFeed?.());
 window.addEventListener('pageshow',()=>refreshFeed?.());
 function mountNearby(user){
- clearTimeout(feedTimer);refreshFeed=null;
+ clearTimeout(feedTimer);clearTimeout(digestTimer);refreshFeed=null;digestSync=null;
  const input=host.querySelector('[data-near-query]');
  if(!input||!user)return;
  const scope=guestDemo?'mura':user.id;
@@ -1146,6 +1148,65 @@ function mountNearby(user){
   if(event.key==='Escape'){event.preventDefault();event.stopPropagation();toggle.click();toggle.focus();}
  };
  const current=()=>input.isConnected&&data===snapshot&&guestDemo===demo&&currentUser()?.id===user.id;
+ const digestKey='folkoop-feed-reminders-v1:'+scope;
+ const labels=neighborhood.reminderWords(lang());
+ function readDigest(){
+  try{return neighborhood.reminderState(JSON.parse(localStorage.getItem(digestKey)||'null'));}
+  catch{return neighborhood.reminderState(null);}
+ }
+ function writeDigest(state){
+  try{localStorage.setItem(digestKey,JSON.stringify(state));return true;}catch{return false;}
+ }
+ const settings=document.createElement('div');settings.className='digest-settings';
+ settings.innerHTML='<label>'+esc(labels[0])+'<select data-digest-period>'+[0,1,7].map((n,i)=>'<option value="'+n+'">'+esc(labels[i+1])+'</option>').join('')+'</select></label>'+
+  '<input type="search" maxlength="60" autocomplete="off" data-digest-query aria-label="'+esc(labels[4])+'" placeholder="'+esc(labels[4])+'">'+
+  '<button type="button" data-digest-save>'+esc(labels[5])+'</button><small role="status"></small>';
+ panel.append(settings);
+ const frequency=settings.querySelector('select'),keyword=settings.querySelector('input'),status=settings.querySelector('small');
+ function editDigest(){
+  keyword.hidden=frequency.value==='0';status.textContent='';
+ }
+ function syncDigest(){
+  const state=readDigest();
+  frequency.value=String(state.days);keyword.value=state.query;editDigest();
+ }
+ syncDigest();frequency.onchange=editDigest;keyword.oninput=()=>{status.textContent='';};
+ const digest=document.createElement('div');digest.hidden=true;digest.className='near-digest';
+ digest.setAttribute('role','status');panel.after(digest);
+ let shown=null;
+ function clearDigest(){digest.hidden=true;digest.replaceChildren();shown=null;}
+ settings.querySelector('button').onclick=()=>{
+  if(!current())return;
+  const state=neighborhood.reminderState({...readDigest(),days:Number(frequency.value),query:keyword.value});
+  if(!writeDigest(state)){status.textContent=labels[11];return;}
+  clearDigest();syncDigest();status.textContent=labels[10];personalize();
+ };
+ function presentDigest(){
+  if(!current())return;
+  const state=readDigest(),now=Date.now();
+  if(!state.days||!demo&&(snapshot.muraOwner!==user.id||navigator.onLine===false||!(now>=snapshot.loadedAt&&now<snapshot.loadedAt+60000))){
+   clearDigest();return;
+  }
+  if(!shown&&(document.hidden||input.value||nearView?.area||nearView?.kind!=='all'))return;
+  const hit=neighborhood.reminderPick(pool,{state,now,user:user.id,demo,home,preferences:globalThis.FolkoopDiscovery.read(user.id,demo),
+   choice:deals.prefs(user.id,demo),watched,quotes:demo?snapshot.deals||[]:quotes,processes:snapshot.allProcesses||[]},shown);
+  if(!hit){clearDigest();return;}
+  if(!shown&&!writeDigest({...state,last:now,seen:[...state.seen,hit.id].slice(-100)}))return;
+  shown=hit.id;
+  const gap=hit.gap?' · '+new Intl.NumberFormat(lang(),{maximumFractionDigits:3}).format(hit.gap/1000)+' '+hit.unit:'';
+  digest.innerHTML='<button type="button" data-coop="open" data-id="'+esc(hit.id)+'"><small>'+esc(labels[hit.type]+gap)+'</small><strong>'+esc(hit.title)+'</strong></button>'+
+   '<button type="button" data-digest-hide aria-label="'+esc(labels[9])+'">×</button>';
+  digest.hidden=false;
+  digest.lastElementChild.onclick=()=>{clearDigest();toggle.focus({preventScroll:true});};
+  if(Number.isFinite(hit.until)&&hit.until-now<2147483647)digestTimer=setTimeout(()=>{if(current())clearDigest();},Math.max(1,hit.until-now+1));
+ }
+ function checkDigest(){
+  clearTimeout(digestTimer);
+  if(!readDigest().days){clearDigest();return;}
+  if(navigator.locks?.request)navigator.locks.request(digestKey,presentDigest).catch(()=>{});
+  else presentDigest();
+ }
+ digestSync=key=>{if(key===digestKey&&current()){clearDigest();syncDigest();personalize();}};
  let request=null,quotes=[];
  function personalize(){
   if(!current())return;
@@ -1158,7 +1219,8 @@ function mountNearby(user){
   }
   panel.querySelector('small').textContent=choice.persistent?'':globalThis.FolkoopDiscovery.text(11);
   const fresh=demo||navigator.onLine!==false&&snapshot.loadedAt<=now&&now<snapshot.loadedAt+60000;
-  if(choice.smart&&!demo&&fresh&&snapshot.muraOwner===user.id&&pool.some(x=>x.kind==='purchase')&&!request){
+  const wantsDigest=readDigest().days>0;
+  if((choice.smart||wantsDigest)&&!demo&&fresh&&snapshot.muraOwner===user.id&&pool.some(x=>x.kind==='purchase')&&!request){
    // Share only within a single account snapshot; never cache prices on disk.
    if(!feedQuotes.has(snapshot))feedQuotes.set(snapshot,api.purchaseOpportunities().catch(()=>null));
    request=feedQuotes.get(snapshot);
@@ -1187,7 +1249,8 @@ function mountNearby(user){
   }
   draw();
   const expires=Math.min(feed?.until??Infinity,demo?Infinity:snapshot.loadedAt+60000);
-  if(feed&&fresh&&Number.isFinite(expires))feedTimer=setTimeout(personalize,Math.max(1,expires-now+1));
+  checkDigest();
+  if((feed||wantsDigest)&&fresh&&Number.isFinite(expires))feedTimer=setTimeout(personalize,Math.max(1,expires-now+1));
  }
  panel.onclick=event=>{
   const key=event.target.closest('button')?.dataset.smartFeed;
@@ -1749,7 +1812,7 @@ function render(){
   host.querySelectorAll('[data-coop-section="manage"]').forEach(x=>x.hidden=true);
   host.querySelectorAll('[data-net="refresh"]').forEach(b=>b.hidden=true);
   host.querySelectorAll('[data-net="logout"]').forEach(b=>{b.textContent=ht('demoExit');b.hidden=r!=='me';b.disabled=false;b.removeAttribute('aria-disabled');});
-  const keep='[data-smart-feed],.near-expand-kinds,[data-project-jump],[data-near-expand],[data-practice-start],[data-practice-compare],[data-near-more],[data-near-reset],[data-together-kind],[data-deal-action],[data-price-action],[data-volume-pick],[data-volume-mode],[data-share-step],[data-feedback],[data-workshop],[data-for-you-wish],[data-for-you-back],[data-for-you-sample],[data-discovery],[data-shared-step],[data-purchase-jump],[data-home="openCoop"],[data-home="openCommunity"],[data-net="open"],[data-net="back"],[data-net="openChat"],[data-net="backChats"],[data-net="logout"],[data-coop="open"],[data-coop="back"],[data-coop="openLinkedChat"],[data-coop="openNotify"]';
+  const keep='[data-digest-save],[data-digest-hide],[data-smart-feed],.near-expand-kinds,[data-project-jump],[data-near-expand],[data-practice-start],[data-practice-compare],[data-near-more],[data-near-reset],[data-together-kind],[data-deal-action],[data-price-action],[data-volume-pick],[data-volume-mode],[data-share-step],[data-feedback],[data-workshop],[data-for-you-wish],[data-for-you-back],[data-for-you-sample],[data-discovery],[data-shared-step],[data-purchase-jump],[data-home="openCoop"],[data-home="openCommunity"],[data-net="open"],[data-net="back"],[data-net="openChat"],[data-net="backChats"],[data-net="logout"],[data-coop="open"],[data-coop="back"],[data-coop="openLinkedChat"],[data-coop="openNotify"]';
   const practice='[data-mura-answer],[data-mura-center-answer],[data-mura-profile-return],[data-mura-message-return],[data-mura-center-return],[data-mura-together-return]';
   // Stories own their local-only Mura actions; keep those controls usable.
   host.querySelectorAll('button').forEach(b=>{if(!b.matches(keep)&&!b.matches(practice)&&!b.closest('#accountStories'))b.hidden=true;});

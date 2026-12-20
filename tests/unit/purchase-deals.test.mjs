@@ -138,3 +138,37 @@ test('smart mode and localized reasons are isolated from the example account',()
  for(const lang of 'ru sv en uk fi es ar fa so ku bs'.split(' '))
   for(const key of 'topic saved similar watch district city soon saving'.split(' '))assert.ok(N.reason(lang,key));
 });
+
+test('in-app reminders respect elapsed periods and do not replay acknowledged IDs',()=>{
+ const day=86400000,run=(state,t=now)=>N.reminderPick([post('b','Cargo bike')],{
+  state:N.reminderState(state),now:t,preferences,user:'me',watched:[],quotes:[],choice:{topics:[]},processes:[]});
+ assert.equal(run({days:0,query:'bike'}),undefined);
+ assert.equal(N.reminderState({days:0,query:'bike'}).query,'');
+ for(const days of [1,7]){
+  const state={days,query:' BIKE ',last:now};
+  assert.equal(run(state,now+days*day-1),undefined);
+  assert.equal(run(state,now+days*day).id,'b');
+  assert.equal(run({...state,seen:['b']},now+8*day),undefined);
+ }
+ assert.equal(run({days:1,query:'bike',last:now+1}),undefined);
+ assert.equal(N.reminderState({days:2}).days,0);
+ assert.equal(N.reminderState({days:1,seen:Array(200).fill('a')}).seen.length,100);
+ for(const l of 'ru sv en uk fi es ar fa so ku bs'.split(' '))assert.equal(N.reminderWords(l).length,12);
+});
+test('reminders require accessible relevant cards and verified remaining quantity',()=>{
+ const options={state:{days:1,last:0,query:'bike',seen:[]},now,user:'me',preferences,choice:{topics:[]},watched:[],quotes:[wood],processes:[],home:{city:'London',country:'GB'}};
+ const offer={...post('o','Help','London · GB','offer'),created_at:new Date(now-1).toISOString()};
+ const purchase=post('a','Firewood','','purchase');
+ const pick=(cards,over={})=>N.reminderPick(cards,{...options,...over});
+ assert.equal(pick([offer]).type,8);
+ for(const patch of [{owner_id:'me'},{hidden:true},{status:'closed'},{location_text:'London · CA'},{created_at:new Date(now-7*86400000).toISOString()}])
+  assert.equal(pick([{...offer,...patch}]),undefined);
+ assert.equal(pick([offer,purchase]).gap,2000);
+ assert.equal(pick([offer,purchase,post('b','Bike')]).type,7);
+ assert.equal(pick([purchase],{preferences:{saved:[],hidden:['a']}}),undefined);
+ assert.equal(pick([purchase],{now:now+1234}),undefined);
+ assert.equal(pick([purchase],{quotes:[{...wood,volume:5}]}),undefined);
+ assert.equal(pick([purchase],{quotes:[{...wood,basis:'group'}]}),undefined);
+ assert.equal(pick([purchase],{quotes:[{...wood,basis:'group'}],watched:['a']}).type,6);
+ assert.equal(pick([purchase],{processes:[{stage:'confirming',cooperation_id:'a',confirmation_deadline:new Date(now).toISOString()}]}),undefined);
+});
