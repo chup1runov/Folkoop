@@ -103,8 +103,8 @@
       "path": "apps/web/network-ui.js",
       "status": "source-cross-checked",
       "checked_at": "2026-12-20",
-      "checked_scope": "Matched source in f74e2fa to local record. Prior check only — FK-WEB-021 · eeeb2f9 · peer reviews",
-      "sha256": "e5f7094eab6582a92cfc1c5c6ea0dac19c50e6b149c5927cc5037af9f140b108"
+      "checked_scope": "FK-WEB-031. Session ownership, sign-in retry, checked profile write. Local synthetic tests, no hosted sign-in. Earlier scope retained in Git history.",
+      "sha256": "5bbb04229e6350ec71fc8cab2aba6f95f53ae7f7af20ae7eb934f84e03ffd5f4"
     },
     {
       "id": "SRC-MURA-CSS",
@@ -159,8 +159,8 @@
       "path": "scripts/ci/webkit-smoke.sh",
       "status": "source-cross-checked",
       "checked_at": "2026-12-20",
-      "checked_scope": "Matched source in f74e2fa to local record. Prior check only — FK-WEB-011. WebKit runner includes neighborhood before onboarding. Syntax and selected local scenarios only. No hosted CI run.",
-      "sha256": "86cedc2ac8c5b91f2ddca29cdee32e6d44087fb38d52445b62ad1610410f1ae1"
+      "checked_scope": "FK-WEB-031. Two-device WebKit regression added and executed locally.",
+      "sha256": "e66264154110457812646442183adc4b8cdc775cbe35190846f705dc72617eae"
     },
     {
       "id": "SRC-STAB-SPEC",
@@ -213,10 +213,10 @@
     {
       "id": "SRC-SERVER-SESSION",
       "path": "server/auth/session.mjs",
-      "status": "deployed-real-auth-verified",
-      "checked_at": "2026-11-06",
-      "checked_scope": "Read relevant transport/recovery/background-refresh code; 475 tests passed. Real production email login, reload, second tab and logout after both reloads passed in Brave on 9d6a137. Physical iPhone not tested.",
-      "sha256": "91827cf32b9035ea8dc024883e55ef9e7da123a29fd6b29815ca059033dcbb3d"
+      "status": "source-cross-checked",
+      "checked_at": "2026-12-20",
+      "checked_scope": "FK-WEB-031. Session ownership, sign-in retry, checked profile write. Local synthetic tests, no hosted sign-in. Earlier scope retained in Git history.",
+      "sha256": "2d79868c5e62ddfca45a7d3d65ce468d300d3dc89eec3167008a6f977d8fcbb3"
     },
     {
       "id": "SRC-STAB003-RESULTS",
@@ -231,8 +231,8 @@
       "path": "apps/web/network-client.js",
       "status": "source-cross-checked",
       "checked_at": "2026-12-20",
-      "checked_scope": "Matched source in f74e2fa to local record. Prior check only — FK-WEB-029 · f74e2fa · Mura account history",
-      "sha256": "7d742cd6e7af1c15c761e32afcef6248725cc77da23ccdfc472bbee74b1f6a61"
+      "checked_scope": "FK-WEB-031. Session ownership, sign-in retry, checked profile write. Local synthetic tests, no hosted sign-in. Earlier scope retained in Git history.",
+      "sha256": "94920f134d6a3e8e735159af575748218f5085b4f3519976feeb85369060e66a"
     },
     {
       "id": "SRC-FOR-YOU-LOOP",

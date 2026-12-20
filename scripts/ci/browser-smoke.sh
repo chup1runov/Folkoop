@@ -22,6 +22,8 @@ python3 -m playwright install --only-shell chromium
   sleep .25
  done
  DEBUG=pw:browser python3 tests/e2e/server-session-browser.py || { cat /tmp/folkoop-session-test.log; exit 1; }
+ python3 tests/e2e/email-recovery-browser.py
+ python3 tests/e2e/session-tabs-browser.py
 )
 python3 tests/support/city-regression.py tests/e2e/browser.py
 python3 tests/support/city-regression.py tests/e2e/about-browser.py
@@ -33,6 +35,7 @@ python3 tests/e2e/marketplace-browser.py
 python3 tests/e2e/purchase-lifecycle-browser.py
 python3 tests/e2e/activity-chat-browser.py
 python3 tests/e2e/message-history-browser.py
+python3 tests/e2e/account-devices-browser.py
 python3 tests/e2e/navigation-ia-browser.py
 python3 tests/e2e/meeting-browser.py
 python3 tests/e2e/newcomer-meeting-browser.py

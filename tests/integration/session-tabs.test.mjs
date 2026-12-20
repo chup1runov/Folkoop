@@ -42,3 +42,20 @@ test('static independent clients do not join the shared-cookie channel',async()=
 test('late 401 body cannot clear a newly restored account',async()=>{
  const w=world();let release,started;const bodyStarted=new Promise(r=>started=r);const a=w.tab(async url=>url.includes('/rest/')?{ok:false,status:401,headers:new Headers({'content-type':'application/json'}),json:()=>new Promise(r=>{release=r;started();})}:Response.json({id:uid,expiresAt:61000}));await a.api.restore();const read=a.api.profile();await bodyStarted;await a.api.logout();await a.api.restore();release({});await assert.rejects(read,e=>e.code==='STALE');assert.equal(a.api.user().id,uid);
 });
+test('a new cookie login clears an older display without broadcasting either account',async()=>{
+ for(const fallback of [true,false]){
+  const w=world({fallback}),old=w.tab(),other='22222222-2222-4222-8222-222222222222',requests=[];
+  const fresh=w.tab(async(url,opts)=>{
+   requests.push(opts);
+   return Response.json(url.includes('/rest/')?[]:{id:other,expiresAt:61000});
+  });
+  await old.api.restore();
+  await fresh.api.completeOAuth('synthetic-access-token-long',3600,'',{termsAccepted:true,privacyAcknowledged:true},'synthetic-refresh');
+  assert.equal(old.api.user(),null);assert.equal(fresh.api.user().id,other);
+  assert.equal(w.signals.length,1);assert(!JSON.stringify(w.signals).includes(other));
+  await fresh.api.profile();await fresh.api.logout();
+  assert.equal(requests.at(-2).headers['X-Folkoop-Account'],other);
+  assert.equal(requests.at(-1).headers['X-Folkoop-Account'],other);
+  assert.equal(old.storage.get('local-draft'),'keep');
+ }
+});

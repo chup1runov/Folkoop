@@ -59,6 +59,7 @@ async def main():
    await expect(page.locator(f'.for-you-card [data-id="{first}"]')).to_have_count(0)
    await page.click('[data-discovery=restore]');await expect(page.locator(f'[data-discovery=save][data-id="{first}"]')).to_be_visible()
    await page.click('[data-discovery=saved]');await expect(page.locator('.for-you-card')).to_have_count(1)
+   assert len(state['cheers'])==1,state['cheers']
    await page.reload();await login();await page.click('[data-discovery=saved]');await expect(page.locator('.for-you-card')).to_have_count(1)
    await page.click('.discovery-goal summary');await page.click('[data-discovery=start]')
    await expect(page.locator('.discovery-goal progress')).to_have_attribute('value','0')

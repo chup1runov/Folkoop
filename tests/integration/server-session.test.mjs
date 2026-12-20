@@ -17,7 +17,7 @@ function fixture({refreshStatus=200,redirectPath=null}={}){
   if(url.includes('/logout'))return new Response(null,{status:204});
   return Response.json(url.includes('fk_profiles')?[{id:uid}]:true,{headers:{'Content-Range':'0-0/1'}});
  }});
- async function req(path='/session',{method='GET',body,cookie,origin='https://local.example'}={}){return handler(new Request('https://local.example/api/network'+path,{method,headers:{origin,'Content-Type':'application/json',...(cookie?{cookie}:{})},body:body?JSON.stringify(body):undefined}),env);}
+ async function req(path='/session',{method='GET',body,cookie,owner,origin='https://local.example'}={}){return handler(new Request('https://local.example/api/network'+path,{method,headers:{origin,...(owner?{'X-Folkoop-Account':owner}:{}),'Content-Type':'application/json',...(cookie?{cookie}:{})},body:body?JSON.stringify(body):undefined}),env);}
  async function login(){const res=await req('/session',{method:'POST',body:{access_token:'original-access',refresh_token:'original-refresh',invite:'',acceptance:{termsAccepted:true,privacyAcknowledged:true}}});assert.equal(res.status,200);return res.headers.get('set-cookie').split(';')[0];}
  return {sql,env,calls,req,login,advance:n=>time+=n,refreshes:()=>refreshes};
 }
@@ -83,3 +83,13 @@ test('rejected refresh requires a new link, transient upstream failure does not 
   const response=await f.req('/rest/v1/fk_profiles',{cookie});assert.equal(response.status,502);assert.equal(response.headers.get('location'),null);
   assert(f.calls.every(call=>new URL(call.url).hostname==='abcdefghijklmnopqrst.supabase.co'));
  });
+test('a stale tab cannot read, write or revoke the replacement cookie account',async()=>{
+ const f=fixture(),cookie=await f.login(),owner='22222222-2222-4222-8222-222222222222',before=f.calls.length;
+ for(const [path,method] of [['/rest/v1/fk_profiles','GET'],['/rest/v1/rpc/fk_save_profile_checked','POST'],['/session?all=1','DELETE']]){
+  const res=await f.req(path,{cookie,owner,method,body:method==='POST'?{}:undefined});
+  assert.equal(res.status,401);assert.equal(res.headers.get('set-cookie'),null);
+ }
+ assert.equal(f.calls.length,before);
+ assert.equal((await f.req('/rest/v1/fk_profiles',{cookie,owner:uid})).status,200);
+ assert.equal((await f.req('/session',{cookie,owner:uid,method:'DELETE'})).status,200);
+});

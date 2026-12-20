@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "id": "FK-WEB-031",
+  "updated": "2026-12-20",
+  "phase": "finalizing",
+  "spec": "docs/workflow/tasks/FK-WEB-031.md",
+  "authorization": {
+    "status": "accepted",
+    "date": "2026-12-20",
+    "scope": "Account reliability, cross-device continuity, data preservation, self-check, wiki and free site release."
+  },
+  "requirements": [
+    {
+      "id": "FK-WEB-031-R01",
+      "checks": [
+        "C01"
+      ]
+    },
+    {
+      "id": "FK-WEB-031-R02",
+      "checks": [
+        "C02"
+      ]
+    },
+    {
+      "id": "FK-WEB-031-R03",
+      "checks": [
+        "C03"
+      ]
+    },
+    {
+      "id": "FK-WEB-031-R04",
+      "checks": [
+        "C04"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "FK-WEB-031-T01",
+      "status": "done",
+      "requirements": [
+        "FK-WEB-031-R01"
+      ],
+      "evidence": [
+        "FK-WEB-031-E01"
+      ]
+    },
+    {
+      "id": "FK-WEB-031-T02",
+      "status": "done",
+      "requirements": [
+        "FK-WEB-031-R02"
+      ],
+      "evidence": [
+        "FK-WEB-031-E02"
+      ]
+    },
+    {
+      "id": "FK-WEB-031-T03",
+      "status": "done",
+      "requirements": [
+        "FK-WEB-031-R03"
+      ],
+      "evidence": [
+        "FK-WEB-031-E03"
+      ]
+    },
+    {
+      "id": "FK-WEB-031-T04",
+      "status": "in_progress",
+      "requirements": [
+        "FK-WEB-031-R04"
+      ],
+      "evidence": []
+    }
+  ],
+  "evidence": [
+    {
+      "id": "FK-WEB-031-E01",
+      "kind": "deterministic",
+      "result": "passed",
+      "checks": [
+        "C01"
+      ],
+      "path": "docs/workflow/evidence/FK-WEB-031/checks.json"
+    },
+    {
+      "id": "FK-WEB-031-E02",
+      "kind": "deterministic",
+      "result": "passed",
+      "checks": [
+        "C02"
+      ],
+      "path": "docs/workflow/evidence/FK-WEB-031/checks.json"
+    },
+    {
+      "id": "FK-WEB-031-E03",
+      "kind": "deterministic",
+      "result": "passed",
+      "checks": [
+        "C03"
+      ],
+      "path": "docs/workflow/evidence/FK-WEB-031/checks.json"
+    }
+  ],
+  "open_questions": [],
+  "next_action": "Check hosted CI and both public manifests against the implementation commit before closing C04."
+}

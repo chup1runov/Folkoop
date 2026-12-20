@@ -36,8 +36,9 @@ async def main():
    if url.endswith('/verify'): result={'access_token':'synthetic-marketplace','expires_in':3600}
    elif url.endswith('/user'): result={'id':UID}
    elif url.endswith('/fk_claim_first_pilot'): result=True
-   elif url.endswith('/fk_save_profile'):
-    state['profile']=[{'id':UID,'name':payload['p_name'],'skills':payload['p_skills'],'about':payload['p_about'],'listed':payload['p_listed']}];result=None
+   elif url.endswith('/fk_save_profile_checked'):
+    assert 'p_expected' in payload
+    state['profile']=[{'id':UID,'name':payload['p_name'],'skills':payload['p_skills'],'about':payload['p_about'],'listed':payload['p_listed']}];result=True
    elif url.endswith('/fk_create_cooperation'):
     state['cooperations']=[{'id':BUY,'owner_id':UID,'kind':'purchase','title':payload['p_title'],'description':payload['p_description'],'location_text':payload['p_location'],'status':'open','target_quantity':payload['p_target_quantity'],'unit':payload['p_unit'],'created_at':'2026-09-25T12:00:00Z','updated_at':'2026-09-25T12:00:00Z'}]
     state['coop_members']=[{'cooperation_id':BUY,'user_id':UID,'role':'owner','joined_at':'2026-09-25T12:00:00Z'}]

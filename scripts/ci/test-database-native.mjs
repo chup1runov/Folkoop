@@ -160,6 +160,18 @@ try{
  assert.equal((await a.query('select * from public.fk_cheer_history')).rowCount,0);
  await a.query('rollback');
  console.log('PASS concurrent devices: one celebration, shared history, isolated owner');
+ // Two editors opened the same private profile. Commit only the first change.
+ await begin(a,member);await begin(b,member);
+ await b.query("select set_config('request.jwt.claims',$1,true)",[JSON.stringify({sub:member,session_id:device.id})]);
+ const {rows:[base]}=await a.query('select name,skills,about,listed from public.fk_profiles where id=$1',[member]);
+ const change="select public.fk_save_profile_checked($1,'','',false,$2) as saved";
+ assert.equal((await a.query(change,['First edit',base])).rows[0].saved,true);
+ const competing=b.query(change,['Stale edit',base]);
+ await blocked(db,b);await a.query('commit');
+ assert.equal((await competing).rows[0].saved,false);
+ assert.equal((await b.query('select name from public.fk_profiles where id=$1',[member])).rows[0].name,'First edit');
+ await b.query('rollback');
+ console.log('PASS concurrent profile edits: second device detected a conflict without replacing saved data');
  }
  if(process.env.FK_PHOTO_BROWSER_MODULE){
   const {checkPhotos}=await import('../../tests/e2e/photos-postgres-browser.mjs');
@@ -169,5 +181,5 @@ try{
   const {checkPurchaseBrowser}=await import('../../tests/e2e/purchase-postgres-browser.mjs');
   await checkPurchaseBrowser({connect,db,owner,member,cid});
  }
- console.log(JSON.stringify({result:'passed',migrations,tests,concurrentCases:8,engine:'PostgreSQL 17.11',limits:['Synthetic auth schema/claims, no hosted Supabase Auth','Loopback disposable database; not deployment evidence']}));
+ console.log(JSON.stringify({result:'passed',migrations,tests,concurrentCases:9,engine:'PostgreSQL 17.11',limits:['Synthetic auth schema/claims, no hosted Supabase Auth','Loopback disposable database; not deployment evidence']}));
 }catch(e){console.error(e.stack);process.exitCode=1;}finally{for(const c of clients)await c.end().catch(()=>{});if(started)execFileSync(join(bin,'pg_ctl'),['-D',join(folder,'data'),'-m','fast','-w','stop'],{stdio:'pipe'});console.log('Disposable cluster stopped:',folder);}

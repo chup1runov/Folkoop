@@ -60,9 +60,13 @@ export function createSessionHandler({fetch:send=globalThis.fetch.bind(globalThi
     if(sid)await db.prepare('DELETE FROM sessions WHERE id = ?').bind(sid).run();
     return json({id:who.id,expiresAt:expires*1000},200,{'Set-Cookie':cookie(opaque)});
    }
+   // The cookie authenticates. An older tab can only narrow which account it expects.
+   const expected=request.headers.get('X-Folkoop-Account');
+   const wrongAccount=row=>expected!==null&&row.user_id!==expected;
    if(path==='/session'&&request.method==='DELETE'){
     const row=sid?await db.prepare('SELECT * FROM sessions WHERE id = ?').bind(sid).first():null;
     if(row){
+     if(wrongAccount(row))return json({message:'AUTH_REQUIRED'},401);
      const all=url.searchParams.get('all')==='1';
      await db.prepare(all?'DELETE FROM sessions WHERE user_id = ?':'DELETE FROM sessions WHERE id = ?').bind(all?row.user_id:sid).run();
      const tokens=await open(row);
@@ -73,6 +77,7 @@ export function createSessionHandler({fetch:send=globalThis.fetch.bind(globalThi
    }
    let row=sid?await db.prepare('SELECT * FROM sessions WHERE id = ?').bind(sid).first():null;
    if(!row||row.expires<=now())return json({message:'AUTH_REQUIRED'},401,{'Set-Cookie':cookie('',0)});
+   if(wrongAccount(row))return json({message:'AUTH_REQUIRED'},401);
    let tokens=await open(row);
    if(row.refresh_after<=now()){
     const lease=now()+15;

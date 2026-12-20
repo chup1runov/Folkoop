@@ -1,5 +1,9 @@
 # Рабочая вики FOLKOOP
 
+## 20 декабря 2026 · Аккаунт на нескольких устройствах
+
+[Что сохраняется и как разобрать конфликт](development-status.md#stage3-20261220) · [Сценарии и границы](../workflow/tasks/FK-WEB-031.md) · [Проверки](../workflow/evidence/FK-WEB-031/checks.json).
+
 ## 20 декабря 2026 · Восстановлены CI и обе публикации
 
 [Второй этап](development-status.md#stage2-20261220) · [Как сверить выпуск](../workflow/tasks/FK-CI-002.md#как-проверять-выпуск) · [Результаты](../workflow/evidence/FK-CI-002/checks.json).

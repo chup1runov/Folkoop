@@ -327,6 +327,27 @@ const peerCopy={
  ku:'Pêbawerî|Rêxistînerê kirînê|Dabînker|Mêvandar|Deynker|Deyngir|Peyman pêk hat?|Erê|Hinek|Na|3 nirxîner lazim in|Binirxîne|Nirxa min',
  so:'Kalsooni|Qabanqaabiyaha iibsiga|Alaab-qeybiye|Martigeliye|Amaahiye|Amaahde|Heshiiska ma la fuliyay?|Haa|Qayb|Maya|3 qof ayaa loo baahan yahay|Qiimee|Qiimayntayda'
 };
+// A render (including local discovery filters) does not end a session.
+// Keep pending claims in memory until the user can see and dismiss them.
+const cheerSessions=new WeakMap(),observedClients=new WeakSet();
+function cheerSession(api,uid){
+ if(!observedClients.has(api)){
+  observedClients.add(api);
+  api.onChange?.(()=>cheerSessions.delete(api));
+ }
+ let session=cheerSessions.get(api);
+ if(session?.uid!==uid){
+  session={uid,queue:new Map()};
+  cheerSessions.set(api,session);
+ }
+ return session;
+}
+const retryCheers={
+ ru:'История поздравлений недоступна. Повторить',en:'Congratulations unavailable. Retry',sv:'Gratulationer saknas. Försök igen',
+ uk:'Історія привітань недоступна. Повторити',fi:'Onnittelut eivät latautuneet. Yritä uudelleen',es:'No se cargaron las felicitaciones. Reintentar',
+ bs:'Čestitke nisu učitane. Pokušaj ponovo',so:'Hambalyada lama helin. Isku day mar kale',ku:'Pîrozbahî nehatin barkirin. Dîsa biceribîne',
+ ar:'تعذر تحميل التهاني. إعادة المحاولة',fa:'تبریک‌ها بارگیری نشدند. تلاش دوباره'
+};
 function mountFeedback(host,api,uid,data,selected){
  const l=(feedbackCopy[document.documentElement.lang]||feedbackCopy.en).split('|');
  const keys=['clear','helpful','reliable','clarify'];
@@ -484,29 +505,49 @@ function mountFeedback(host,api,uid,data,selected){
    };
    return menu;
   }
-  let greeting,requestNo=0,pending;
+  let greeting,requestNo=0;
+  const session=cheerSession(api,uid);
+  const current=()=>cheerSessions.get(api)===session&&api.user()?.id===uid;
   function accountMedals(){
    if(!api.syncCheers)return api.myMedals?.();
-   if(!pending){
-    let legacy=null;
-    try{
-     const old=JSON.parse(localStorage.getItem('folkoop-medals-seen-v1:'+uid));
-     if(Array.isArray(old)&&old.length===6&&old.every(n=>Number.isInteger(n)&&n>=0&&n<=4))legacy=old;
-    }catch{}
-    pending=api.syncCheers(legacy).catch(()=>api.myMedals?.()).finally(()=>{pending=null;});
-   }
-   return pending;
+   if(session.pending)return session.pending;
+   if(session.state&&session.snapshot===data.profile)return Promise.resolve(session.state);
+   let legacy=null;
+   try{
+    const old=JSON.parse(localStorage.getItem('folkoop-medals-seen-v1:'+uid));
+    if(Array.isArray(old)&&old.length===6&&old.every(n=>Number.isInteger(n)&&n>=0&&n<=4))legacy=old;
+   }catch{}
+   const snapshot=data.profile;
+   session.pending=api.syncCheers(legacy).then(state=>{
+    if(!current())return null;
+    if(!Array.isArray(state?.counts)||state.counts.length!==6||!Array.isArray(state.fresh)||!Array.isArray(state.cheers))throw new Error('Invalid history');
+    const ranks=medalRanks(state.counts);
+    for(const i of state.fresh)if(Number.isInteger(i)&&ranks[i])session.queue.set(i,ranks[i]);
+    session.state=state;session.snapshot=snapshot;
+    return state;
+   }).catch(async()=>{
+    if(!current())return null;
+    const fallback=await api.myMedals?.().catch(()=>null);
+    return {...fallback,historyUnavailable:true};
+   }).finally(()=>{session.pending=null;});
+   return session.pending;
   }
   async function checkMedals(){
    const token=++requestNo;
    const state=await accountMedals()?.catch(()=>null);
-   if(!alive(panel)||token!==requestNo||!Array.isArray(state?.counts)||state.counts.length!==6)return state;
-   const ranks=medalRanks(state.counts),fresh=api.syncCheers?(state.fresh||[]):newMedals(uid,ranks);
+   if(!alive(panel)||!current()||token!==requestNo||greeting?.isConnected)return state;
+   if(!api.syncCheers&&state?.counts?.length===6){
+    const ranks=medalRanks(state.counts);
+    for(const i of newMedals(uid,ranks))session.queue.set(i,ranks[i]);
+   }
+   const ranks=Object.fromEntries(session.queue),fresh=[...session.queue.keys()];
    if(!fresh.length)return state;
-   greeting?.remove();
    const note=el('aside'),face=el('img'),close=el('button','×'),line=el('div'),actions=el('div');
    greeting=note;note.className='medal-cheer';face.src='./folkoop-guide-wink.webp';face.alt='';
-   close.type='button';close.setAttribute('aria-label',cheer[3]);close.onclick=()=>note.remove();
+   close.type='button';close.setAttribute('aria-label',cheer[3]);close.onclick=()=>{
+    for(const i of fresh)if(session.queue.get(i)===ranks[i])session.queue.delete(i);
+    note.remove();
+   };
    line.setAttribute('role','status');note.append(face,line,close,actions);
    function display(pos){
     const i=fresh[pos],rank=ranks[i];
@@ -576,7 +617,7 @@ function mountFeedback(host,api,uid,data,selected){
      if(busy||!alive(collection))return;
      busy=true;update();status.textContent='…';
      try{
-      await api.saveMedals(chosen,saved,state.revision);
+      await api.saveMedals(chosen,saved,state.revision);session.state=null;
       saved=[...chosen];status.textContent=levels[6];
      }catch{status.textContent=l[11];}finally{busy=false;update();}
     };
@@ -695,6 +736,12 @@ function mountFeedback(host,api,uid,data,selected){
      const cell=el('div');cell.append(el('strong',String(value)),el('small',w[i+1]));grid.append(cell);
     });
     const list=el('div');body.replaceChildren(grid,medals(b,medalState),el('small',w[13]),list);
+    if(medalState?.historyUnavailable){
+     const retry=el('button',retryCheers[lang]||retryCheers.en);
+     retry.type='button';retry.className='text-button';retry.dataset.cheerRetry='';
+     retry.onclick=()=>{session.state=null;void load();};
+     body.insertBefore(retry,list);
+    }
     if(b.monthly)monthReport(b.monthly);
     function draw(){
      list.replaceChildren();
@@ -713,7 +760,7 @@ function mountFeedback(host,api,uid,data,selected){
         if(busy||!alive(panel))return;
         busy=true;msg.textContent='…';
         try{
-         await api.noteReceipt(item.task,value,item.ore??null);
+         await api.noteReceipt(item.task,value,item.ore??null);session.state=null;
          busy=false;
          if(alive(panel))await load();
         }catch{busy=false;msg.textContent=l[11];}

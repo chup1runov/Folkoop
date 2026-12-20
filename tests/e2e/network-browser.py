@@ -61,8 +61,9 @@ async def main():
     if url.endswith('/verify'):result={'access_token':'synthetic-only','expires_in':3600}
     elif url.endswith('/user'):result={'id':UID}
     elif url.endswith('/fk_claim_pilot_invite'):result=True
-    elif url.endswith('/fk_save_profile'):
-     state['profile']=[{'id':UID,'name':payload['p_name'],'skills':payload['p_skills'],'about':payload['p_about'],'listed':payload['p_listed']}];result=None
+    elif url.endswith('/fk_save_profile_checked'):
+     assert 'p_expected' in payload
+     state['profile']=[{'id':UID,'name':payload['p_name'],'skills':payload['p_skills'],'about':payload['p_about'],'listed':payload['p_listed']}];result=True
     elif url.endswith('/fk_create_community'):
      state['groups']=[{'id':CID,'owner_id':UID,'name':payload['p_name'],'description':payload['p_description']}]
      state['members']=[{'user_id':UID,'community_id':CID,'banned':False}];result=CID

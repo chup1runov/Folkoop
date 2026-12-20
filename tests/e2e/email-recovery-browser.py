@@ -53,14 +53,22 @@ async def main():
    await p.locator('[data-email-link-cancel]').click()
    # Logout synthetic session, then verify the rate-limit message without email delivery.
    await p.evaluate("async()=>{const c=FolkoopNetwork.client(FolkoopNetworkConfig);await c.restore();await c.logout();}")
-   await p.reload();await p.locator('#netLogin input[name=email]').fill('synthetic@example.test')
-   await p.locator('#netLogin button').click()
+   await p.reload();await p.locator('.pilot-alt-auth > summary').click();await p.locator('#netLogin input[name=email]').fill('synthetic@example.test')
+   await p.locator('#netLogin [value=code]').click()
    await expect(p.locator('#netStatus')).to_contain_text('reset time is unknown')
    assert state['otp']==1
+   await expect(p.locator('#netLogin input[name=email]')).to_be_visible()
+   await expect(p.locator('#netLogin input[name=email]')).to_have_value('synthetic@example.test')
+   await expect(p.locator('#netLogin [value=code]')).to_be_enabled()
+   await expect(p.locator('#netLogin input[name=code]')).to_have_count(0)
    state['mail_status']=503
-   await p.locator('#netLogin button').click()
+   await p.locator('#netLogin [value=code]').click()
    await expect(p.locator('#netStatus')).to_contain_text('Check your inbox and spam')
    assert state['otp']==2
+   await expect(p.locator('#netLogin input[name=email]')).to_be_visible()
+   await expect(p.locator('#netLogin input[name=email]')).to_have_value('synthetic@example.test')
+   await expect(p.locator('#netLogin [value=code]')).to_be_enabled()
+   await expect(p.locator('#netLogin input[name=code]')).to_have_count(0)
    print(f'PASS {width}px: identity retry, session retry, reload, new tab, rejected link, email limit; no external traffic')
    await ctx.close()
   await browser.close()

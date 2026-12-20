@@ -45,12 +45,15 @@ function client(value,{transport=globalThis.fetch?.bind(globalThis),clock=Date.n
  const browser=globalThis.window,exitKey='folkoop-session-exit-v1';
  // Only the shared cookie mode shares logout. Never transmit identity or credentials.
  if(browser&&cfg?.serverSession){
-  try{channel=new BroadcastChannel(exitKey);channel.onmessage=e=>{if(e.data?.type==='signed-out')clear('signed-out');};}catch{}
-  browser.addEventListener('storage',e=>{if(!channel&&e.key===exitKey&&e.newValue)clear('signed-out');});
+  try{channel=new BroadcastChannel(exitKey);channel.onmessage=e=>{if(e.data?.type==='signed-out')clear('signed-out');else if(e.data?.type==='session-replaced'&&session)clear('expired');};}catch{}
+  browser.addEventListener('storage',e=>{if(!channel&&e.key===exitKey&&e.newValue){
+   if(!e.newValue.startsWith('replace-'))clear('signed-out');
+   else if(session)clear('expired');
+  }});
  }
- function signalExit(){
+ function signalExit(replaced=false){
   if(!browser||!cfg?.serverSession)return;
-  try{if(channel)channel.postMessage({type:'signed-out'});else{browser.localStorage.setItem(exitKey,crypto.randomUUID());browser.localStorage.removeItem(exitKey);}}catch{}
+  try{if(channel)channel.postMessage({type:replaced?'session-replaced':'signed-out'});else{browser.localStorage.setItem(exitKey,(replaced?'replace-':'')+crypto.randomUUID());browser.localStorage.removeItem(exitKey);}}catch{}
  }
  function notify(reason){
   if(browser){clearTimeout(expiryTimer);expiryTimer=session?setTimeout(()=>{expiryTimer=null;user();},Math.max(0,Math.min(session.expiresAt-clock(),2147483647))):null;}
@@ -68,6 +71,7 @@ function client(value,{transport=globalThis.fetch?.bind(globalThis),clock=Date.n
   const headers={apikey:cfg.key,Accept:'application/json'};
   if(withCount)headers.Prefer='count=exact';
   const server=cfg.serverSession&&auth&&!token;
+  if(server)headers['X-Folkoop-Account']=session.id;
   if((auth||token)&&!server)headers.Authorization='Bearer '+(token||session.token);
   if(body!==undefined)headers['Content-Type']='application/json';
   try{
@@ -101,10 +105,10 @@ function client(value,{transport=globalThis.fetch?.bind(globalThis),clock=Date.n
   }catch(e){if(e.code)throw e;throw fail('NETWORK');}
   finally{clearTimeout(timer);controllers.delete(controller);}
  }
- async function serverSession(method,body,all=false){
+ async function serverSession(method,body,all=false,owner){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
   try{
-   const response=await transport('/api/network/session'+(all?'?all=1':''),{method,headers:{Accept:'application/json',...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,credentials:'same-origin',cache:'no-store',redirect:'error',signal:controller.signal});
+   const response=await transport('/api/network/session'+(all?'?all=1':''),{method,headers:{Accept:'application/json',...(owner?{'X-Folkoop-Account':owner}:{}),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,credentials:'same-origin',cache:'no-store',redirect:'error',signal:controller.signal});
    const result=await response.json();
    if(!response.ok)throw fail(response.status===401?(method==='POST'?'AUTH_LINK_EXPIRED':'AUTH_REQUIRED'):result.message==='PILOT_INVITE_REQUIRED'?'INVITE_REQUIRED':response.status===429?'AUTH_RATE_LIMIT':'AUTH_SERVER');
    return result;
@@ -112,8 +116,8 @@ function client(value,{transport=globalThis.fetch?.bind(globalThis),clock=Date.n
  }
  async function establish(access,refresh,invite,acceptance,attempt){
   const result=await serverSession('POST',{access_token:access,refresh_token:refresh,invite,acceptance});
-  if(attempt!==authAttempt){await serverSession('DELETE');throw fail('STALE');}
-  session={id:id(result.id),expiresAt:result.expiresAt};
+  if(attempt!==authAttempt){await serverSession('DELETE',undefined,false,id(result.id));throw fail('STALE');}
+  session={id:id(result.id),expiresAt:result.expiresAt};signalExit(true);
   analyticsIdentify(session.id);notify();return user();
  }
  async function messagePage(cid,before=null){
@@ -259,7 +263,7 @@ function client(value,{transport=globalThis.fetch?.bind(globalThis),clock=Date.n
    try{const result=await serverSession('GET');if(attempt!==authAttempt)throw fail('STALE');session={id:id(result.id),expiresAt:result.expiresAt};notify();return user();}
    catch(e){if(attempt!==authAttempt)throw fail('STALE');if(e.code==='AUTH_REQUIRED'){clear('expired');return null;}throw e;}
   },
-  async logout({allDevices=false}={}){bool(allDevices);const token=session?.token;clear('signed-out');signalExit();if(cfg?.serverSession){await serverSession('DELETE',undefined,allDevices);signalExit();return;}if(token)await request('/auth/v1/logout?scope='+(allDevices?'global':'local'),{method:'POST',auth:false,token});},
+  async logout({allDevices=false}={}){bool(allDevices);const token=session?.token,owner=session?.id;clear('signed-out');signalExit();if(cfg?.serverSession){await serverSession('DELETE',undefined,allDevices,owner);signalExit();return;}if(token)await request('/auth/v1/logout?scope='+(allDevices?'global':'local'),{method:'POST',auth:false,token});},
   async photos(targets){
    const list=idList(targets,12);
    const items=await request('/rest/v1/fk_photos?select=slot,target,author_id,revision,jpeg,photo_count&target=in.('+list.join(',')+')');
@@ -286,7 +290,11 @@ function client(value,{transport=globalThis.fetch?.bind(globalThis),clock=Date.n
   myPublicPage(){return rpc('fk_my_public_page');},
   savePublicPage(p){return rpc('fk_save_public_page',{p_revision:integer(p.revision,0,2147483646),p_published:bool(p.published),p_content:p.content,p_visible:p.visible});},
   profile(){return rows('fk_profiles?select=id,name,skills,about,listed&id=eq.'+id(user()?.id));},
-  saveProfile(p){if(typeof p.listed!=='boolean')throw fail('INVALID_INPUT');return rpc('fk_save_profile',{p_name:text(p.name,60,1),p_skills:text(p.skills,200),p_about:text(p.about,600),p_listed:p.listed});},
+  saveProfile(p,expected){
+   if(typeof p.listed!=='boolean')throw fail('INVALID_INPUT');
+   const fields={p_name:text(p.name,60,1),p_skills:text(p.skills,200),p_about:text(p.about,600),p_listed:p.listed};
+   return expected===undefined?rpc('fk_save_profile',fields):rpc('fk_save_profile_checked',{...fields,p_expected:expected});
+  },
   directory(){return rows('fk_profiles?select=id,name,skills,about&listed=eq.true&order=name.asc&limit=100');},
   communities(){return rows('fk_communities?select=id,owner_id,name,description&order=created_at.desc&limit=100');},
   memberships(){return rows('fk_memberships?select=community_id,user_id,banned&limit=100');},

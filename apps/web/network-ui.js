@@ -139,7 +139,71 @@ let exportReport=null;
 api?.onChange(()=>{exportReport=null;exchangeDraft={selected:[],fields:{}};exchangePacket=null;resetExchangeRead();exchangeOwner=null;exchangeLoadedAt=null;});
 
 let publicPageState=null,publicPageDraft=null;
-let selected=null,selectedChat=null,selectedCoop=null,data={profile:{},localDrafts:[],groups:[],memberships:[],posts:[],homePosts:[],directory:[],blocks:[],chats:[],chatMembers:[],chatInvites:[],chatProfiles:[],chatMessages:[],chatInbox:[],cooperations:[],coopMembers:[],coopChats:[],coopActivity:[],activityInbox:[],assignedTasks:[],myConfirmations:[],allProcesses:[],coopUpdates:[],projectTasks:[],commitments:[],purchaseOffers:[],purchaseChoice:[],purchaseProcess:[],purchaseConfirmations:[],economicFlows:[],economicFlowRoles:[]},notice='',busy=false,version=0,email='',otpCode='',pilotInvite='',policyAccepted=false,codeRequested=false,showLocalGuest=false,guestDemo=false,oauthPopup=null,profileDraft=null,groupDraft={},postDrafts={},chatDraft={title:'',members:[]},directTarget='',inviteTarget='',messageDrafts={},coopDraft={kind:'need',title:'',description:'',location:'',targetQuantity:'',unit:''},coopCreateOpen=false,coopEditDraft=null,coopUpdateDraft='',taskDraft={title:'',details:'',assignee:''},commitDraft={quantity:'',note:''},offerDraft=null,lifecycleDrafts={},economicFlowDraft={kind:'service',summary:''},economicFlowEditDrafts={},economicRoleDrafts={},economicSectionOpen=false;
+// The baseline belongs to the form the user actually edited. A background
+// refresh must never silently rebase a draft onto another device's changes.
+const profileForms=new WeakMap();
+let profileBase,profileConflict,focusConflict=false;
+const profileSnapshot=p=>p?.id?{name:p.name,skills:p.skills||'',about:p.about||'',listed:!!p.listed}:null;
+function resetProfileDraft(){profileDraft=null;profileBase=profileConflict=undefined;focusConflict=false;}
+const conflictLabels={
+ en:'Profile changed on another device. Saved version|Load saved version|Keep editing my draft|Profile removed',
+ ru:'Профиль изменён на другом устройстве. Сохранённая версия|Загрузить сохранённое|Оставить мой черновик|Профиль удалён',
+ sv:'Profilen ändrades på en annan enhet. Sparad version|Läs in sparad version|Fortsätt med mitt utkast|Profilen har tagits bort',
+ uk:'Профіль змінено на іншому пристрої. Збережена версія|Завантажити збережене|Продовжити з чернеткою|Профіль видалено',
+ es:'Perfil modificado en otro dispositivo. Versión guardada|Cargar versión guardada|Seguir con mi borrador|Perfil eliminado',
+ fi:'Profiilia muutettiin toisella laitteella. Tallennettu versio|Lataa tallennettu versio|Jatka luonnosta|Profiili poistettu',
+ bs:'Profil je izmijenjen na drugom uređaju. Sačuvana verzija|Učitaj sačuvanu verziju|Nastavi s nacrtom|Profil je obrisan',
+ ku:'Profîl li ser amûreke din guherî. Guhertoya tomarkirî|Ya tomarkirî veke|Bi pêşnivîsa xwe bidomîne|Profîl hat jêbirin',
+ so:'Bogga waxaa lagu beddelay qalab kale. Nooca la kaydiyay|Fur kii la kaydiyay|Sii wad qabyo-qoraalkayga|Bogga waa la tirtiray',
+ ar:'تغير الملف على جهاز آخر. النسخة المحفوظة|تحميل النسخة المحفوظة|متابعة تعديل مسودتي|حُذف الملف',
+ fa:'نمایه در دستگاه دیگری تغییر کرد. نسخه ذخیره شده|بارگیری نسخه ذخیره شده|ادامه ویرایش پیش‌نویس|نمایه حذف شد'
+};
+function mountProfileEditor(form){
+ if(!form)return;
+ profileForms.set(form,profileSnapshot(data.profile));
+ if(profileDraft)form.closest('details').open=true;
+ if(profileConflict===undefined)return;
+ const [title,server,draft,removed]=(conflictLabels[lang()]||conflictLabels.en).split('|');
+ const box=document.createElement('section'),p=profileConflict;
+ box.setAttribute('role','alert');box.className='card';box.style.cssText='display:grid;min-width:0;gap:8px;overflow-wrap:anywhere';
+ const summary=p?[p.name,p.skills,p.about,(p.listed?'✓ ':'✗ ')+t('listed')].filter(Boolean).join(' · '):removed;
+ box.innerHTML=`<strong>${esc(title)}</strong><p>${esc(summary)}</p><button type="button" class="button secondary" data-profile-resolve="server">${esc(server)}</button> <button type="button" class="button" data-profile-resolve="draft">${esc(draft)}</button>`;
+ box.onclick=e=>{
+  const choice=e.target.closest('[data-profile-resolve]')?.dataset.profileResolve;
+  if(!choice||busy||!form.isConnected)return;
+  if(choice==='server')resetProfileDraft();
+  else{profileBase=p;profileConflict=undefined;}
+  notice='';render();
+ };
+ form.querySelector('button').disabled=true;form.prepend(box);
+ if(focusConflict){
+  focusConflict=false;box.tabIndex=-1;
+  queueMicrotask(()=>{
+   if(!box.isConnected)return;
+   box.focus({preventScroll:true});box.scrollIntoView({block:'center',behavior:'instant'});
+  });
+ }
+}
+async function saveProfileForm(form,values){
+ if(profileConflict!==undefined)return false;
+ const expected=profileDraft?profileBase:profileForms.get(form);
+ if(expected===undefined)throw new Error('Missing profile baseline');
+ const draft={name:values.name,skills:values.skills,about:values.about,listed:values.listed==='on'};
+ profileBase=expected;profileDraft=draft;
+ const owner=currentUser().id;
+ const stored=await api.saveProfile(draft,expected);
+ if(guestDemo||currentUser()?.id!==owner)return false;
+ if(stored===false){
+  const [latest]=await api.profile();
+  if(guestDemo||currentUser()?.id!==owner)return false;
+  data.profile=latest||{};profileConflict=profileSnapshot(latest);focusConflict=true;notice='';return false;
+ }
+ if(stored!==true)throw new Error('Invalid profile confirmation');
+ if(profileDraft===draft)resetProfileDraft();
+ else profileBase={name:draft.name.trim(),skills:draft.skills.trim(),about:draft.about.trim(),listed:draft.listed};
+ return true;
+}
+let selected=null,selectedChat=null,selectedCoop=null,data={profile:{},localDrafts:[],groups:[],memberships:[],posts:[],homePosts:[],directory:[],blocks:[],chats:[],chatMembers:[],chatInvites:[],chatProfiles:[],chatMessages:[],chatInbox:[],cooperations:[],coopMembers:[],coopChats:[],coopActivity:[],activityInbox:[],assignedTasks:[],myConfirmations:[],allProcesses:[],coopUpdates:[],projectTasks:[],commitments:[],purchaseOffers:[],purchaseChoice:[],purchaseProcess:[],purchaseConfirmations:[],economicFlows:[],economicFlowRoles:[]},notice='',busy=false,version=0,email='',otpCode='',pilotInvite='',policyAccepted=false,codeRequested=false,emailOpen=false,showLocalGuest=false,guestDemo=false,oauthPopup=null,profileDraft=null,groupDraft={},postDrafts={},chatDraft={title:'',members:[]},directTarget='',inviteTarget='',messageDrafts={},coopDraft={kind:'need',title:'',description:'',location:'',targetQuantity:'',unit:''},coopCreateOpen=false,coopEditDraft=null,coopUpdateDraft='',taskDraft={title:'',details:'',assignee:''},commitDraft={quantity:'',note:''},offerDraft=null,lifecycleDrafts={},economicFlowDraft={kind:'service',summary:''},economicFlowEditDrafts={},economicRoleDrafts={},economicSectionOpen=false;
 function resetEconomicFlowState(){
  data.economicFlows=[];data.economicFlowRoles=[];
  economicFlowDraft={kind:'service',summary:''};economicFlowEditDrafts={};economicRoleDrafts={};economicSectionOpen=false;
@@ -1455,7 +1519,7 @@ function render(){
   if(emailLink){
    html=`<section class="pilot-login-shell"><h2>${esc(t('login'))}</h2>${emailLinkIdentity?`<p>${esc(linkText(2))} <strong>${esc(emailLinkIdentity.email)}</strong></p><form id="netEmailLink" class="editor card">${inviteField}${policyBlock}<button class="button">${esc(t('verify'))}</button></form>`:`<p role="status">${esc(emailLink.error?linkText(3):busy?t('loading'):'')}</p>${!emailLink.error?`<button type="button" class="button" data-email-link-retry>${esc(authRecoveryText(3))}</button>`:''}`}<button type="button" class="text-button" data-email-link-cancel>${esc(emailLink.error?linkText(0):linkText(4))}</button></section>`;
   }else if(api.googleOAuthEnabled){
-   html=`<section class="pilot-login-shell"><h2>${esc(loginText('login'))}</h2>${intro}<form id="netLogin" class="editor card pilot-login-card">${inviteField}${policyBlock}<button type="button" class="button pilot-google" data-auth="google">${esc(t('google'))}</button><details class="pilot-alt-auth"${codeRequested?' open':''}><summary>${esc(t('email'))}</summary><div class="pilot-alt-auth-body">${emailStart}${codeRequested?emailCodeOnly:''}</div></details></form><button type="button" class="text-button pilot-local-toggle" data-net="localGuest">${esc(loginText('localContinue'))}</button></section>`;
+   html=`<section class="pilot-login-shell"><h2>${esc(loginText('login'))}</h2>${intro}<form id="netLogin" class="editor card pilot-login-card">${inviteField}${policyBlock}<button type="button" class="button pilot-google" data-auth="google">${esc(t('google'))}</button><details class="pilot-alt-auth"${emailOpen||codeRequested?' open':''}><summary>${esc(t('email'))}</summary><div class="pilot-alt-auth-body">${emailStart}${codeRequested?emailCodeOnly:''}</div></details></form><button type="button" class="text-button pilot-local-toggle" data-net="localGuest">${esc(loginText('localContinue'))}</button></section>`;
   }else{
    html=`<section class="pilot-login-shell"><h2>${esc(loginText('login'))}</h2>${intro}<form id="netLogin" class="editor card pilot-login-card">${emailStart}${codeRequested?emailFinish:''}</form><button type="button" class="text-button pilot-local-toggle" data-net="localGuest">${esc(loginText('localContinue'))}</button></section>`;
   }
@@ -1520,6 +1584,7 @@ function render(){
  if(keepProgress&&progressPane)progressPane.open=true;
  globalThis.FolkoopVolumePrices.watch();
  savings.watch();deals.watch();mountNearby(u);
+ if(u&&!guestDemo)mountProfileEditor(host.querySelector('#netProfile'));
  if(u&&!guestDemo&&api?.user()?.id===u.id)globalThis.FolkoopTaskWork?.mountFeedback?.(host,api,u.id,data,selectedCoop);
  if(u&&!guestDemo&&api?.user()?.id===u.id)globalThis.FolkoopPhotos?.mount(host,api,u.id,data,selectedCoop,lang(),photoEdits);
  for(const button of host.querySelectorAll('[data-place-tag]')){
@@ -1695,7 +1760,12 @@ async function load(){
   return undefined;
  })]);
  if(priceWatches===undefined)sectionLoad.failed.push('priceWatches');
- if(['home','me','settings'].includes(route())){try{publicPageState=await api.myPublicPage();}catch(error){publicPageState=null;sectionLoad.failed.push('publicPage');}}
+ if(['home','me','settings'].includes(route())){
+  let page=null;
+  try{page=await api.myPublicPage();}catch{sectionLoad.failed.push('publicPage');}
+  if(v!==version||currentUser()?.id!==u.id)throw Object.assign(new Error('STALE'),{code:'STALE'});
+  publicPageState=page;
+ }
  const [profile,groups,memberships,directory,blocks,chats,chatMembers,chatInvites,chatProfiles,cooperations,coopMembers,coopChats,chatInbox,activityInbox,homePosts,assignedTasks,myConfirmations,allProcesses,myTaskResults]=sectionLoad.values;
  const posts=route()==='communities'&&selected&&memberships.some(m=>m.community_id===selected&&!m.banned)?await api.posts(selected):[];
  const ownChatMember=route()==='messages'&&selectedChat&&chatMembers.find(m=>m.conversation_id===selectedChat&&m.user_id===u.id);
@@ -1856,7 +1926,10 @@ host.addEventListener('input',e=>{
  if(f.id==='netMeetingOutcome')meetingOutcomeDraft={...v,cooperationId:selectedCoop};
  if(f.id==='netMeetingRepeat')meetingRepeatDraft={...v,cooperationId:selectedCoop};
  if(f.id==='netPublicProfile'){publicPageDraft=globalThis.FolkoopPublicProfile.readForm(f);const preview=f.querySelector('[data-public-preview]');if(preview)preview.innerHTML=globalThis.FolkoopPublicProfile.render(globalThis.FolkoopPublicProfile.project(publicPageDraft.content,publicPageDraft.visible));}
- if(f.id==='netProfile')profileDraft={...v,listed:v.listed==='on'};
+ if(f.id==='netProfile'){
+  if(!profileDraft)profileBase=profileForms.get(f);
+  profileDraft={...v,listed:v.listed==='on'};
+ }
  if(f.id==='netGroup')groupDraft=v;
  if(f.id==='netPost')postDrafts[selected]=v.body;
  if(f.id==='netLogin'){email=v.email||'';otpCode=v.code||'';pilotInvite=v.inviteCode||'';policyAccepted=v.policyAccepted==='on';}
@@ -2021,7 +2094,7 @@ host.addEventListener('submit',e=>{e.preventDefault();if(guestDemo){guestRequire
    }catch{data.meeting={error:true};notice=globalThis.FolkoopMeetings.text(24);}
    return;
   }
-  if(f.id==='netLogin'){email=values.email;otpCode=values.code||'';pilotInvite=values.inviteCode||'';if(op==='code'){await api.requestCode(email);codeRequested=true;notice='';return;}await api.verify(email,otpCode,pilotInvite,{termsAccepted:policyAccepted,privacyAcknowledged:policyAccepted});email='';otpCode='';pilotInvite='';policyAccepted=false;codeRequested=false;await load();notice='';return;}
+  if(f.id==='netLogin'){email=values.email;otpCode=values.code||'';pilotInvite=values.inviteCode||'';if(op==='code'){emailOpen=true;codeRequested=false;await api.requestCode(email);codeRequested=true;notice='';return;}await api.verify(email,otpCode,pilotInvite,{termsAccepted:policyAccepted,privacyAcknowledged:policyAccepted});email='';otpCode='';pilotInvite='';policyAccepted=false;codeRequested=false;await load();notice='';return;}
   if(f.id==='netDirect'){selectedChat=await api.startDirect(values.other);directTarget='';}
   if(f.id==='netNewChat'){const fd=new FormData(f);selectedChat=await api.createGroupChat(String(fd.get('title')||''),fd.getAll('members').map(String));chatDraft={title:'',members:[]};}
   if(f.id==='netChatInvite'){await api.inviteChat(selectedChat,values.user);inviteTarget='';}
@@ -2128,7 +2201,7 @@ host.addEventListener('submit',e=>{e.preventDefault();if(guestDemo){guestRequire
   if(f.classList.contains('netTaskStatus'))await api.setProjectTaskStatus(values.task,values.status);
   if(f.classList.contains('netTaskAssign'))await api.assignProjectTask(values.task,values.assignee||null);
   if(f.id==='netPublicProfile'){await api.savePublicPage(globalThis.FolkoopPublicProfile.readForm(f));publicPageDraft=null;}
-  if(f.id==='netProfile'){await api.saveProfile({name:values.name,skills:values.skills,about:values.about,listed:values.listed==='on'});profileDraft=null;}
+  if(f.id==='netProfile'&&!await saveProfileForm(f,values))return;
   if(f.id==='netGroup'){selected=await api.createCommunity(values.name,values.description);groupDraft={};}
   if(f.id==='netPost'){await api.publish(selected,values.body);delete postDrafts[selected];}
   await load();notice=t('saved');
@@ -2291,7 +2364,7 @@ host.addEventListener('click',e=>{const db=e.target.closest('[data-demo]');if(db
    if(!confirm(t('confirm'))){notice='';return;}
    if(a==='deletePost')await api.deletePost(id);
    if(a==='deleteGroup'){await api.deleteCommunity(id);selected=null;}
-   if(a==='deleteProfile'){await api.deleteProfile();profileDraft=null;}
+   if(a==='deleteProfile'){await api.deleteProfile();resetProfileDraft();}
   }
   if(a==='block')await api.block(id);if(a==='unblock')await api.block(id,false);
   if(a==='ban'){if(!confirm(t('ban')+'?'))return;await api.ban(selected,id);}
@@ -2311,7 +2384,7 @@ host.addEventListener('click',e=>{const db=e.target.closest('[data-demo]');if(db
   await load();notice=a==='deleteProfile'?t('profileDeleted'):'';
  });
 });
-api?.onChange((account,reason)=>{if(!account&&guestDemo)return;notice=reason==='expired'?t('auth'):'';if(!account){publicPageState=null;publicPageDraft=null;clearEmailLink();window.dispatchEvent(new CustomEvent('folkoop:search-scope-changed'));}if(api?.user?.()){guestDemo=false;try{sessionStorage.setItem('folkoop-entry-mode-v1','account');}catch{}window.dispatchEvent(new CustomEvent('folkoop:account-ready'));}version++;discoveryView='options';discoveryPage=0;discoveryLimit=false;selected=null;selectedChat=null;selectedCoop=null;if(oauthPopup&&!oauthPopup.closed)oauthPopup.close();oauthPopup=null;otpCode='';pilotInvite='';policyAccepted=false;codeRequested=false;showLocalGuest=false;profileDraft=null;groupDraft={};postDrafts={};chatDraft={title:'',members:[]};directTarget='';inviteTarget='';messageDrafts={};coopDraft={kind:'need',title:'',description:'',location:'',targetQuantity:'',unit:''};coopEditDraft=null;coopUpdateDraft='';taskDraft={title:'',details:'',assignee:''};commitDraft={quantity:'',note:''};offerDraft=null;lifecycleDrafts={};economicFlowDraft={kind:'service',summary:''};economicFlowEditDrafts={};economicRoleDrafts={};economicSectionOpen=false;data={profile:{},localDrafts:[],groups:[],memberships:[],posts:[],homePosts:[],directory:[],blocks:[],chats:[],chatMembers:[],chatInvites:[],chatProfiles:[],chatMessages:[],chatInbox:[],cooperations:[],coopMembers:[],coopChats:[],coopActivity:[],activityInbox:[],assignedTasks:[],myConfirmations:[],allProcesses:[],coopUpdates:[],projectTasks:[],commitments:[],purchaseOffers:[],purchaseChoice:[],purchaseProcess:[],purchaseConfirmations:[],economicFlows:[],economicFlowRoles:[]};render();});
+api?.onChange((account,reason)=>{if(!account&&guestDemo){resetProfileDraft();return;}notice=reason==='expired'?t('auth'):'';publicPageState=null;publicPageDraft=null;emailOpen=false;email='';resetProfileDraft();if(!account){clearEmailLink();window.dispatchEvent(new CustomEvent('folkoop:search-scope-changed'));}if(api?.user?.()){guestDemo=false;try{sessionStorage.setItem('folkoop-entry-mode-v1','account');}catch{}window.dispatchEvent(new CustomEvent('folkoop:account-ready'));}version++;discoveryView='options';discoveryPage=0;discoveryLimit=false;selected=null;selectedChat=null;selectedCoop=null;if(oauthPopup&&!oauthPopup.closed)oauthPopup.close();oauthPopup=null;otpCode='';pilotInvite='';policyAccepted=false;codeRequested=false;showLocalGuest=false;profileDraft=null;groupDraft={};postDrafts={};chatDraft={title:'',members:[]};directTarget='';inviteTarget='';messageDrafts={};coopDraft={kind:'need',title:'',description:'',location:'',targetQuantity:'',unit:''};coopEditDraft=null;coopUpdateDraft='';taskDraft={title:'',details:'',assignee:''};commitDraft={quantity:'',note:''};offerDraft=null;lifecycleDrafts={};economicFlowDraft={kind:'service',summary:''};economicFlowEditDrafts={};economicRoleDrafts={};economicSectionOpen=false;data={profile:{},localDrafts:[],groups:[],memberships:[],posts:[],homePosts:[],directory:[],blocks:[],chats:[],chatMembers:[],chatInvites:[],chatProfiles:[],chatMessages:[],chatInbox:[],cooperations:[],coopMembers:[],coopChats:[],coopActivity:[],activityInbox:[],assignedTasks:[],myConfirmations:[],allProcesses:[],coopUpdates:[],projectTasks:[],commitments:[],purchaseOffers:[],purchaseChoice:[],purchaseProcess:[],purchaseConfirmations:[],economicFlows:[],economicFlowRoles:[]};render();});
 window.addEventListener('message',e=>{
  if(e.origin!==location.origin||!oauthPopup||e.source!==oauthPopup||e.data?.type!=='folkoop-oauth')return;
  const payload=e.data;oauthPopup=null;
@@ -2560,7 +2633,7 @@ window.addEventListener('folkoop:guest-demo',e=>{
   else if(!guestDemo&&sessionStorage.getItem('folkoop-entry-mode-v1')==='guest')sessionStorage.removeItem('folkoop-entry-mode-v1');
  }catch{}
  version++;selected=null;selectedChat=null;selectedCoop=null;notice='';
- if(guestDemo){showLocalGuest=false;const visitVersion=version;const target=detail.workshop&&globalThis.FolkoopWorkshop.isPaused()?'#/home':detail.target==='tour'?'#/me':(['center','together','projects'].includes(detail.target)?'#/'+detail.target:'#/home');load().then(()=>{if(!guestDemo||version!==visitVersion)return;
+ if(guestDemo){showLocalGuest=false;resetProfileDraft();publicPageDraft=null;publicPageState=null;const visitVersion=version;const target=detail.workshop&&globalThis.FolkoopWorkshop.isPaused()?'#/home':detail.target==='tour'?'#/me':(['center','together','projects'].includes(detail.target)?'#/'+detail.target:'#/home');load().then(()=>{if(!guestDemo||version!==visitVersion)return;
   // The tour restores its own route. An intermediate hashchange to /me can
   // arrive after that restoration and clear the selected story/card.
   if(detail.target!=='tour')navigateNetwork(target);
