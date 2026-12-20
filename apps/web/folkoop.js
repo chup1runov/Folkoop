@@ -492,6 +492,26 @@ const entryExamples={
 };
 const exampleText=i=>(entryExamples[lang]||entryExamples.en).split('|')[i];
 const exampleKinds=['purchase','resource','project'];
+// First-contact choices only select authored stories. No profile writes.
+const entryPicks={
+ save:['purchase','resource','project'],
+ things:['resource','need','purchase'],
+ people:['people','communities','project'],
+ projects:['project','offer','communities']
+};
+const entryInterests={
+ ru:'Что тебе интересно?|Экономия|Вещи|Люди|Проекты|Гётеборг · Примеры Муры|Найти плиткорез на выходные|Помочь с фотографиями',
+ sv:'Vad intresserar dig?|Spara|Prylar|Folk|Projekt|Göteborg · Muras exempel|Låna en kakelskärare i helgen|Hjälpa till med foton',
+ en:'What interests you?|Savings|Things|People|Projects|Gothenburg · Mura’s examples|Borrow a tile cutter for the weekend|Help with photos',
+ uk:'Що тебе цікавить?|Економія|Речі|Люди|Проєкти|Гетеборг · Приклади Мури|Знайти плиткоріз на вихідні|Допомогти з фото',
+ fi:'Mikä kiinnostaa?|Säästöt|Tavarat|Ihmiset|Projektit|Göteborg · Muran esimerkit|Lainaa laattaleikkuri viikonlopuksi|Auta valokuvauksessa',
+ bs:'Šta te zanima?|Ušteda|Stvari|Ljudi|Projekti|Göteborg · Murini primjeri|Posudi rezač pločica za vikend|Pomozi s fotografijama',
+ es:'¿Qué te interesa?|Ahorro|Objetos|Gente|Proyectos|Gotemburgo · Ejemplos de Mura|Pedir prestado un cortador de azulejos|Ayudar con las fotos',
+ ar:'ما الذي يهمك؟|التوفير|الأغراض|الناس|المشاريع|غوتنبرغ · أمثلة مورا|استعارة قاطع بلاط لعطلة الأسبوع|المساعدة في التصوير',
+ fa:'به چه چیزی علاقه داری؟|پس‌انداز|وسایل|افراد|پروژه‌ها|یوتبری · نمونه‌های مورا|قرض گرفتن کاشی‌بر برای آخر هفته|کمک به عکاسی',
+ so:'Maxaa ku xiisaynaya?|Kayd|Agab|Dad|Mashruucyo|Göteborg · Tusaalooyinka Mura|Amaaho qalabka jarista marmarka|Ka caawi sawirrada',
+ ku:'Tu bi çi re eleqedar î?|Teserûf|Tişt|Kes|Proje|Göteborg · Mînakên Mûra|Ji bo dawiya hefteyê amûra birîna fayansê deyn bike|Ji bo wêneyan alîkarî bike'
+};
 function renderEntryExamples(gate,show){
  let box=gate.querySelector('.entry-examples');
  if(!box){
@@ -500,13 +520,52 @@ function renderEntryExamples(gate,show){
  }
  gate.classList.toggle('entry-benefits',show);
  box.hidden=!show;
- if(!show){box.replaceChildren();return;}
- const neighborhood=globalThis.FolkoopNeighborhood,w=neighborhood.words(lang);
- gate.querySelector('#entryGateTitle').textContent=w[0];
- gate.querySelector('#entryGateBody').textContent=w[1];
+ box.replaceChildren();
+ if(!show)return;
+ const n=globalThis.FolkoopNeighborhood,w=n.words(lang),tips=n.centerTips(lang);
+ const c=(entryInterests[lang]||entryInterests.en).split('|');
+ const title=gate.querySelector('#entryGateTitle'),body=gate.querySelector('#entryGateBody');
  gate.querySelector('#entryGateNote').textContent=w[22];
  gate.querySelector('[data-entry="guest"]').textContent=w[7];
- box.innerHTML=neighborhood.invitation(lang,exampleKinds.map((_,i)=>exampleText(i*2+1)),globalThis.FolkoopMuraQuote?.(),esc);
+ const quote=globalThis.FolkoopMuraQuote?.();
+ const labels=exampleKinds.map((_,i)=>exampleText(i*2+1));
+ const money=n.entryMoney(lang,quote);
+ const options=['all',...Object.keys(entryPicks)];
+ const names=[w[11],...c.slice(1,5)];
+ const choices=document.createElement('div');
+ choices.className='entry-interests';
+ choices.setAttribute('role','group');choices.setAttribute('aria-label',c[0]);
+ box.append(choices);
+ const rows={
+  purchase:['wood',w[2],labels[0]],resource:['bike',w[4],labels[1]],project:['plants',w[5],labels[2]],
+  need:['tools',c[6],tourStoryLabel(1,'need')],offer:['repair',c[7],tourStoryLabel(1,'offer')],
+  people:['omar',tips[1],tourStoryLabel(2,'people')],communities:['language',tips[0],tourStoryLabel(2,'communities')]
+ };
+ function select(key){
+  const kinds=entryPicks[key];
+  for(const button of choices.children)button.setAttribute('aria-pressed',String(button.dataset.interest===key));
+  title.textContent=kinds?c[0]:w[0];
+  body.textContent=kinds?c[5]:w[1];
+  while(choices.nextSibling)choices.nextSibling.remove();
+  if(!kinds){
+   box.insertAdjacentHTML('beforeend',n.invitation(lang,labels,quote,esc));
+   return;
+  }
+  const list=document.createElement('div');list.className='entry-matches';
+  list.setAttribute('aria-live','polite');
+  box.append(list);
+  box.insertAdjacentHTML('beforeend',n.browseButton(lang,esc));
+  list.innerHTML=kinds.map(id=>{
+   const [photo,name,label]=rows[id];
+   const detail=id==='purchase'&&money?w[3]+' · '+money+' · '+w[24]:label;
+   return '<button type="button" class="entry-match" data-entry-example="'+id+'"><span class="entry-thumb"><span class="story-photo" data-photo="'+photo+'"></span></span><span><strong>'+esc(name)+'</strong><small>'+esc(detail)+'</small></span>'+n.glyph('arrow')+'</button>';
+  }).join('');
+ }
+ options.forEach((key,i)=>{
+  const button=document.createElement('button');button.type='button';button.dataset.interest=key;
+  button.textContent=names[i];button.onclick=()=>select(key);choices.append(button);
+ });
+ select('all');
 }
 function ensureEntryGate(){
  let gate=document.getElementById('folkoopEntryGate');
@@ -589,7 +648,10 @@ function setEntryMode(mode,browseRoute='',focusKind='',example=''){
  try{sessionStorage.setItem(ENTRY_KEY,mode);if(mode==='guest')storage?.setItem(LANGUAGE_KEY,'done');}catch{}
  hideEntryGate();
  if(mode==='guest'&&!target){pendingTourStep=tourMap.last?.chapter??(tourProgress.state==='done'?0:tourProgress.step);pendingTourStory=tourMap.last?.story||null;}
- if(mode==='guest'&&!target&&exampleKinds.includes(example)){pendingTourStep=1;pendingTourStory=example;}
+ if(mode==='guest'&&!target&&example){
+  const chapter=validStory(1,example)?1:2;
+  if(validStory(chapter,example)){pendingTourStep=chapter;pendingTourStory=example;}
+ }
  window.dispatchEvent(new CustomEvent('folkoop:guest-demo',{detail:{enabled:mode==='guest',target:mode==='guest'?(target||'tour'):mode,focusKind:target==='together'?focusKind:'',workshop:workshopEntry&&target==='projects'}}));
  if(mode==='guest'){
   if(target){current=target;location.hash='#/'+target;render();requestAnimationFrame(()=>$('#mobilePrimaryNav a[aria-current="page"]')?.focus({preventScroll:true}));return;}
@@ -1792,7 +1854,7 @@ document.addEventListener('click',e=>{
   browseOnly(true);setEntryMode('guest','together');return;
  }
  const example=e.target.closest('.entry-benefits:not([hidden]) [data-entry-example]');
- if(example&&exampleKinds.includes(example.dataset.entryExample)){
+ if(example&&Object.values(entryPicks).some(ids=>ids.includes(example.dataset.entryExample))){
   startQuietly=true;browseOnly(true);
   setEntryMode('guest','','',example.dataset.entryExample);return;
  }

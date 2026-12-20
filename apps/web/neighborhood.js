@@ -97,13 +97,15 @@ const joinCopy={
  so:'# ayaa ka dhiman qiimo-dhimista|Dooro qaybta',
  ku:'Ji bo erzanbûnê # maye|Parê hilbijêre'
 };
+const entryMoney=(lang,estimate)=>estimate?.amount>0?new Intl.NumberFormat(lang,{minimumFractionDigits:2,maximumFractionDigits:2}).format(estimate.amount/100)+' SEK':'';
+const browseButton=(lang,e)=>'<button type="button" class="browse-near" data-browse-near>'+e(words(lang)[6])+glyph('arrow')+'</button>';
 function invitation(lang,labels,estimate,escape){
  const [remaining,choose]=(joinCopy[lang]||joinCopy.en).split('|');
  const gap=estimate?.gap;
  const hint=Number.isSafeInteger(gap)&&gap>0&&gap<=8000
   ?remaining.replace('#',new Intl.NumberFormat(lang).format(gap/1000)+(lang==='ru'||lang==='uk'?' м³':' m³')):'';
  const w=words(lang),e=escape;
- const money=estimate?.amount>0?new Intl.NumberFormat(lang,{minimumFractionDigits:2,maximumFractionDigits:2}).format(estimate.amount/100)+' SEK':'';
+ const money=entryMoney(lang,estimate);
  return ['purchase','resource','project'].map((kind,i)=>{
   const lead=i===0;
   return '<button type="button" class="entry-example tile-'+kind+'" data-entry-example="'+kind+'">'+
@@ -111,7 +113,7 @@ function invitation(lang,labels,estimate,escape){
    '<strong>'+e(w[lead?2:i+3])+'</strong>'+
    (lead&&money?'<span class="tile-value">'+e(w[3])+'<bdi>'+e(money)+'</bdi></span><small>'+e(w[24])+'</small>':'')+
    '<span class="tile-scene" aria-hidden="true">'+art[kind]+'<span class="story-photo" data-photo="'+entryScenes[i]+'"></span></span><span class="tile-go">'+(lead?e(money?choose:w[25]):'')+glyph('arrow')+'</span></button>';
- }).join('')+'<button type="button" class="browse-near" data-browse-near>'+e(w[6])+glyph('arrow')+'</button>';
+ }).join('')+browseButton(lang,e);
 }
 const canon=x=>String(x||'').normalize('NFKC').toLowerCase().replace(/ё/g,'е').trim();
 const group=k=>k==='need'||k==='offer'?'help':k;
@@ -236,5 +238,5 @@ function footer(lang,e){
  return '<div class="near-tail"><div data-near-empty hidden role="status">'+e(w[17])+' <button type="button" data-near-expand hidden>'+e(quick(lang)[4])+'</button> <button type="button" data-near-reset>'+e(w[18])+'</button></div>'+
  '<button type="button" data-near-more hidden>'+e(w[23])+'</button></div>';
 }
-globalThis.FolkoopNeighborhood=Object.freeze({words,quick,placeOf,places,placeButton,placeKey,swipe,centerTips,invitation,order,controls,routes,row,footer,glyph,storyPhoto});
+globalThis.FolkoopNeighborhood=Object.freeze({words,quick,placeOf,places,placeButton,placeKey,swipe,centerTips,entryMoney,browseButton,invitation,order,controls,routes,row,footer,glyph,storyPhoto});
 })();

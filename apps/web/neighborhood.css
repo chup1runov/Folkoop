@@ -747,3 +747,34 @@ html[data-nav-style=icons] #mobileContextDock [data-mobile-action=saved] span,ht
  #folkoopEntryGate.entry-benefits #entryGateBody{margin-bottom:10px}
  .entry-benefits .tile-purchase .tile-type{font-size:.76rem}
 }
+
+/* Optional first-contact filters stay above the examples, including in RTL. */
+.entry-interests,.entry-matches{grid-column:1/-1;min-width:0}
+.entry-interests{display:flex;flex-wrap:wrap;gap:3px}
+.entry-interests button,.entry-match{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);cursor:pointer;min-height:44px}
+.entry-interests button{flex:1 0 auto;padding:4px 6px;font-size:.81rem;font-weight:620;border-radius:12px}
+.entry-interests button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.entry-matches{display:grid;gap:6px}
+.entry-match{display:grid;align-items:center;text-align:start;grid-template-columns:52px minmax(0,1fr) 18px;gap:11px;padding:8px 11px 8px 8px;border-radius:16px}
+.entry-match:hover,.entry-match:focus-visible,.entry-interests button:hover{border-color:var(--accent)}
+.entry-thumb{position:relative;width:52px;height:52px;border-radius:11px;overflow:hidden}
+.entry-match strong,.entry-match small{display:block;overflow-wrap:anywhere;line-height:1.28}
+.entry-match strong{font-size:.98rem}
+.entry-match small{font-size:.8rem;margin-top:3px;color:var(--muted)}
+.entry-match svg{width:18px;height:18px;color:var(--accent)}
+[dir=rtl] .entry-match svg{transform:scaleX(-1)}
+@media(min-width:730px){
+ .entry-benefits .entry-interests{grid-row:1}
+ .entry-benefits .entry-example.tile-purchase{grid-row:2/4}
+}
+@media(max-width:390px){
+ .entry-interests button{font-size:.75rem;padding-inline:4px}
+ #folkoopEntryGate.entry-benefits .eyebrow{margin-bottom:5px}
+ .entry-benefits .entry-example:not(.tile-purchase) .tile-scene{height:48px}
+}
+#folkoopEntryGate.entry-benefits:has(.entry-interests){align-items:start}
+#folkoopEntryGate.entry-benefits .entry-interests button{transition:none}
+#folkoopEntryGate.entry-benefits:has(.entry-interests) #entryGateBody{min-height:2.76em}
+@media(min-height:750px){
+ #folkoopEntryGate.entry-benefits:has(.entry-interests){padding-top:max(6vh,env(safe-area-inset-top))}
+}

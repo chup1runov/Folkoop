@@ -95,8 +95,8 @@
       "path": "apps/web/folkoop.js",
       "status": "source-cross-checked",
       "checked_at": "2026-12-20",
-      "checked_scope": "FK-WEB-033. Mobile category controls, Center actions and disclosure. Chromium and WebKit synthetic examples.",
-      "sha256": "b2aae09e3621a0acc39e4fe8b7a3ef0c4a8cbf7567f043e4a9ae851d71a9ff7f"
+      "checked_scope": "FK-WEB-035. First-contact topic choices, reset and Mura story routing. Synthetic data only.",
+      "sha256": "d78a4e9ad9e544dd3635195e1c7911abbb346d8a2168e0409b7b1e98e2634581"
     },
     {
       "id": "SRC-NETWORK-UI",
