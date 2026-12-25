@@ -1,5 +1,20 @@
 # FOLKOOP unification
 
+## Center consolidation — 25 December 2026 · FK-CENTER-20261225
+
+Owner decision: all product requirements of **GöteForum (ГБГ Форум / GBG Forum)** and **HAÓS (HAOS)** belong to FOLKOOP → **Center / Центр**. Maintain one Center backlog. Keep these names as source aliases for traceability. This clarifies the four origins below without adding a separate app or replacing City, Communities or Projects.
+
+| Source | Center responsibilities | Acceptance scenario for future implementation |
+| --- | --- | --- |
+| GöteForum | Göteborg community entry, welcome and rules, announcements linked to topic discussions, searchable topics, polls, meetings, mutual help, local listings, moderators, reporting and review. Separate commercial posts and require approval for promotions and external chat invitations. | A newcomer finds a topic, reads its rules, asks a question and can report abuse. A Host can point to City or propose a project. No private discussion is forwarded automatically. |
+| HAÓS Node | Online, physical and hybrid meeting places, Hosts, project boards, skill exchange, partner referrals, spaces, opening hours, accessibility and shared resources. | A person can ask online, find an offer, agree to a handoff and coordinate a meeting. Without a verified venue, the online path remains usable. Extended or 24-hour availability requires verified local hours. |
+| HAÓS City / City OS | Coordinate local nodes, people, activities and resources. Use shared City references for authorities, provenance and deadlines. | A local topic leads to a sourced City route or a partner, then an opt-in action and a result with its evidence limits. |
+| HAÓS World | Cross-city discovery, roaming, portable Passport and skill recognition under existing federation and trust rules. | A visitor selects a destination and selectively shares a relevant credential. Local permissions are checked again. Membership, history and reputation never transfer by default. |
+
+Example for Mura: a fictional resident asks about repairing a bicycle in a Göteborg topic. A Host finds a skill offer. The resident chooses whether to create a repair meetup, agrees on a resource and can report the outcome. Clearly label examples and never imply a live venue or completed action.
+
+**Scope and verification.** The owner decision covers both concepts in full, including requirements recovered later. The table maps known scope from the October forum/Center handoff and December decision. Reconcile any additional original HAÓS specifications against this map before claiming archival completeness. Preserve source rights, local identity, moderation and consent. No external forum rename, member/message import or private archive publication. Documentation only. Runtime, eleven-language QA, pilot gates and deployment are unchanged.
+
 ## Current controlling decision — 4 October 2026
 
 Read [Foundation Charter](FOUNDATION_CHARTER.md), decision **FK-FOUNDATION-2026-10-04**, before applying older descriptions below or elsewhere.
