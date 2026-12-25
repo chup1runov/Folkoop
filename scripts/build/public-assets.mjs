@@ -21,7 +21,7 @@ export const BUILD_FILES=Object.freeze([
   
   'folkoop-city.js','folkoop-mark.png','mura-scenes-v1.jpg','mura-faces-v1.jpg',
   'folkoop-icon-512.png','network-config.js','analytics.js','network-client.js',
-  'network-form-focus.js','network-activity.js','network-messaging.js','public-profile.js','person.html','network-profile.js','network-communities.js','network-mura-home.js','network-volume-prices.js','network-purchase-actions.js','network-savings.js','neighborhood.css','neighborhood.js','network-deals.js','network-tier-editor.js','network-purchase-lifecycle.js','network-purchase-comparison.js','network-purchase-rounds.js','network-meetings.js','network-decisions.js','network-exchange.js','network-task-work.js','network-needs.js','network-room-requests.js','network-photos.js','network-ui.js','auth-callback.html',
+  'network-form-focus.js','network-activity.js','network-messaging.js','public-profile.js','person.html','action.html','action-links.js','network-profile.js','network-communities.js','network-mura-home.js','network-volume-prices.js','network-purchase-actions.js','network-savings.js','neighborhood.css','neighborhood.js','network-deals.js','network-tier-editor.js','network-purchase-lifecycle.js','network-purchase-comparison.js','network-purchase-rounds.js','network-meetings.js','network-decisions.js','network-exchange.js','network-task-work.js','network-needs.js','network-room-requests.js','network-photos.js','network-ui.js','auth-callback.html',
   'auth-callback-core.mjs','auth-callback.mjs','home-welcome.js'
 ]);
 
@@ -43,5 +43,5 @@ export const PRECACHE_PATHS=Object.freeze([
   
   'folkoop-city.js',
   'folkoop-mark.png','folkoop-icon-512.png','network-config.js','analytics.js','network-client.js',
-  'network-form-focus.js','network-activity.js','network-messaging.js','public-profile.js','person.html','network-profile.js','network-communities.js','network-mura-home.js','network-volume-prices.js','network-purchase-actions.js','network-savings.js','neighborhood.css','neighborhood.js','network-deals.js','network-tier-editor.js','network-purchase-lifecycle.js','network-purchase-comparison.js','network-purchase-rounds.js','network-meetings.js','network-decisions.js','network-exchange.js','network-task-work.js','network-needs.js','network-room-requests.js','network-photos.js','network-ui.js','home-welcome.js'
+  'network-form-focus.js','network-activity.js','network-messaging.js','public-profile.js','person.html','action.html','action-links.js','network-profile.js','network-communities.js','network-mura-home.js','network-volume-prices.js','network-purchase-actions.js','network-savings.js','neighborhood.css','neighborhood.js','network-deals.js','network-tier-editor.js','network-purchase-lifecycle.js','network-purchase-comparison.js','network-purchase-rounds.js','network-meetings.js','network-decisions.js','network-exchange.js','network-task-work.js','network-needs.js','network-room-requests.js','network-photos.js','network-ui.js','home-welcome.js'
 ]);
