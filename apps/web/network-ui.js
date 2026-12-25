@@ -1592,6 +1592,10 @@ function renderCooperation(u,r){
   const lotInfo=coop.kind==='purchase'&&member;
   const description=`<p class="coop-summary-description" style="white-space:pre-wrap">${esc(coop.description)}</p>`;
   html+=`<article class="card coop-summary${coop.kind==='purchase'&&member?' lot-overview':''}">${lotInfo?'':badges}<h2>${neighborhood.storyPhoto(guestDemo,coop.id)}<span>${esc(coop.title)}${storyResult(coop)}</span></h2>${lotInfo?`<span class="lot-state">${esc([statusLabel(coop.status),coop.location_text].filter(Boolean).join(' · '))}</span>`:description}${coop.kind==='purchase'?`<details class="lot-members"><summary>${lotInfo?esc(ct('description'))+' · ':''}${esc(ct('members'))} · ${members.length}${unreadActivity?' · '+esc(at('unread'))+' '+esc(String(unreadActivity)):''}</summary>`:''}${lotInfo?badges+description:''}<div class="coop-summary-stats"><span><strong>${esc(String(members.length))}</strong><small>${esc(ct('members'))}</small></span>${coop.kind==='project'?`<span><strong>${esc(String(openTasks.length))}</strong><small>${esc(ct('todo'))}</small></span><span><strong>${esc(String(doneTasks.length))}</strong><small>${esc(ct('done'))}</small></span>`:coop.kind==='purchase'?`<span><strong>${esc(String(sum))} / ${esc(String(coop.target_quantity))}</strong><small>${esc(globalThis.FolkoopPurchaseComparison.terms(lang())[1])} · ${esc(coop.unit)}</small></span>`:`<span><strong>${esc(String(data.coopUpdates.length))}</strong><small>${esc(ct('updates'))}</small></span>`}${unreadActivity?`<span><strong>${esc(String(unreadActivity))}</strong><small>${esc(at('unread'))}</small></span>`:''}</div>${coop.kind==='purchase'?'</details>':''}${!member&&!frozen&&['open','active'].includes(coop.status)?`<div class="actions">${stageHidden?`<button class="button secondary" type="button" data-coop="join" data-id="${esc(coop.id)}">${esc(globalThis.FolkoopPurchaseJourney.joinLabel(lang()))}</button>`:cbtn('join','join',coop.id)}</div>`:''}</article>`;
+  if(!guestDemo&&member&&['project','purchase'].includes(coop.kind)){
+   html+=globalThis.FolkoopContributionLog.render({coop,data,user:u,language:lang(),esc,lt,ot,online:navigator.onLine,
+    name:id=>(id===u.id?data.profile?.name:coopProfile(id)?.name)||ct('noProfile')});
+  }
   if(actionLinks&&!guestDemo&&['project','purchase'].includes(coop.kind)&&['open','active'].includes(coop.status)){
    if(member)html+=actionLinks.focus({coop,data,owner,user:u.id,sum,openTasks,frozen,esc,ct,ht,ot});
    if(owner)html+=actionLinks.editor(coop,ct);
@@ -1891,6 +1895,7 @@ function render(){
  const progressPane=host.querySelector('.progress-breakdown');
  if(keepProgress&&progressPane)progressPane.open=true;
  globalThis.FolkoopVolumePrices.watch();
+ globalThis.FolkoopContributionLog.mount(host);
  savings.watch();deals.watch();mountNearby(u);
  telegramPanel(u,r);
  if(u&&!guestDemo&&r==='settings')globalThis.FolkoopNetworkProfile.mountArchive(host);
@@ -2736,11 +2741,14 @@ window.addEventListener('folkoop:subsection',e=>{
 });
 host.addEventListener('click',e=>{
  const button=e.target.closest('[data-shared-step]');if(!button||busy)return;
- const selectors={meeting:guestDemo?'.project-readiness':'.meeting-confirmations',outcome:guestDemo?'.meeting-outcome-story':'.meeting-outcome',meetingBudget:'.meeting-budget',budget:'.project-budget',tasks:'[data-coop-section="tasks"]',decisions:'.project-decisions',offers:'[data-coop-section="offers"]',members:'[data-coop-section="members"]','purchase-progress':'[data-coop-section="purchase-progress"]'};
+ const selectors={rounds:"[data-purchase-rounds]",changes:"[data-round-changes]",meeting:guestDemo?'.project-readiness':'.meeting-confirmations',outcome:guestDemo?'.meeting-outcome-story':'.meeting-outcome',meetingBudget:'.meeting-budget',budget:'.project-budget',tasks:'[data-coop-section="tasks"]',decisions:'.project-decisions',offers:'[data-coop-section="offers"]',members:'[data-coop-section="members"]','purchase-progress':'[data-coop-section="purchase-progress"]'};
  const selector=selectors[button.dataset.sharedStep],target=selector&&host.querySelector(selector);if(!target)return;
  e.preventDefault();e.stopImmediatePropagation();
  for(let node=target;node&&node!==host;node=node.parentElement)if(node.tagName==='DETAILS')node.open=true;
- const row=button.hasAttribute('data-focus-next-task')?target.querySelector('[data-next-task-row]'):null;
+ const id=button.dataset.logRow;
+ const row=id?[...target.querySelectorAll('[data-contribution-row],[data-photo-task]')].find(x=>x.dataset.contributionRow===id||x.dataset.photoTask===id):
+  button.hasAttribute('data-focus-next-task')?target.querySelector('[data-next-task-row]'):null;
+ for(let node=row;node&&node!==target;node=node.parentElement)if(node.tagName==='DETAILS')node.open=true;
  const destination=row||(target.tagName==='DETAILS'?target.querySelector('summary'):target.querySelector('h3')||target);
  destination.tabIndex=-1;destination.focus({preventScroll:true});(row||target).scrollIntoView({block:'start',behavior:'instant'});
 });

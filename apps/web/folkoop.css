@@ -1499,3 +1499,11 @@ body:has([data-compare-solo]:focus) #onboarding.is-folded{display:none!important
 .share-calc output { white-space:pre-line; line-height:1.6; font-variant-numeric:tabular-nums; }
 .share-calc .editor, [data-link-id] fieldset { min-inline-size:0; }
 .share-calc input, .share-calc select { box-sizing:border-box; width:100%; min-width:0; }
+
+.contribution-log {overflow-wrap:anywhere}
+.contribution-log summary {cursor:pointer;font-weight:600}
+.contribution-log [hidden] {display:none!important}
+.contribution-log button:not([hidden]) {display:block;text-align:start;white-space:normal;padding-block:.65rem}
+.contribution-log input[type=checkbox] {width:auto}
+.contribution-log ol {padding:0;list-style:none}
+.contribution-log li {padding-block:.6rem;border-top:1px solid var(--line)}
