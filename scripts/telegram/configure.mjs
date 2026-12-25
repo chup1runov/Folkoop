@@ -39,6 +39,7 @@ export async function configureBot(env = process.env, send = fetch) {
   } catch { throw new Error('Deploy route with production secret before configuring bot'); }
   await api('setMyCommands', { commands: [
     { command: 'start', description: 'Open FOLKOOP / Открыть FOLKOOP' },
+    { command: 'deals', description: 'Group deals / Выгодные покупки' },
     { command: 'help', description: 'Help / Как это работает' },
   ] });
   await api('setChatMenuButton', { menu_button: { type: 'web_app', text: 'FOLKOOP', web_app: { url: site } } });

@@ -221,6 +221,121 @@ const DEMO_UID='00000000-0000-4000-8000-000000000001';
 try{guestDemo=sessionStorage.getItem('folkoop-entry-mode-v1')==='guest';}catch{}
 const route=()=>FolkoopCore.route(location.hash);
 const currentUser=()=>guestDemo?{id:DEMO_UID}:api?.user?.();
+// Telegram proof stays in memory. Rendering never requests a code.
+const tgLaunch=globalThis.FolkoopTelegramLaunch?.();
+let tgState={};
+async function restoreVisit(){
+ if(tgLaunch&&globalThis.FolkoopNetworkConfig?.serverSession){
+  const res=await fetch('/api/network/telegram',{method:'POST',credentials:'same-origin',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(12000),
+   headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'resume',initData:tgLaunch})});
+  if(!res.ok||!(await res.json()).matched)return;
+ }
+ await api?.restore?.();
+}
+function telegramPanel(u,r){
+ if(guestDemo||!globalThis.FolkoopNetworkConfig?.serverSession||emailLink)return;
+ const target=u?(r==='settings'&&host.querySelector('.account-settings')):host.querySelector('.pilot-login-shell');
+ if(!target||(!u&&!tgLaunch))return;
+ const owner=u?.id||'';
+ if(tgState.owner!==owner)tgState={owner};
+ const state=tgState;
+ const words=({
+  ru:'Войти через Telegram|Связать Telegram|Отвязать Telegram|Проверить привязку|Введи код из чата @folkoopbot в течение 2 минут.|Подтвердить|Вход через Telegram будет доступен до выхода из этой сессии или её истечения. Код придёт в личный чат.|Telegram привязан.|Telegram не привязан. Открой FOLKOOP из @folkoopbot для привязки.|Открой приложение заново из @folkoopbot или войди по почте.|Отменить|Подтвердить отвязку',
+  sv:'Logga in med Telegram|Koppla Telegram|Koppla bort Telegram|Kontrollera koppling|Ange koden från @folkoopbot inom 2 minuter.|Bekräfta|Inloggning via Telegram gäller tills du loggar ut eller sessionen går ut. Koden skickas privat.|Telegram är kopplat.|Ingen koppling. Öppna FOLKOOP från @folkoopbot för att koppla.|Öppna appen igen från @folkoopbot eller logga in med e-post.|Avbryt|Bekräfta bortkoppling'
+ })[lang()]||'Sign in with Telegram|Link Telegram|Unlink Telegram|Check link|Enter the code from @folkoopbot within 2 minutes.|Confirm|Telegram access ends when this session expires or you sign out. The code comes in a private message.|Telegram linked.|Not linked. Open FOLKOOP from @folkoopbot to link.|Reopen from @folkoopbot or sign in by email.|Cancel|Confirm unlink';
+ const t=words.split('|');
+ const box=document.createElement('section');
+ box.dataset.telegramAccess='';
+ if(u)target.append(box);else target.querySelector('form')?.before(box);
+ function draw(){
+  if(!box.isConnected||tgState!==state)return;
+  box.replaceChildren();
+  const note=text=>{const el=document.createElement('p');el.setAttribute('role','status');el.textContent=text;box.append(el);};
+  const button=(label,action)=>{
+   const el=document.createElement('button');el.type='button';el.className='button secondary';el.textContent=label;el.disabled=!!state.busy;
+   el.onclick=action;box.append(el);
+  };
+  if(state.error)note(t[9]);
+  if(state.confirm){
+   button(t[11],()=>request('unlink'));
+   button(t[10],()=>{state.confirm=false;draw();});
+  }else if(state.challenge){
+   const code=document.createElement('input');
+   code.inputMode='numeric';code.maxLength=8;code.autocomplete='one-time-code';
+   code.setAttribute('aria-label',t[4]);code.placeholder='00000000';
+   note(t[4]);box.append(code);
+   button(t[5],()=>{if(/^\d{8}$/.test(code.value))request(u?'link':'login',code.value);else code.focus();});
+   button(t[10],()=>{state.challenge=null;draw();});
+  }else if(!u)button(t[0],()=>request('login'));
+  else if(state.linked===undefined)button('Telegram · '+t[3],()=>request('status'));
+  else if(state.linked){note(t[7]);preferences();button(t[2],()=>{state.confirm=true;draw();});}
+  else if(tgLaunch){note(t[6]);button(t[1],()=>request('link'));}
+  else note(t[8]);
+ }
+ function preferences(){
+  const labels=({
+   ru:'Уведомления в Telegram|Выдача началась|Нужно подтвердить новые условия|Достигнута моя цена|Собран нужный объём|Новая закупка рядом|Город или район как в объявлении|Слово в названии (необязательно)|Не чаще раза в сутки|Не чаще раза в 6 часов|Сохранить|Отключить все|Только новые события. Для доставки сохраним адрес чата в зашифрованном виде до отключения или окончания сессии.|Открой приложение из бота, чтобы включить уведомления.|Включено|Выключено|Выбери событие и укажи район для местных закупок.',
+   sv:'Aviseringar i Telegram|Uthämtning har börjat|Nya villkor att bekräfta|Mitt prismål nått|Målvolym nådd|Nytt inköp nära mig|Stad eller område som i annonsen|Ord i rubriken (valfritt)|Högst en gång per dygn|Högst var sjätte timme|Spara|Stäng av alla|Bara nya händelser. Chattadressen lagras krypterad tills du stänger av eller sessionen tar slut.|Öppna appen från boten för att aktivera.|På|Av|Välj händelse och ange område för lokala inköp.'
+  })[lang()]||'Telegram alerts|Pickup started|New terms to confirm|My target price reached|Target volume reached|New purchase nearby|City or area as listed|Title keyword (optional)|At most once daily|At most every 6 hours|Save|Turn off all|New events only. The chat address is encrypted until disabled or the session ends.|Open from the bot to enable alerts.|On|Off|Select an event and enter an area for local purchases.';
+  const l=labels.split('|'),pref=state.alerts;
+  const panel=document.createElement('details');
+  panel.dataset.tgAlerts='';box.append(panel);
+  const title=document.createElement('summary');title.textContent=l[0]+' · '+l[pref?14:15];panel.append(title);
+  function field(el,label){
+   const line=document.createElement('label');
+   line.style.display='block';el.disabled=!!state.busy;
+   line.append(el,' '+label);panel.append(line);
+  }
+  function action(i,fn){
+   const el=document.createElement('button');el.className='button secondary';el.type='button';
+   el.textContent=l[i];el.disabled=!!state.busy;el.onclick=fn;panel.append(el);
+  }
+  if(tgLaunch){
+   const keys=['pickup','terms','price','volume','near'];
+   const toggles=keys.map((key,i)=>{
+    const el=document.createElement('input');el.type='checkbox';el.checked=!!pref?.types.includes(key);
+    el.value=key;field(el,l[i+1]);return el;
+   });
+   const inputs=['place','word'].map((k,i)=>{
+    const el=document.createElement('input');el.type='text';el.placeholder=l[6+i];el.setAttribute('aria-label',el.placeholder);
+    el.maxLength=i?60:80;el.style.maxWidth='100%';el.value=pref?.[k]||'';panel.append(el);return el;
+   });
+   const show=()=>inputs.forEach(el=>{el.hidden=!toggles[4].checked;});
+   toggles[4].onchange=show;show();
+   const freq=document.createElement('select');freq.setAttribute('aria-label',l[0]);freq.style.maxWidth='100%';
+   freq.add(new Option(l[8],'24'));freq.add(new Option(l[9],'6'));freq.value=String(pref?.hours||24);panel.append(freq);
+   const desc=document.createElement('p');desc.textContent=l[12];panel.append(desc);
+   action(10,()=>{
+    const types=toggles.filter(el=>el.checked).map(el=>el.value);
+    if(!types.length||(types.includes('near')&&inputs[0].value.trim().length<2)){desc.textContent=l[16];return;}
+    request('alerts',undefined,{types,hours:Number(freq.value),lang:lang(),place:inputs[0].value,word:inputs[1].value});
+   });
+  }else panel.append(document.createElement('br'),l[13]);
+  if(pref)action(11,()=>request('alertsOff'));
+ }
+ async function request(op,code,alerts){
+  if(state.busy||tgState!==state||guestDemo||(currentUser()?.id||'')!==owner)return;
+  state.busy=true;state.error=false;state.confirm=false;draw();
+  try{
+   const proof=['login','link','alerts'].includes(op)?{initData:tgLaunch,challenge:state.challenge||undefined,code}:{};
+   const res=await fetch('/api/network/telegram',{method:'POST',credentials:'same-origin',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000),
+    headers:{'Content-Type':'application/json',...(owner?{'X-Folkoop-Account':owner}:{})},body:JSON.stringify({op,alerts,...proof})});
+   if(!res.ok)throw Error();
+   const result=await res.json();
+   if(state!==tgState||guestDemo)return;
+   state.challenge=result.challenge;
+   if(result.ok&&op==='login'){
+    if(!await api.restore())throw Error();
+    await load();render();return;
+   }
+   if(typeof result.linked==='boolean'){state.linked=result.linked;state.alerts=result.alerts||null;}
+   if(op==='unlink')await api.restore();
+  }catch{state.challenge=null;state.error=true;}
+  finally{state.busy=false;if(state===tgState){if(box.isConnected)draw();else render();}}
+ }
+ draw();
+}
+
 const demoLocaleCopy={
  ru:{
   'Photography · neighbourhood help':'Фотография · помощь по соседству',
@@ -1685,7 +1800,21 @@ function render(){
   let accountEntry=false;try{accountEntry=sessionStorage.getItem('folkoop-entry-mode-v1')==='account';}catch{}
   const fast=neighborhood.quick(lang());
   const loginText=k=>accountEntry?(k==='login'?fast[12]:accountEntryText(k)):t(k);
-  const intro=accountEntry?'':'<p class="pilot-login-intro">'+esc(t('invite'))+'</p>';
+  const launch=globalThis.FolkoopLaunchView;
+  const entryHint=launch&&r==='together'&&!emailLink&&!codeRequested?({
+   ru:'Войди, чтобы посмотреть закупку. Участие нужно подтвердить отдельно.|Войди, чтобы сравнить цены и скидки рядом.|Показать пример с Мурой',
+   sv:'Logga in för att se inköpet. Du väljer själv om du vill delta.|Logga in för att jämföra priser och rabatter nära dig.|Visa ett exempel med Mura',
+   en:'Sign in to see the purchase. You choose whether to join.|Sign in to compare nearby prices and discounts.|See an example with Mura',
+   uk:'Увійди, щоб побачити закупівлю. Участь підтверджується окремо.|Увійди, щоб порівняти ціни та знижки поруч.|Приклад з Мурою',
+   fi:'Kirjaudu nähdäksesi yhteisoston. Osallistuminen vahvistetaan erikseen.|Kirjaudu vertailemaan lähialueen hintoja ja alennuksia.|Näytä Muran esimerkki',
+   es:'Entra para ver la compra. Tú decides si te unes.|Entra para comparar precios y descuentos cerca de ti.|Ver un ejemplo con Mura',
+   bs:'Prijavi se da vidiš kupovinu. Samostalno potvrđuješ učešće.|Prijavi se i uporedi cijene i popuste u blizini.|Primjer s Murom',
+   ar:'سجل الدخول لرؤية الشراء الجماعي. المشاركة تتطلب تأكيدًا منفصلًا.|سجل الدخول لمقارنة الأسعار والخصومات القريبة.|شاهد مثالًا مع مورا',
+   fa:'برای دیدن خرید وارد شوید. شرکت در خرید تأیید جداگانه می‌خواهد.|برای مقایسه قیمت‌ها و تخفیف‌های نزدیک وارد شوید.|مشاهده نمونه با مورا',
+   so:'Gal si aad u aragto iibka. Adiga ayaa go’aansanaya ka qaybgalka.|Gal si aad isu barbar dhigto qiimaha iyo dhimista kuu dhow.|Arag tusaale Mura la socda',
+   ku:'Ji bo dîtina kirînê têkeve. Tu bi xwe beşdariyê piştrast dikî.|Têkeve da ku bihayên nêzîk û daxistinan bidî ber hev.|Mînaka Mûra bibîne'
+  })[lang()]?.split('|'):null;
+  const intro=(entryHint?'<p data-tg-intro>'+esc(entryHint[launch==='purchase'?0:1])+'</p><button type="button" class="text-button" data-tg-example>'+esc(entryHint[2])+'</button>':'')+(accountEntry?'':'<p class="pilot-login-intro">'+esc(t('invite'))+'</p>');
   const termsUrl=lang()==='sv'?api.policy.termsUrlSv:api.policy.termsUrlEn;
   const policyBlock=`<div class="pilot-policy"><label class="checkbox policy-consent"><input type="checkbox" name="policyAccepted"${policyAccepted?' checked':''}><span>${esc(t('policyAccept'))}</span></label><p class="pilot-policy-links"><a class="text-link" target="_blank" rel="noopener noreferrer" href="${esc(termsUrl)}">${esc(t('termsLink'))}</a><span aria-hidden="true">·</span><a class="text-link" target="_blank" rel="noopener noreferrer" href="${esc(api.policy.privacyUrl)}">${esc(t('privacyLink'))}</a><span class="policy-version">v1 · 29.09.2026</span></p></div>`;
   const inviteField=`<label>${esc(t('inviteCode'))}<input name="inviteCode" autocomplete="off" minlength="0" maxlength="120" value="${esc(pilotInvite)}" aria-describedby="pilotInviteHint"></label><p id="pilotInviteHint" class="meta pilot-field-hint">${esc(fast[13])}</p>`;
@@ -1763,6 +1892,7 @@ function render(){
  if(keepProgress&&progressPane)progressPane.open=true;
  globalThis.FolkoopVolumePrices.watch();
  savings.watch();deals.watch();mountNearby(u);
+ telegramPanel(u,r);
  if(u&&!guestDemo&&r==='settings')globalThis.FolkoopNetworkProfile.mountArchive(host);
  if(u&&!guestDemo)mountProfileEditor(host.querySelector('#netProfile'));
  if(u&&!guestDemo&&api?.user()?.id===u.id)globalThis.FolkoopTaskWork?.mountFeedback?.(host,api,u.id,data,selectedCoop);
@@ -2828,7 +2958,7 @@ window.addEventListener('folkoop:guest-demo',e=>{
   // arrive after that restoration and clear the selected story/card.
   if(detail.target!=='tour')navigateNetwork(target);
   if(detail.workshop&&!globalThis.FolkoopWorkshop.isPaused())selectedCoop=globalThis.FolkoopWorkshop.ids.project;
-  if(target==='#/together'&&['need','offer'].includes(detail.focusKind))selectedCoop=data.cooperations.find(x=>x.kind===detail.focusKind)?.id||null;render();if(detail.target==='tour')window.dispatchEvent(new CustomEvent('folkoop:mura-tour-ready'));}).catch(()=>render());}else if(detail.target==='account')run(async()=>{await api?.restore?.();if(currentUser())await load();});else render();
+  if(target==='#/together'&&['need','offer'].includes(detail.focusKind))selectedCoop=data.cooperations.find(x=>x.kind===detail.focusKind)?.id||null;render();if(detail.target==='tour')window.dispatchEvent(new CustomEvent('folkoop:mura-tour-ready'));}).catch(()=>render());}else if(detail.target==='account')run(async()=>{await restoreVisit();if(currentUser())await load();});else render();
 });
 api?.onChange(()=>{globalThis.FolkoopStories.reset();documentDrafts={};documentHistories={};documentNotificationJump=null;taskBasisDrafts={};welcomeDrafts={};forYouWish='browse';forYouMode='discover';forYouSelected=null;forYouDrafts={};forYouSamples={};forYouPending={};forYouFocus=null;});
 // Refresh only a visible, idle real account. Never replace a form being edited.
@@ -2860,7 +2990,7 @@ if(emailLink){
  guestDemo=false;
  if(!emailLink.error)run(inspectPendingEmailLink);
  render();
-}else if(guestDemo)load().then(render).catch(render);else run(async()=>{await api?.restore?.();if(currentUser())await load();});
+}else if(guestDemo)load().then(render).catch(render);else run(async()=>{await restoreVisit();if(currentUser())await load();});
 })();
 
 // Presentation-only jump: existing permission-checked forms remain authoritative.

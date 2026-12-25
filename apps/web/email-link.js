@@ -2,7 +2,23 @@
 (() => {
  'use strict';
  const p=new URLSearchParams(location.hash.slice(1));
- if(!['access_token','refresh_token','error','error_code'].some(k=>p.has(k)))return;
+ // Telegram may append its own fragment. Only a public navigation hint is accepted.
+ // No identity, authentication or permission is inferred from launch parameters.
+ if(!p.has('access_token')&&!p.has('refresh_token')&&!p.has('error')&&!p.has('error_code')){
+  const entries=new URLSearchParams(location.search||'').getAll('fk_tg');
+  const target=entries.length===1?entries[0]:'';
+  const lot=/^buy_([a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12})$/i.exec(target);
+  if(entries.length||p.has('tgWebAppData')||p.has('tgWebAppVersion')){
+   const proof=p.getAll('tgWebAppData');
+   const launch=proof.length===1&&proof[0].length<=8192&&proof[0].includes('hash=')?proof[0]:null;
+   if(launch)globalThis.FolkoopTelegramLaunch=()=>{delete globalThis.FolkoopTelegramLaunch;return launch;};
+   const route=lot?'#/together/purchase/'+lot[1].toLowerCase():target==='deals'?'#/together/deals':launch?'#/together':'';
+   if(lot||target==='deals')globalThis.FolkoopLaunchView=lot?'purchase':'deals';
+   const clean=location.pathname+(route?'?intro=0'+route:'');
+   try{history.replaceState(null,'',clean);}catch{location.replace(clean);return;}
+  }
+  return;
+ }
  const now=Date.now(),seconds=Number(p.get('expires_in')),absolute=Number(p.get('expires_at'))*1000;
  const token=p.get('access_token')||'';
  const valid=!p.has('error')&&['magiclink','signup'].includes(p.get('type'))&&p.get('token_type')==='bearer'

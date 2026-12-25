@@ -1,0 +1,16 @@
+{
+  "base": "3a6c019 plus FK-TG-005",
+  "command": "node --test tests/unit/*.test.mjs tests/integration/server-session.test.mjs",
+  "exit": 0,
+  "passed": 604,
+  "browser": "Local existing shell + edited scripts, synthetic endpoints. Chromium 320 and WebKit 390. status/link/confirm/unlink and login/confirm. Exit 0.",
+  "limits": "No real accounts, live messages, native WebView, hosted D1, deployment or full build.",
+  "sha256": {
+    "server/auth/session.mjs": "55dd1b0f80dc1b69cdb7b0559ed9b011d25d4ad15323f0a4d9cf982611a92281",
+    "server/auth/telegram.mjs": "c882e2147fe44580438511e037bd90cecf4b572a8bcb1de87a50183649c79fb3",
+    "cloudflare/migrations/0002_telegram.sql": "fa78f2f68b823c5b06cc5e78b06d851745034bac4bbf8cbf7db1dfa990e8785c",
+    "apps/web/network-ui.js": "805adec96cea659162379b7811d9c8b829a94a2dce7fb88715d36c5b2a6aa52e",
+    "apps/web/email-link.js": "e913c8d71eec4bebb01dc96288693ac0ff2c104152c34e2701aa2d2af1303890",
+    "tests/integration/server-session.test.mjs": "db1d9b87f04ae80ebb228b09e51a66100a4305ef0791b2e50ef76e4c34867b89"
+  }
+}

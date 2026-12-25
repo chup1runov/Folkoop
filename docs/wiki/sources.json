@@ -94,17 +94,17 @@
       "id": "SRC-MURA-JS",
       "path": "apps/web/folkoop.js",
       "status": "source-cross-checked",
-      "checked_at": "2026-12-20",
-      "checked_scope": "FK-WEB-035. First-contact topic choices, reset and Mura story routing. Synthetic data only.",
-      "sha256": "d78a4e9ad9e544dd3635195e1c7911abbb346d8a2168e0409b7b1e98e2634581"
+      "checked_at": "2026-12-25",
+      "checked_scope": "FK-TG-008. Telegram release snapshot. Local checks, no native device acceptance.",
+      "sha256": "8f1d380786cd6b1be01ccc679c28b0a507ff753ff609487b4f91d3f780c458b0"
     },
     {
       "id": "SRC-NETWORK-UI",
       "path": "apps/web/network-ui.js",
       "status": "source-cross-checked",
-      "checked_at": "2026-12-20",
-      "checked_scope": "FK-WEB-037. Optional local in-feed digest, frequency and dismissal. Mura examples.",
-      "sha256": "15809ccedc4910ef691335315e94e66abaecd44b8221212653247c69516ddfe0"
+      "checked_at": "2026-12-25",
+      "checked_scope": "FK-TG-008. Telegram release snapshot. Local checks, no native device acceptance.",
+      "sha256": "7d87f658a525b749eae84a5d8b8842f3d6d4fd58554ec806265c0af82761aae0"
     },
     {
       "id": "SRC-MURA-CSS",
@@ -214,9 +214,9 @@
       "id": "SRC-SERVER-SESSION",
       "path": "server/auth/session.mjs",
       "status": "source-cross-checked",
-      "checked_at": "2026-12-20",
-      "checked_scope": "FK-WEB-031. Session ownership, sign-in retry, checked profile write. Local synthetic tests, no hosted sign-in. Earlier scope retained in Git history.",
-      "sha256": "2d79868c5e62ddfca45a7d3d65ce468d300d3dc89eec3167008a6f977d8fcbb3"
+      "checked_at": "2026-12-25",
+      "checked_scope": "FK-TG-008. Telegram release snapshot. Local checks, no native device acceptance.",
+      "sha256": "351c560e78eefc3c3353800ecf20c349951693ba3652556cbc239fb63818dfa5"
     },
     {
       "id": "SRC-STAB003-RESULTS",
@@ -230,9 +230,9 @@
       "id": "SRC-NETWORK-CLIENT",
       "path": "apps/web/network-client.js",
       "status": "source-cross-checked",
-      "checked_at": "2026-12-20",
-      "checked_scope": "FK-WEB-031. Session ownership, sign-in retry, checked profile write. Local synthetic tests, no hosted sign-in. Earlier scope retained in Git history.",
-      "sha256": "94920f134d6a3e8e735159af575748218f5085b4f3519976feeb85369060e66a"
+      "checked_at": "2026-12-25",
+      "checked_scope": "FK-TG-008. Telegram release snapshot. Local checks, no native device acceptance.",
+      "sha256": "f0ef5c4d8e2f260a206412c533d885337a78622c36abdff3ba3700a4cba86343"
     },
     {
       "id": "SRC-FOR-YOU-LOOP",

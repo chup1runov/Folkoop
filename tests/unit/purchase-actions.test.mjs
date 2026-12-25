@@ -111,3 +111,8 @@ test('missing watch data still permits estimates, pending alerts are private and
  assert.match(A.inbox({...a,overview:true}),/Price reached 31.99 SEK/);
  assert.equal(A.render({...a,now:now+60000}),'');
 });
+test('Telegram invites carry only the lot UUID, no user or tracking data',()=>{
+ const id='12345678-1234-4123-a123-123456789abc';
+ assert.equal(A.telegramInvite(id),'https://t.me/folkoopbot?start=buy_'+id);
+ assert.equal(A.telegramInvite(id+'&token=private'),'');
+});

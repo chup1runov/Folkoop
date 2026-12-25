@@ -1,0 +1,9 @@
+{
+  "base": "dc41024",
+  "checks": [
+    "node --test tests/unit/telegram*.test.mjs tests/unit/purchase-actions.test.mjs: 20 passed exit 0",
+    "Local Chromium 320 and WebKit 390 anonymous entry and Mura, exit 0",
+    "Temporary test-database-native.mjs adapter replacing feed and invite URLs with buildReply route, synthetic auth, 67 baseline migrations, 32 SQL suites, 9 concurrent cases, both engines exit 0"
+  ],
+  "limits": "No real Telegram, deployment, external messages or hosted accounts. Concurrent action_links excluded."
+}
