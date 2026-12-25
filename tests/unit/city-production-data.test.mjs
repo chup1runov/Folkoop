@@ -63,3 +63,18 @@ test('temporary outages can package an explicit failure, never an empty or relab
   await assert.rejects(validateCityData(dir,{allowOutage:true}),/INVALID_FEED/);
  }finally{await rm(dir,{recursive:true,force:true});}
 });
+
+test('known upstream drift is isolated only for production and never served as an empty result',async()=>{
+ const {collectSource}=await import('../../scripts/sources/write-source.mjs');
+ const {isOutage}=await import('../../scripts/build/city-data.mjs');
+ const fail=message=>async()=>{throw Error(message);};
+ for(const [i,code] of [[0,'INVALID_DECISION_FEED'],[1,'OPEN_PLANS_PARSE_MISMATCH']]){
+  const source=CITY_FEEDS[i],recover=()=>assert.fail('never reuse a snapshot for parser drift');
+  await assert.rejects(collectSource(source,fail(code),recover),new RegExp(code));
+  const marker=await collectSource(source,fail(code),recover,true);
+  assert.ok(isOutage(marker,source));
+  assert.ok(!isOutage({...marker,items:[]},source));
+  assert.ok(!isOutage(marker,CITY_FEEDS[1-i]));
+  await assert.rejects(collectSource(source,fail('unexpected'),recover,true),/unexpected/);
+ }
+});

@@ -253,7 +253,7 @@ export async function fetchOpenPlans(send = fetchBounded, today = stockholmDate(
 
   const projects = openProjects(await fetchPage(FILTERED_URL, send));
   // A filter containing only closed cards is ambiguous unless the city confirms each deadline.
-  requirePlan(projects.some(p => p.marked));
+  const allUnmarked = !projects.some(p => p.marked);
   const items = [];
   for (let i = 0; i < projects.length; i += 4) {
     const batch = await Promise.allSettled(projects.slice(i, i + 4).map(async ({marked, ...project}) => {
@@ -265,7 +265,7 @@ export async function fetchOpenPlans(send = fetchBounded, today = stockholmDate(
       requirePlan(heading && textFromHtml(heading[1]) === project.title);
       const text = textFromHtml(html);
       requirePlan(!/öppen för synpunkter/i.test(text));
-      if (/lämna skriftliga synpunkter/i.test(text)) requirePlan(writtenDeadline(text) < today);
+      if (allUnmarked || /lämna skriftliga synpunkter/i.test(text)) requirePlan(writtenDeadline(text) < today);
       return null;
     }));
     for (const result of batch) {

@@ -133,3 +133,13 @@ test('unmarked details with expired written periods do not poison other open pla
   assert.equal(errors.length,1);
   assert.deepEqual(onlyChecked.map(x=>x.title),['Exempel 1']);
 });
+
+test('all unmarked projects need independent proof of expiration, including the last day',async()=>{
+ const list=grid(card(2).replace('Öppen för synpunkter',''),1);
+ const closed=second.replace('<h2>Öppen för synpunkter</h2>','');
+ const read=(page,today='2099-12-16')=>fetchOpenPlans(source({list,page}),today);
+ assert.deepEqual(await read(closed),[]);
+ await assert.rejects(read(closed,'2099-12-15'),/OPEN_PLANS_PARSE_MISMATCH/);
+ await assert.rejects(read('<h1>Exempel 2</h1>'),/OPEN_PLANS_PARSE_MISMATCH/);
+ await assert.rejects(read(second),/OPEN_PLANS_PARSE_MISMATCH/);
+});

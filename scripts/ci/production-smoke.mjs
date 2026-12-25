@@ -1,4 +1,4 @@
-import {CITY_FEEDS,validateCityFeed} from '../build/city-data.mjs';
+import {CITY_FEEDS,validateCityFeed,isOutage} from '../build/city-data.mjs';
 import assert from 'node:assert/strict';
 
 const base=(process.env.FOLKOOP_PRODUCTION_URL||'https://chup1runov.github.io/Folkoop/').replace(/\/?$/,'/');
@@ -42,6 +42,11 @@ for(const source of CITY_FEEDS){
  const response=await fetch(new URL('data/'+source.file,base),{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
  assert.equal(response.status,200,source.file);
  assert.match(response.headers.get('content-type')||'',/\bjson\b/i,source.file+': must be JSON, not SPA fallback');
- validateCityFeed(await response.json(),source);
+ const payload=await response.json();
+ if(isOutage(payload,source)){
+  console.warn('::warning::City source unavailable: '+source.file);
+  continue;
+ }
+ validateCityFeed(payload,source);
 }
 console.log('Production smoke passed: FOLKOOP '+expected+' at '+base);

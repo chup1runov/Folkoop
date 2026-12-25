@@ -30,9 +30,9 @@
       "id": "SRC-UNIFICATION",
       "path": "docs/UNIFICATION.md",
       "status": "accepted-decision",
-      "checked_at": "2026-10-29",
-      "checked_scope": "Full current and historical identity policy",
-      "sha256": "10bce24532774c852c258e4918e23a090001d70201b17489df5add31e727d9b9"
+      "checked_at": "2026-12-25",
+      "checked_scope": "Identity and Center scope including GöteForum and HAÓS, not implementation",
+      "sha256": "21d80ddb3bb0542896e6d12bd8f9c81933f37abf52a71095a66dec01387081c7"
     },
     {
       "id": "SRC-SDCF",
@@ -310,9 +310,9 @@
       "id": "SRC-CITY-PLANS",
       "path": "scripts/sources/goteborg-source.mjs",
       "status": "source-tested",
-      "checked_at": "2026-12-20",
-      "checked_scope": "FK-WEB-030 · Göteborg card markers, written deadlines, incomplete results",
-      "sha256": "fb17907ef13f456281087ecf3b2101a07b77d1eeae6925080cb895193601891c"
+      "checked_at": "2026-12-25",
+      "checked_scope": "FK-CI-003. All-closed consultations and explicit City outage contract.",
+      "sha256": "c84450a556fc1f34a318ba435743eb3077b555a0b25b81d3fccd76d76dba9df0"
     },
     {
       "id": "SRC-CITY-DECISIONS",
@@ -341,10 +341,10 @@
     {
       "id": "SRC-CI-SMOKE",
       "path": "scripts/ci/production-smoke.mjs",
-      "checked_at": "2026-12-20",
+      "checked_at": "2026-12-25",
       "status": "source-reviewed",
-      "checked_scope": "FK-CI-002. Public release, worker, guide, City and host-specific build checks.",
-      "sha256": "1c176e48b3f2f3663c7e3c00f4aa582952d9da8cb194b76d91a0acccc4439a21"
+      "checked_scope": "FK-CI-003. All-closed consultations and explicit City outage contract.",
+      "sha256": "bdf2c18a688a9254ac30d7ede0fad67c67c7995a729b6f8cbf32be681e3af262"
     },
     {
       "id": "SRC-CI-ARCHIVE",
