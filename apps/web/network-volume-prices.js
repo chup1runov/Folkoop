@@ -262,3 +262,77 @@ globalThis.addEventListener?.('pageshow',watch);
 globalThis.document?.addEventListener?.('visibilitychange',watch);
 globalThis.FolkoopVolumePrices=Object.freeze({valid,rate,schedule,model,render,watch,order,units,cents,terms:lang=>(copy[lang]||copy.en).split('|')});
 })();
+
+// One simulation for the signed-in purchase and the opt-in guest projection.
+// Quantities stay in thousandths. Quote rounds goods and delivery separately.
+(()=>{
+'use strict';
+const labels={
+ ru:'Рассчитать долю|Сейчас|При скидке|Показывать гостям цены, условия, срок и общий объём с обновлениями|Условия изменились или недоступны',
+ en:'Estimate my share|Now|At discount|Show guests prices, terms, deadline and live group volume|Terms changed or unavailable',
+ sv:'Beräkna min andel|Nu|Med rabatt|Visa gäster priser, villkor, tidsgräns och aktuell gruppvolym|Villkoren ändrades eller saknas',
+ uk:'Розрахувати частку|Зараз|Зі знижкою|Показувати гостям ціни, умови, термін і поточний обсяг|Умови змінилися або недоступні',
+ fi:'Laske osuuteni|Nyt|Alennuksella|Näytä vieraille hinnat, ehdot, määräaika ja päivittyvä määrä|Ehdot muuttuivat tai puuttuvat',
+ bs:'Izračunaj udio|Sada|Uz popust|Prikaži gostima cijene, uslove, rok i trenutnu količinu|Uslovi promijenjeni ili nedostupni',
+ es:'Calcular mi parte|Ahora|Con descuento|Mostrar a visitantes precios, condiciones, plazo y volumen actualizado|Condiciones cambiadas o no disponibles',
+ ar:'احسب حصتي|الآن|مع الخصم|عرض الأسعار والشروط والموعد والكمية المحدثة للزوار|الشروط تغيرت أو غير متاحة',
+ fa:'محاسبه سهم|اکنون|با تخفیف|نمایش قیمت، شرایط، مهلت و حجم به‌روز به مهمانان|شرایط تغییر کرده یا موجود نیست',
+ so:'Xisaabi qaybtayda|Hadda|Qiimo dhimis|Tus martida qiimaha, shuruudaha, waqtiga iyo tirada hadda|Shuruuduhu way is beddeleen ama lama heli karo',
+ ku:'Para min hesab bike|Niha|Bi daxistinê|Biha, şert, dem û qebareya nû ji mêvanan re nîşan bide|Şert guherîn an tune ne'
+};
+const words=lang=>(labels[lang]||labels.en).split('|');
+const V=globalThis.FolkoopVolumePrices;
+function calculate(o,volume,mine,input,mode){
+ const q=V.units(String(input).trim().replace(',','.'));
+ if(!V.valid(o)||!q||!Number.isSafeInteger(volume)||!Number.isSafeInteger(mine)||mine<0||volume<mine||
+    !['pickup','delivery'].includes(mode)||![mode,'both'].includes(o.delivery_mode))return null;
+ const group=volume-mine+q;
+ if(!Number.isSafeInteger(group)||group>1e12||o.available_quantity!==null&&group>V.units(o.available_quantity))return null;
+ const min=V.units(o.min_quantity);
+ if(group<min)return {group,minimum:min-group};
+ const next=(o.price_tiers||[]).map(t=>V.units(t.min_quantity)).find(n=>n>group);
+ const quote=globalThis.FolkoopPurchaseJourney.quote;
+ const current=quote(o,group,q,mode),future=next?quote(o,next,q,mode):null;
+ if(!current||next&&!future)return null;
+ return {group,current,future,next,gap:next?next-group:0,saving:future?current.cents-future.cents:0};
+}
+function render(o,volume,mine,unit,lang,until){
+ const e=globalThis.FolkoopCore.escape,t=words(lang),c=globalThis.FolkoopPurchaseComparison.terms(lang);
+ const modes=o.delivery_mode==='both'?['delivery','pickup']:[o.delivery_mode];
+ const raw=JSON.stringify({o:{unit_price:o.unit_price,min_quantity:o.min_quantity,available_quantity:o.available_quantity,delivery_mode:o.delivery_mode,delivery_fee:o.delivery_fee,currency:o.currency,price_tiers:o.price_tiers},volume,mine,unit,lang,until});
+ return '<details class="volume-card share-calc" data-share-calc="'+e(raw)+'"><summary>'+e(t[0])+'</summary><div class="editor"><label>'+e(c[11])+' · '+e(unit)+
+ '<input type="text" inputmode="decimal" maxlength="14" value="'+(mine?mine/1000:1)+'"></label><label>'+e(c[8])+'<select>'+modes.map(m=>'<option value="'+m+'">'+e(c[m==='delivery'?8:7])+'</option>').join('')+
+ '</select></label><output aria-live="polite"></output><small>'+e(c[19])+' '+e(V.terms(lang)[8])+'</small></div></details>';
+}
+function update(box){
+ const {o,volume,mine,unit,lang,until}=JSON.parse(box.dataset.shareCalc);
+ const input=box.querySelector('input');
+ const result=calculate(o,volume,mine,input.value,box.querySelector('select').value);
+ input.setAttribute('aria-invalid',String(!result));
+ const t=words(lang),c=globalThis.FolkoopPurchaseComparison.terms(lang),v=V.terms(lang);
+ const n=new Intl.NumberFormat(lang),money=x=>n.format(x/100)+' '+o.currency,qty=x=>n.format(x/1000)+' '+unit;
+ const rows=[],out=box.querySelector('output');
+ if((until&&Date.now()>=until)||globalThis.navigator?.onLine===false)rows.push(c[21]);
+ else if(!result)rows.push(c[11]+' · '+(o.available_quantity===null?'—':c[13]+' '+qty(V.units(o.available_quantity))));
+ else{
+  rows.push(c[14]+' · '+qty(result.group));
+  if(result.minimum)rows.push(c[12]+' · '+v[1]+' '+qty(result.minimum));
+  else{
+   rows.push(t[1]+' · '+money(result.current.cents)+' ('+c[6]+' '+money(result.current.delivery)+')');
+   if(result.future)rows.push(v[1]+' '+qty(result.gap)+' → '+qty(result.next),t[2]+' · '+money(result.future.cents)+' ('+c[6]+' '+money(result.future.delivery)+')',v[2]+' · '+money(result.saving));
+   else if(o.price_tiers?.length)rows.push(v[5]);
+  }
+ }
+ out.textContent=rows.join('\n');
+ clearTimeout(box.shareExpiry);
+ if(until>Date.now())box.shareExpiry=setTimeout(()=>{if(box.isConnected&&box.open)update(box);},until-Date.now()+1);
+}
+for(const type of ['toggle','input','change'])globalThis.document?.addEventListener?.(type,event=>{
+ const box=event.target.closest?.('[data-share-calc]');
+ if(box?.open)update(box);
+},true);
+for(const event of ['offline','pageshow'])globalThis.addEventListener?.(event,()=>{
+ globalThis.document?.querySelectorAll?.('[data-share-calc][open]').forEach(update);
+});
+globalThis.FolkoopShareCalc=Object.freeze({calculate,render,words});
+})();

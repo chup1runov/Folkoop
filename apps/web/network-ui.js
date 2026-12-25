@@ -1490,6 +1490,10 @@ function renderCooperation(u,r){
   if(member&&coop.kind==='purchase'){
    const context={coop,data,user:u,member,demo:guestDemo,language:lang(),escape:esc};
    html+=globalThis.FolkoopVolumePrices.render(context)+priceActions.render(context);
+   if(!guestDemo&&globalThis.FolkoopShareCalc){
+    const pricing=globalThis.FolkoopVolumePrices.model(context,true);
+    if(pricing?.stage==='offer_selected')html+=globalThis.FolkoopShareCalc.render(pricing.o,pricing.volume,pricing.mine,coop.unit,lang(),pricing.until);
+   }
   }
   if(member&&['project','purchase'].includes(coop.kind)&&(!guestDemo||coop.kind==='purchase'||coop.id===MEETING_PROJECT))html+=globalThis.FolkoopSharedProgress.render({coop,data,user:u,members,demo:guestDemo,demoMeeting:guestDemo&&coop.id===MEETING_PROJECT,name:id=>coopProfile(id)?.name||ct('noProfile'),online:navigator.onLine});
   if(coop.kind==='purchase')html+=globalThis.FolkoopPurchaseJourney.render({coop,data,user:u,member,escape:esc,language:lang(),lifecycleText:lt,formatWhen,name:id=>coopProfile(id)?.name||ct('noProfile'),demo:guestDemo});

@@ -287,6 +287,7 @@ function client(value,{transport=globalThis.fetch?.bind(globalThis),clock=Date.n
   withdrawStory(story){return rpc('fk_withdraw_story',{p_story:id(story)});},
   reportStory(story){return rpc('fk_report_story',{p_story:id(story),p_reason:'other'});},
   readAction(p_token){return request('/rest/v1/rpc/fk_read_action',{auth:false,method:'POST',body:{p_token}});},
+  sharePurchase(p_id,p_expected,p_headline,p_invitation,p_preview){return rpc('fk_share_purchase',{p_id,p_expected,p_headline,p_invitation,p_preview});},
   manageAction(p_id,p_op,p_expected,p_headline,p_invitation){return rpc('fk_manage_action',{p_id,p_op,p_expected,p_headline,p_invitation});},
   publicPage(uid){return request('/rest/v1/fk_public_pages?select=id,content&id=eq.'+id(uid)+'&limit=1',{auth:false});},
   myPublicPage(){return rpc('fk_my_public_page');},

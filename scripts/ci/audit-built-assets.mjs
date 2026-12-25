@@ -2,7 +2,7 @@ import {access,readFile,readdir} from 'node:fs/promises';
 import {join} from 'node:path';
 
 const ROOT='_site';
-const HTML=['index.html','city.html','auth-callback.html'];
+const HTML=['index.html','city.html','action.html','auth-callback.html'];
 
 function localAssetRefs(html){
   const refs=[];
