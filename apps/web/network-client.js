@@ -286,6 +286,8 @@ function client(value,{transport=globalThis.fetch?.bind(globalThis),clock=Date.n
   publishStory(v){if(!['teal','plum','blue'].includes(v.tone)||!['network','project'].includes(v.audience)||v.audience==='project'&&!v.cooperation)throw fail('INVALID_INPUT');return rpc('fk_publish_story',{p_id:id(v.id),p_body:text(v.body,500,1),p_tone:v.tone,p_audience:v.audience,p_cooperation:v.cooperation?id(v.cooperation):null});},
   withdrawStory(story){return rpc('fk_withdraw_story',{p_story:id(story)});},
   reportStory(story){return rpc('fk_report_story',{p_story:id(story),p_reason:'other'});},
+  readAction(p_token){return request('/rest/v1/rpc/fk_read_action',{auth:false,method:'POST',body:{p_token}});},
+  manageAction(p_id,p_op,p_expected,p_headline,p_invitation){return rpc('fk_manage_action',{p_id,p_op,p_expected,p_headline,p_invitation});},
   publicPage(uid){return request('/rest/v1/fk_public_pages?select=id,content&id=eq.'+id(uid)+'&limit=1',{auth:false});},
   myPublicPage(){return rpc('fk_my_public_page');},
   savePublicPage(p){return rpc('fk_save_public_page',{p_revision:integer(p.revision,0,2147483646),p_published:bool(p.published),p_content:p.content,p_visible:p.visible});},

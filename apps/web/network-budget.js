@@ -323,5 +323,5 @@ function renderPolicyInbox({snapshot:s,name,demo=false}){
  }
  return html+(s.rows.length?'':`<p>${tx(14)}</p>`)+'</section>';
 }
-globalThis.FolkoopBudget=Object.freeze({contributionTermsState,renderOverview,overviewModel,render,text,amount,totals,renderInbox,noticeText,renderMeeting,meetingText,renderPolicyInbox,policyChanges});
+globalThis.FolkoopBudget=Object.freeze({fmt,contributionTermsState,renderOverview,overviewModel,render,text,amount,totals,renderInbox,noticeText,renderMeeting,meetingText,renderPolicyInbox,policyChanges});
 })();

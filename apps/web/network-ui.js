@@ -11,7 +11,9 @@ const muraGuestCopy={
  ru:{base:{profile:'Мура',listed:'Меня можно найти в «Людях»',groups:'Сообщества Муры',desc:'Места, куда я возвращаюсь, потому что там пересекаются люди, интересы и реальные дела.',directory:'Люди вокруг Муры',own:'Мура',out:'Выйти из аккаунта Муры',by:'От',empty:'Сейчас здесь ничего нет.'},chat:{messagesTitle:'Переписки Муры',messagesDesc:'Личные разговоры, группы и рабочие чаты — каждый связан с чем-то, что происходит в моей жизни.',conversation:'Мои разговоры',direct:'Личная переписка',groupChat:'Групповой чат',membersList:'Кто в этом разговоре',notEncrypted:'',you:'Мура',noPeople:'Сейчас здесь нет нового разговора.'},coop:{togetherTitle:'Вместе',projectsTitle:'Проекты Муры',networkDesc:'Что мне нужно, чем я могу помочь, чем мы делимся и что делаем вместе.',projectDesc:'Идеи, которые уже обросли людьми, задачами, обновлениями и рабочими чатами.',localBelow:'',memberOnly:'Я пока не участвую в этом деле.'},offer:{offerHelp:'Здесь мы сравниваем условия и договариваемся. Оплата и сам заказ происходят вне FOLKOOP.',notOrder:'Выбранный вариант — общий ориентир для группы; оплата и оформление заказа остаются вне FOLKOOP.'},activity:{activity:'Что изменилось',notifications:'Последние изменения',workChat:'Чат проекта',linkedChat:'Связан с этим проектом',managedChat:'',unread:'непрочитано',noActivity:'Пока без новых событий.',recentActivity:'Последние изменения',openActivity:'Открыть'},home:{demoBadge:'Мура · Göteborg',demoText:'Это аккаунт Муры. Здесь можно всё исследовать; изменения просто отключены.',demoExit:'Выйти из аккаунта Муры'}},
  sv:{base:{profile:'Mura',listed:'Jag går att hitta under Människor',groups:'Muras gemenskaper',desc:'Platser jag återkommer till eftersom människor, intressen och praktiska saker möts där.',directory:'Människor runt Mura',own:'Mura',out:'Lämna Muras konto',by:'Från',empty:'Här finns inget just nu.'},chat:{messagesTitle:'Muras samtal',messagesDesc:'Personliga samtal, grupper och arbetschattar — alla kopplade till något som händer i mitt liv.',conversation:'Mina samtal',direct:'Direkt',groupChat:'Gruppchatt',membersList:'Personer i samtalet',notEncrypted:'',you:'Mura',noPeople:'Ingen ny konversation här just nu.'},coop:{togetherTitle:'Tillsammans',projectsTitle:'Muras projekt',networkDesc:'Det jag behöver, kan erbjuda, delar med andra och gör tillsammans.',projectDesc:'Idéer som redan har människor, uppgifter, uppdateringar och en arbetschatt omkring sig.',localBelow:'',memberOnly:'Jag är inte med i den här ännu.'},offer:{offerHelp:'Här jämför vi villkor och samordnar. Betalning och själva beställningen sker utanför FOLKOOP.',notOrder:'Det valda alternativet är gruppens gemensamma referens; betalning och beställning sker utanför FOLKOOP.'},activity:{activity:'Vad som ändrats',notifications:'Senaste ändringar',workChat:'Projektchatt',linkedChat:'Kopplad till projektet',managedChat:'',unread:'oläst',noActivity:'Inga nya händelser ännu.',recentActivity:'Senaste ändringar',openActivity:'Öppna'},home:{demoBadge:'Mura · Göteborg',demoText:'Det här är Muras konto. Utforska fritt; ändringar är bara avstängda.',demoExit:'Lämna Muras konto'}}
 };
+const actionLinks=globalThis.FolkoopLinks;
 let api,configError=false;try{api=FolkoopNetwork.client(globalThis.FolkoopNetworkConfig);}catch{configError=true;}
+if(api)actionLinks?.bind(host,api);
 const chatCopy={
  en:{messagesTitle:'Messages',messagesDesc:'Direct and group conversations for pilot participants. Messages are stored on the server, use manual refresh and are not end-to-end encrypted.',direct:'Direct conversation',startDirect:'Start conversation',choosePerson:'Choose a person',groupChat:'Group conversation',newGroupChat:'Create group conversation',groupTitle:'Conversation name',chooseMembers:'Invite people',invitations:'Invitations',accept:'Accept',decline:'Decline',conversation:'Conversation',sendMessage:'Send',message:'Message',noChats:'No conversations yet.',backChats:'All conversations',invite:'Invite',leaveChat:'Leave conversation',deleteChat:'Delete group conversation',removeMember:'Remove',membersList:'Participants',manual:'Refresh',notEncrypted:'Manual refresh · not end-to-end encrypted',you:'You',reportMessage:'Report message',deletedMessage:'Message deleted.',invitePending:'Invitation pending',noPeople:'No discoverable pilot profiles are available yet.'},
  ru:{messagesTitle:'Сообщения',messagesDesc:'Личные и групповые разговоры участников пилота. Сообщения хранятся на сервере, обновляются вручную и пока не имеют сквозного шифрования.',direct:'Личный разговор',startDirect:'Начать разговор',choosePerson:'Выбери человека',groupChat:'Групповой разговор',newGroupChat:'Создать групповой разговор',groupTitle:'Название разговора',chooseMembers:'Пригласить людей',invitations:'Приглашения',accept:'Принять',decline:'Отклонить',conversation:'Разговор',sendMessage:'Отправить',message:'Сообщение',noChats:'Разговоров пока нет.',backChats:'Все разговоры',invite:'Пригласить',leaveChat:'Выйти из разговора',deleteChat:'Удалить групповой разговор',removeMember:'Удалить',membersList:'Участники',manual:'Обновить',notEncrypted:'Ручное обновление · без сквозного шифрования',you:'Ты',reportMessage:'Пожаловаться на сообщение',deletedMessage:'Сообщение удалено.',invitePending:'Ожидает ответа',noPeople:'Пока нет доступных для поиска участников пилота.'},
@@ -1447,7 +1449,10 @@ function renderCooperation(u,r){
   const sum=coop.kind==='purchase'?globalThis.FolkoopPurchaseJourney.quantityTotal(data.commitments):0;
   const openTasks=data.projectTasks.filter(x=>x.status!=='done');
   const doneTasks=data.projectTasks.filter(x=>x.status==='done');
-  const myNextTask=coop.kind==='project'?openTasks.find(x=>x.assignee_id===u.id)||openTasks[0]:null;
+  const myNextTask=coop.kind!=='project'?null:guestDemo||!actionLinks
+   ?openTasks.find(x=>x.assignee_id===u.id)||openTasks[0]
+   :actionLinks.nextTask(openTasks,u.id,data.profile?.skills);
+  const skillMatch=!guestDemo&&myNextTask&&actionLinks?.match(data.profile?.skills,myNextTask.title);
   // Mirror the database's frozen round. Editing a pledge here would discard its agreed basis.
   const frozen=coop.kind==='purchase'&&!['collecting','offer_selected'].includes(data.purchaseProcess?.[0]?.stage||'collecting');
   const stageHidden=coop.kind==='purchase'&&!member&&!data.purchaseProcess?.[0]?.stage;
@@ -1472,6 +1477,10 @@ function renderCooperation(u,r){
   const lotInfo=coop.kind==='purchase'&&member;
   const description=`<p class="coop-summary-description" style="white-space:pre-wrap">${esc(coop.description)}</p>`;
   html+=`<article class="card coop-summary${coop.kind==='purchase'&&member?' lot-overview':''}">${lotInfo?'':badges}<h2>${neighborhood.storyPhoto(guestDemo,coop.id)}<span>${esc(coop.title)}${storyResult(coop)}</span></h2>${lotInfo?`<span class="lot-state">${esc([statusLabel(coop.status),coop.location_text].filter(Boolean).join(' · '))}</span>`:description}${coop.kind==='purchase'?`<details class="lot-members"><summary>${lotInfo?esc(ct('description'))+' · ':''}${esc(ct('members'))} · ${members.length}${unreadActivity?' · '+esc(at('unread'))+' '+esc(String(unreadActivity)):''}</summary>`:''}${lotInfo?badges+description:''}<div class="coop-summary-stats"><span><strong>${esc(String(members.length))}</strong><small>${esc(ct('members'))}</small></span>${coop.kind==='project'?`<span><strong>${esc(String(openTasks.length))}</strong><small>${esc(ct('todo'))}</small></span><span><strong>${esc(String(doneTasks.length))}</strong><small>${esc(ct('done'))}</small></span>`:coop.kind==='purchase'?`<span><strong>${esc(String(sum))} / ${esc(String(coop.target_quantity))}</strong><small>${esc(globalThis.FolkoopPurchaseComparison.terms(lang())[1])} · ${esc(coop.unit)}</small></span>`:`<span><strong>${esc(String(data.coopUpdates.length))}</strong><small>${esc(ct('updates'))}</small></span>`}${unreadActivity?`<span><strong>${esc(String(unreadActivity))}</strong><small>${esc(at('unread'))}</small></span>`:''}</div>${coop.kind==='purchase'?'</details>':''}${!member&&!frozen&&['open','active'].includes(coop.status)?`<div class="actions">${stageHidden?`<button class="button secondary" type="button" data-coop="join" data-id="${esc(coop.id)}">${esc(globalThis.FolkoopPurchaseJourney.joinLabel(lang()))}</button>`:cbtn('join','join',coop.id)}</div>`:''}</article>`;
+  if(actionLinks&&!guestDemo&&['project','purchase'].includes(coop.kind)&&['open','active'].includes(coop.status)){
+   if(member)html+=actionLinks.focus({coop,data,owner,user:u.id,sum,openTasks,frozen,esc,ct,ht,ot});
+   if(owner)html+=actionLinks.editor(coop,ct);
+  }
   if(['need','offer','resource'].includes(coop.kind)){
    html+=globalThis.FolkoopDiscovery.renderPeers({coop,items:data.cooperations,blocks:data.blocks,
     hidden:globalThis.FolkoopDiscovery.read(u.id,guestDemo).hidden,kindLabel,
@@ -1490,7 +1499,7 @@ function renderCooperation(u,r){
    const comparison=globalThis.FolkoopPurchaseComparison.render(args);
    if(comparison)html+=coopDisclosure('compare',globalThis.FolkoopPurchaseComparison.label(lang()),'',comparison);
   }
-  if(myNextTask&&!(guestDemo&&coop.id===MEETING_PROJECT))html+=`<aside class="coop-next-step"><span class="eyebrow">${esc(ht('nextStep'))}</span><strong>${esc(myNextTask.title)}</strong>${myNextTask.details?`<p>${esc(myNextTask.details)}</p>`:''}<button type="button" class="button" data-shared-step="tasks" data-focus-next-task>${esc(ct('tasks'))} ${neighborhood.glyph('arrow')}</button></aside>`;
+  if(myNextTask&&!(guestDemo&&coop.id===MEETING_PROJECT))html+=`<aside class="coop-next-step"><span class="eyebrow">${esc(ht('nextStep'))}</span><strong>${esc(myNextTask.title)}</strong>${skillMatch?`<small class="badge">${esc(actionLinks.words()[6])} · ${esc(skillMatch)}</small>`:''}${myNextTask.details?`<p>${esc(myNextTask.details)}</p>`:''}<button type="button" class="button" data-shared-step="tasks" data-focus-next-task>${esc(ct('tasks'))} ${neighborhood.glyph('arrow')}</button></aside>`;
   if(!guestDemo&&member&&coop.kind==='project')html+=globalThis.FolkoopDecisions.renderOverview({coop,decisions:data.decisions,meeting:data.meeting,tasks:data.projectTasks,members,name:id=>coopProfile(id)?.name||ct('noProfile'),loadedAt:data.loadedAt,online:navigator.onLine,taskBases:data.taskBases});
   if(!guestDemo&&member&&coop.kind==='project')html+=globalThis.FolkoopDecisions.renderProgress({coop,user:u,tasks:data.projectTasks,taskBases:data.taskBases,roomRequests:data.roomRequests,roomRequestsError:data.roomRequestsError,resources:data.cooperations,meeting:data.meeting,loadedAt:data.loadedAt,online:navigator.onLine,name:id=>coopProfile(id)?.name||ct('noProfile')});
   if(!guestDemo&&member&&coop.kind==='project')html+=globalThis.FolkoopBudget.renderOverview({coop,snapshot:data.projectBudget,name:id=>coopProfile(id)?.name||ct('noProfile')});
@@ -1582,6 +1591,7 @@ function renderCooperation(u,r){
    return html;
   }
  }
+ if(projectMode&&!guestDemo&&actionLinks)html+=actionLinks.organizer(data,u.id,esc,ct);
  const kind=projectMode?'project':coopDraft.kind;
  const needs=!projectMode&&!guestDemo?globalThis.FolkoopNeeds.template():'';
  const rawListView=projectMode?currentSubsection('projects'):'',view=guestDemo&&rawListView==='projects-mine'?'projects-overview':rawListView;
@@ -1695,7 +1705,10 @@ function render(){
  }
  else if(r==='home'||r==='me'){html=profileDomain.render(u,{profileDraft,guestDemo})+savings.link(lang())+(guestDemo?`<details class="for-you-demo" data-home-section="for-you"><summary>✦ ${esc(globalThis.FolkoopForYou.text(0))}</summary>${renderForYou(u)}</details>`+muraHomeDomain.render(u,{compact:true}):globalThis.FolkoopPublicProfile.editor(u.id,publicPageDraft||publicPageState,data.profile)+globalThis.FolkoopPublicProfile.render(Object.fromEntries(Object.entries(publicPageState?.content||{}).filter(([key])=>['thoughts','resources','ideas','achievements'].includes(key))),{identity:false})+renderHome(u)+(r==='me'?globalThis.FolkoopExchange.render({rows:data.cooperations,user:u,draft:exchangeDraft,packet:exchangePacket,readback:exchangeReadback,changes:exchangeChanges,hasBaseline:!!exchangeBaseline,error:exchangeError,input:exchangeInput}):''));}
  else if(r==='settings'){html=guestDemo?'':profileDomain.render(u,{profileDraft,settings:true})+profileDomain.renderExportReport(exportReport);}
- else if(r==='messages'){html=renderMessages(u);}
+ else if(r==='messages'){
+  html=renderMessages(u);
+  if(!guestDemo&&actionLinks&&selectedChat&&data.chatMembers.some(m=>m.conversation_id===selectedChat&&m.user_id===u.id))html+=actionLinks.discussion(ct,esc);
+ }
  else if(r==='together'||r==='projects'){html=renderCooperation(u,r);}
  else if(r==='people'){
   html=guestDemo?renderMuraPeople(u):`<div class="row"><h2>${esc(t('directory'))}</h2><div>${btn('refresh','refresh')}${btn('logout','out')}</div></div><div class="draft-grid">${data.directory.map(p=>`<article class="card" data-photo-person="${esc(p.id)}"><h3>${esc(p.name)}</h3><p>${esc(p.skills)}</p><p>${esc(p.about)}</p>${p.id!==u.id?btn('block','block',p.id):''}</article>`).join('')||esc(t('empty'))}</div>`;
@@ -1890,6 +1903,13 @@ function roundConflict(){return Object.assign(new Error('VERSION_CONFLICT'),{cod
 async function load(){
  const v=version,u=currentUser();if(!u)return;
  if(guestDemo){data=demoSnapshot();return;}
+ const incomingAction=actionLinks?.pending();
+ if(incomingAction&&!selectedCoop&&['home','me','projects','together'].includes(route())&&!deals.route()&&!savings.route()){
+  actionLinks.consume();
+  resetEconomicFlowState();selectedCoop=incomingAction.id;
+  const destination=incomingAction.kind==='project'?'#/projects':'#/together';
+  if(location.hash!==destination)navigateNetwork(destination);
+ }
  // Read only the account's own snapshot on demand. No saved public profile
  // content, stale fallback, ledger or request for every purchase.
  // Undefined means no result yet. Null is reserved for an actual failed request.
@@ -2422,10 +2442,13 @@ host.addEventListener('click',e=>{const db=e.target.closest('[data-demo]');if(db
   const popup=window.open(api.googleOAuthUrl(),'folkoop-google-auth','popup,width=520,height=700');
   if(!popup){notice=t('popupBlocked');return;}
   oauthPopup=popup;notice=t('oauthWaiting');
- });return;}const hb=e.target.closest('[data-home]');if(hb){const a=hb.dataset.home,id=hb.dataset.id;if(guestDemo&&a==='createCoop'){guestRequireAccount();return;}run(async()=>{
+ });return;}const hb=e.target.closest('[data-home]');if(hb){const a=hb.dataset.home,id=hb.dataset.id;   const input=hb.closest('[data-discussion]')?.querySelector('input');
+   if(input&&(!input.reportValidity()||input.value.trim().length<2))return;
+  if(guestDemo&&a==='createCoop'){guestRequireAccount();return;}run(async()=>{
   if(a==='openCoop'){if(selectedCoop!==id)resetEconomicFlowState();dealOrigin=hb.hasAttribute('data-from-deals')?id:null;if(hb.hasAttribute('data-open-invite'))priceActions.dismiss();if(hb.hasAttribute('data-for-you-open')){forYouSelected=id;forYouFocus=id;}selectedCoop=id;const target=data.cooperations.find(x=>x.id===id);navigateNetwork(target?.kind==='project'?'#/projects':'#/together');}
   if(a==='openCommunity'){selected=id;navigateNetwork('#/communities');}
-  if(a==='createCoop'){const kind=hb.dataset.kind;coopDraft={kind,title:'',description:'',location:'',targetQuantity:'',unit:''};coopCreateOpen=true;selectedCoop=null;resetEconomicFlowState();navigateNetwork(kind==='project'?'#/projects':'#/together');}
+  if(a==='createCoop'){
+   const kind=hb.dataset.kind;coopDraft={kind,title:input?.value.trim()||'',description:'',location:'',targetQuantity:'',unit:''};coopCreateOpen=true;selectedCoop=null;resetEconomicFlowState();navigateNetwork(kind==='project'?'#/projects':'#/together');}
   await load();notice='';
  });return;}const eb=e.target.closest('[data-economic]');if(eb){if(guestDemo){guestRequireAccount();return;}const a=eb.dataset.economic,flow=eb.dataset.flow;economicSectionOpen=true;run(async()=>{
   if(a==='deleteFlow'){if(!confirm(t('confirm')))return;await api.deleteEconomicFlow(flow);delete economicFlowEditDrafts[flow];delete economicRoleDrafts[flow];}
