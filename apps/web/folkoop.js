@@ -1853,6 +1853,9 @@ document.addEventListener('click',e=>{
  if(e.target.closest('.entry-benefits:not([hidden]) [data-browse-near]')){
   browseOnly(true);setEntryMode('guest','together');return;
  }
+ if(globalThis.FolkoopLaunchView&&e.target.closest('.pilot-login-shell [data-tg-example]')){
+  startQuietly=true;browseOnly(true);setEntryMode('guest','','','purchase');return;
+ }
  const example=e.target.closest('.entry-benefits:not([hidden]) [data-entry-example]');
  if(example&&Object.values(entryPicks).some(ids=>ids.includes(example.dataset.entryExample))){
   startQuietly=true;browseOnly(true);

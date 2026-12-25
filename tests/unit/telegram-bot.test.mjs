@@ -39,3 +39,15 @@ test('webhook fails closed and responds without outbound network', async () => {
   assert.equal(response.status, 200);
   assert.equal((await response.json()).method, 'sendMessage');
 });
+test('private purchase and deals launch only the fixed app, no injected arguments',()=>{
+ const call=text=>buildReply({...update,message:{...update.message,text}}).reply_markup.inline_keyboard;
+ const id='12345678-1234-4123-a123-123456789abc';
+ for(const [text,route] of [['/deals','deals'],['/start buy_'+id,'buy_'+id]]){
+  const k=call(text),url='https://folkoop.pages.dev/?fk_tg='+route;
+  assert.equal(k[0][0].web_app.url,url);
+  assert.equal(k[1][0].url,url);
+ }
+ for(const bad of ['buy_'+id+'?token=x','buy_bad','buy_'+id+' extra','https://invalid.test'])
+  assert.equal(call('/start '+bad)[0][0].web_app.url,'https://folkoop.pages.dev/');
+ assert.equal(call('/start')[2][0].web_app.url,call('/deals')[0][0].web_app.url);
+});

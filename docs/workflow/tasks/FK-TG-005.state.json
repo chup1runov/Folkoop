@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "id": "FK-TG-005",
+  "updated": "2026-12-25",
+  "phase": "verification",
+  "spec": "docs/workflow/tasks/FK-TG-005.md",
+  "authorization": {
+    "status": "accepted",
+    "date": "2026-12-25",
+    "scope": "Local Telegram stage, no live users or deployment."
+  },
+  "requirements": [
+    {
+      "id": "FK-TG-005-R01",
+      "checks": [
+        "C01"
+      ]
+    },
+    {
+      "id": "FK-TG-005-R02",
+      "checks": [
+        "C02"
+      ]
+    },
+    {
+      "id": "FK-TG-005-R03",
+      "checks": [
+        "C03"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "FK-TG-005-T01",
+      "status": "done",
+      "requirements": [
+        "FK-TG-005-R01",
+        "FK-TG-005-R02",
+        "FK-TG-005-R03"
+      ],
+      "evidence": [
+        "FK-TG-005-E01"
+      ]
+    },
+    {
+      "id": "FK-TG-005-T02",
+      "status": "pending",
+      "requirements": [
+        "FK-TG-005-R01",
+        "FK-TG-005-R02",
+        "FK-TG-005-R03"
+      ],
+      "evidence": []
+    }
+  ],
+  "evidence": [
+    {
+      "id": "FK-TG-005-E01",
+      "kind": "deterministic",
+      "result": "passed",
+      "checks": [
+        "C01",
+        "C02",
+        "C03"
+      ],
+      "path": "docs/workflow/evidence/FK-TG-005/results.json"
+    }
+  ],
+  "open_questions": [
+    "Native Telegram client and delivery unverified."
+  ],
+  "next_action": "Implement explicit linking and revocation without bypassing admission or sharing credentials."
+}

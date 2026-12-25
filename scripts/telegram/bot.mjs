@@ -8,15 +8,27 @@ export function buildReply(update, site = 'https://folkoop.pages.dev/') {
   const m = update?.message;
   if (!m || m.chat?.type !== 'private' || m.from?.is_bot !== false ||
       !Number.isSafeInteger(m.chat.id) || m.chat.id <= 0 ||
-      !['/start', '/help'].includes(m.text?.trim().split(/\s+/)[0])) return null;
+      typeof m.text !== 'string'||!['/start', '/help', '/deals'].includes(m.text.trim().split(/\s+/)[0])) return null;
   const url = new URL(site);
   if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash)
     throw new Error('Invalid public app URL');
+  const lang=m.from.language_code?.split('-')[0];
+  const buy=/^\/start buy_([a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12})$/i.exec(m.text.trim());
+  const deals=m.text.trim()==='/deals';
+  const labels=({
+    ru:['Выгодные покупки','Посмотреть закупку','Посмотри условия и реши, участвовать ли. Заказ появится только после твоего подтверждения.','Сравни цены и посмотри, сколько осталось до следующей скидки.'],
+    sv:['Gemensamma inköp','Visa inköpet','Läs villkoren innan du bestämmer dig. Du beställer inget genom att öppna länken.','Jämför priser och se hur mycket som saknas till nästa rabatt.'],
+    en:['Group deals','View purchase','Read the terms before deciding. Opening this link does not place an order.','Compare prices and see how close the group is to the next discount.']
+  })[lang]||null;
+  const [feed,lot,invite,info]=labels||['Group deals','View purchase','Opening this link does not place an order.','Compare prices and volume discounts.'];
+  const destination=buy?'buy_'+buy[1].toLowerCase():deals?'deals':'';
+  const target=destination?url.href+'?fk_tg='+destination:url.href;
   const [text, app, web] = copy[m.from.language_code?.split('-')[0]] || copy.en;
-  return { method: 'sendMessage', chat_id: m.chat.id, text,
+  return { method: 'sendMessage', chat_id: m.chat.id, text:buy?invite:deals?info:text,
     reply_markup: { inline_keyboard: [
-      [{ text: app, web_app: { url: url.href } }],
-      [{ text: web, url: url.href }],
+      [{ text: buy?lot:deals?feed:app, web_app: { url: target } }],
+      [{ text: web, url: target }],
+      ...(!deals?[[{text:feed,web_app:{url:url.href+'?fk_tg=deals'}}]]:[]),
     ] } };
 }
 

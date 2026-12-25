@@ -341,7 +341,13 @@ async function volumeScenario({db,owner,member,engine,due,open,reveal,progress,r
   const card=page.locator('[data-volume-pricing]');
   await card.waitFor();
   for(const [field,value] of Object.entries({current,next,gap,saving})){
-   const content=await card.locator('[data-volume-'+field+']').innerText();
+   const amount=card.locator('[data-volume-'+field+']');
+   // The compact card keeps unit prices in the expandable breakdown.
+   await amount.waitFor({state:'attached'});
+   const closed=amount.locator('xpath=ancestor::details[not(@open)][1]');
+   if(await closed.count())await closed.locator(':scope > summary').click();
+   await amount.waitFor({state:'visible'});
+   const content=await amount.innerText();
    const amounts=(content.match(/\d+(?:[.,]\d+)?/g)||[]).map(s=>Number(s.replace(',','.')));
    assert(amounts.includes(value),field+' should show '+value+', got '+content);
   }

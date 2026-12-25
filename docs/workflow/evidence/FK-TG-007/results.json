@@ -1,0 +1,17 @@
+{
+  "base": "3a6c019 plus local TG-005/006 and concurrent changes",
+  "command": "node --test tests/unit/*.test.mjs tests/integration/server-session.test.mjs",
+  "passed": 612,
+  "browser": "Local existing shell + edited scripts. Chromium 320 and WebKit 390. status/link/confirm/save pickup and filtered nearby/disable/unlink/login. Exit 0.",
+  "limits": "Synthetic auth, SQLite D1 adapter, mocked API and Telegram. No native client, production migration, deployment or build.",
+  "sha256": {
+    "server/auth/session.mjs": "fdef4937fd62a12a41b527b5d35c81e758917ec1f52c73816a134c934d181960",
+    "server/auth/telegram.mjs": "032cdc6cce71d0fd8b6aba5a9bf225f21661eae799e5ff4e5dd204300cd2fbd8",
+    "server/auth/alerts.mjs": "4931d38a11f81f9fd545e55b332c0b1fadf1174ab8573088b72877f34d8553f8",
+    "cloudflare/telegram-cron.mjs": "2c10f0df6d8495f9ada88509d1278dc87e0548b954c9116a82715c5dd104c356",
+    "cloudflare/migrations/0003_telegram_alerts.sql": "f61a19fd9b04fe885e0dcd0038bdd9abeee4f2355757d17fb40cd8574d167e4a",
+    "apps/web/network-ui.js": "830059b40031ceef44ba365c46a612e6b7c469ec8845f138ed1f6916439098d6",
+    "tests/integration/server-session.test.mjs": "dad295f3843c81a36347fd0a5d1f4c98f1a8f28fbc4b25b06d0ca9adcb7871ca",
+    "tests/unit/telegram-alerts.test.mjs": "215266129d7339b840c5726b82629890661b8f5e75756a892164a505a9b69655"
+  }
+}

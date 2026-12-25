@@ -6,20 +6,23 @@ import {createSessionHandler} from '../../server/auth/session.mjs';
 const uid='11111111-1111-4111-8111-111111111111';
 function fixture({refreshStatus=200,redirectPath=null}={}){
  const sql=new DatabaseSync(':memory:');sql.exec(readFileSync('cloudflare/migrations/0001_sessions.sql','utf8'));
- const env={SESSION_KEY:'ab'.repeat(32),SUPABASE_URL:'https://abcdefghijklmnopqrst.supabase.co',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_testonly',SESSIONS:{prepare(s){return {bind(...args){const stmt=sql.prepare(s);return {async run(){return {meta:{changes:Number(stmt.run(...args).changes)}};},async first(){return stmt.get(...args)||null;}};}}}}};
+ const env={SESSION_KEY:'ab'.repeat(32),SUPABASE_URL:'https://abcdefghijklmnopqrst.supabase.co',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_testonly',SESSIONS:{prepare(s){return {bind(...args){const stmt=sql.prepare(s);return {async run(){return {meta:{changes:Number(stmt.run(...args).changes)}};},async all(){return {results:stmt.all(...args)};},async first(){return stmt.get(...args)||null;}};}}}}};
  let time=1000000000000, refreshes=0;
  const calls=[];
- const handler=createSessionHandler({clock:()=>time,fetch:async(url,opts)=>{calls.push({url,...opts});
+ const options={clock:()=>time,fetch:async(url,opts)=>{calls.push({url,...opts});
   assert.equal(opts.redirect,'manual','Workers-compatible requests must never follow redirects');
   if(redirectPath&&url.includes(redirectPath))return new Response(null,{status:302,headers:{Location:'https://untrusted.example/'}});
+  if(url.startsWith('https://api.telegram.org/'))return Response.json({ok:true});
   if(url.includes('/token?')){if(refreshStatus!==200)return Response.json({message:'invalid refresh token'},{status:refreshStatus});refreshes++;await new Promise(r=>setTimeout(r,10));return Response.json({access_token:'private-access-'+refreshes,refresh_token:'private-refresh-'+refreshes,expires_in:3600});}
+  if(url.includes('fk_purchase_price_watches?'))return Response.json([],{headers:{'Content-Range':'*/0'}});
   if(url.endsWith('/user'))return Response.json({id:uid,email_confirmed_at:'2026-01-01'});
   if(url.includes('/logout'))return new Response(null,{status:204});
   return Response.json(url.includes('fk_profiles')?[{id:uid}]:true,{headers:{'Content-Range':'0-0/1'}});
- }});
+ }};
+ const handler=createSessionHandler(options);
  async function req(path='/session',{method='GET',body,cookie,owner,origin='https://local.example'}={}){return handler(new Request('https://local.example/api/network'+path,{method,headers:{origin,...(owner?{'X-Folkoop-Account':owner}:{}),'Content-Type':'application/json',...(cookie?{cookie}:{})},body:body?JSON.stringify(body):undefined}),env);}
  async function login(){const res=await req('/session',{method:'POST',body:{access_token:'original-access',refresh_token:'original-refresh',invite:'',acceptance:{termsAccepted:true,privacyAcknowledged:true}}});assert.equal(res.status,200);return res.headers.get('set-cookie').split(';')[0];}
- return {sql,env,calls,req,login,advance:n=>time+=n,refreshes:()=>refreshes};
+ return {sql,env,calls,req,login,options,advance:n=>time+=n,refreshes:()=>refreshes};
 }
 test('opaque HttpOnly session restores identity and proxies RLS JWT without exposing credentials',async()=>{
  const f=fixture(),cookie=await f.login();assert.match(cookie,/__Host-folkoop-session=[a-f0-9]{64}$/);
@@ -92,4 +95,149 @@ test('a stale tab cannot read, write or revoke the replacement cookie account',a
  assert.equal(f.calls.length,before);
  assert.equal((await f.req('/rest/v1/fk_profiles',{cookie,owner:uid})).status,200);
  assert.equal((await f.req('/session',{cookie,owner:uid,method:'DELETE'})).status,200);
+});
+
+import {createHmac} from 'node:crypto';
+function mini(){
+ const f=fixture();
+ f.sql.exec(readFileSync('cloudflare/migrations/0002_telegram.sql','utf8'));
+ f.sql.exec(readFileSync('cloudflare/migrations/0003_telegram_alerts.sql','utf8'));
+ f.env.TELEGRAM_BOT_TOKEN='123456:'+ 'a'.repeat(35);
+ const sign=(t=1000000000,id=1234)=>{
+  const user=JSON.stringify({id,language_code:'ru'});
+  const key=createHmac('sha256','WebAppData').update(f.env.TELEGRAM_BOT_TOKEN).digest();
+  const hash=createHmac('sha256',key).update('auth_date='+t+'\nuser='+user).digest('hex');
+  return new URLSearchParams({user,auth_date:t,hash}).toString();
+ };
+ const call=(body,cookie,owner=uid)=>f.req('/telegram',{method:'POST',body,cookie,owner});
+ async function verify(op,cookie,initData){
+  const first=await call({op,initData},cookie);
+  assert.equal(first.status,200);
+  const {challenge}=await first.json();
+  const code=JSON.parse(f.calls.at(-1).body).text.match(/\d{8}/)[0];
+  const body={op,initData,challenge,code};
+  const res=await call(body,cookie);
+  assert.equal(res.status,200);
+  assert.equal((await call(body,cookie)).status,403);
+  return res.headers.get('set-cookie')?.split(';')[0];
+ }
+ return {...f,call,sign,verify};
+}
+test('Mini App: explicit pairing, new session alias and immediate unlink',async()=>{
+ const f=mini(),owner=await f.login();
+ await f.verify('link',owner,f.sign());
+ f.advance(31000);
+ const alias=await f.verify('login',null,f.sign(1000000031));
+ assert.match(alias,/=tg-[a-f0-9]{64}$/);
+ assert.equal((await f.req('/session',{cookie:alias})).status,200);
+ assert.equal((await f.call({op:'unlink'},owner)).status,200);
+ assert.equal((await f.req('/session',{cookie:alias})).status,401);
+ assert.equal((await f.req('/session',{cookie:owner})).status,200);
+});
+test('Telegram rejects invalid or stale launches and consumes a wrong attempt',async()=>{
+ const f=mini(),cookie=await f.login();
+ for(const initData of [f.sign(999999699),f.sign(1000000099),f.sign()+'&user=x',f.sign()+'a',f.sign().replace('1234','9999')]){
+  assert.equal((await f.call({op:'link',initData},cookie)).status,403);
+ }
+ const body={op:'link',initData:f.sign()};
+ assert.equal((await f.call(body,cookie,'different')).status,401);
+ assert.equal((await f.call(body,null)).status,401);
+ const {challenge}=await (await f.call(body,cookie)).json();
+ const code=JSON.parse(f.calls.at(-1).body).text.match(/\d{8}/)[0];
+ assert.equal((await f.call({...body,challenge,code:code==='00000000'?'11111111':'00000000'},cookie)).status,403);
+ assert.equal((await f.call({...body,challenge,code},cookie)).status,403);
+ assert.equal((await f.call(body,cookie)).status,429);
+});
+test('source logout revokes Telegram alias, normal alias logout keeps the source',async()=>{
+ const f=mini(),owner=await f.login();
+ await f.verify('link',owner,f.sign());
+ f.advance(31000);
+ const first=await f.verify('login',null,f.sign(1000000031));
+ assert.equal((await f.req('/session',{method:'DELETE',cookie:first})).status,200);
+ assert.equal((await f.req('/session',{cookie:first})).status,401);
+ assert.equal((await f.req('/session',{cookie:owner})).status,200);
+ f.advance(31000);
+ const next=await f.verify('login',null,f.sign(1000000062));
+ assert.equal((await f.req('/session',{method:'DELETE',cookie:owner})).status,200);
+ assert.equal((await f.req('/session',{cookie:next})).status,401);
+ assert.equal(f.sql.prepare('select count(*) n from telegram_links').get().n,0);
+});
+test('Telegram challenge expires and cannot move between sessions',async()=>{
+ const f=mini(),cookie=await f.login(),other=await f.login();
+ const body={op:'link',initData:f.sign()};
+ const {challenge}=await (await f.call(body,cookie)).json();
+ const code=JSON.parse(f.calls.at(-1).body).text.match(/\d{8}/)[0];
+ assert.equal((await f.call({...body,challenge,code},other)).status,403);
+ f.advance(121000);
+ assert.equal((await f.call({...body,challenge,code},cookie)).status,403);
+ assert.equal(f.sql.prepare('select count(*) n from telegram_links').get().n,0);
+});
+
+import {tick} from '../../cloudflare/telegram-cron.mjs';
+test('explicit alerts only, encrypted address, concurrent claim, cooldown, dedup and revocation',async()=>{
+ const f=mini(),owner=await f.login();
+ await f.verify('link',owner,f.sign());
+ const sent=[];
+ let hits=[{watch_id:'first',hit_at:'now',cooperation_id:uid}];
+ const options={clock:f.options.clock,fetch:async(url,params)=>{
+  if(url.startsWith('https://api.telegram.org/')){sent.push(JSON.parse(params.body));return Response.json({ok:true});}
+  if(url.includes('fk_purchase_price_watches?'))return Response.json(hits,{headers:{'Content-Range':'0-0/1'}});
+  return f.options.fetch(url,params);
+ }};
+ const run=()=>tick(f.env,options);
+ assert.deepEqual(await run(),[]);
+ const body={op:'alerts',alerts:{types:['price'],lang:'ru',hours:6}};
+ assert.equal((await f.call({...body,initData:f.sign(1000000000,55555)},owner)).status,400);
+ assert.equal((await f.call({...body,initData:f.sign()},owner)).status,200);
+ const rec=f.sql.prepare('select * from telegram_alerts').get();
+ assert(!JSON.stringify(rec).includes('"price"'));
+ f.advance(301000);
+ await Promise.all([run(),run()]);
+ assert.equal(sent.length,1);assert.equal(sent[0].chat_id,1234);
+ assert(!sent[0].text.includes(uid));
+ f.advance(301000);
+ assert.deepEqual(await run(),[],'cooldown defers polling');
+ hits[0].watch_id='second';f.advance(301000);
+ assert.deepEqual(await run(),[],'cooldown defers polling');
+ f.advance(21600000);
+ assert.deepEqual(await run(),['sent']);
+ assert.equal(sent.length,2);
+ assert.equal((await f.call({op:'alertsOff'},owner)).status,200);
+ f.advance(301000);
+ assert.deepEqual(await run(),[]);
+});
+test('won’t send after unlink during read, retry only explicit Telegram rate limits',async()=>{
+ for(const mode of ['unlink','limit','blocked','lost']){
+  const f=mini(),owner=await f.login();
+  await f.verify('link',owner,f.sign());
+  const res=await f.call({op:'alerts',alerts:{types:['price'],hours:24},initData:f.sign()},owner);
+  assert.equal(res.status,200);
+  let attempts=0;
+  const run=()=>tick(f.env,{clock:f.options.clock,fetch:async(url,params)=>{
+   if(url.includes('fk_purchase_price_watches?')){
+    if(mode==='unlink')await f.call({op:'unlink'},owner);
+    return Response.json([{cooperation_id:uid,hit_at:'now',watch_id:'hit'}],{headers:{'Content-Range':'0-0/1'}});
+   }
+   if(!url.startsWith('https://api.telegram.org/'))return f.options.fetch(url,params);
+   attempts++;
+   if(mode==='lost')throw Error('unknown network result');
+   if(mode==='blocked')return Response.json({ok:false},{status:403});
+   if(mode==='limit'&&attempts===1)return Response.json({parameters:{retry_after:600}},{status:429});
+   return Response.json({ok:true});
+  }});
+  f.advance(301000);
+  assert.deepEqual(await run(),[{unlink:'revoked',blocked:'failed',lost:'failed',limit:'limited'}[mode]]);
+  f.advance(301000);assert.deepEqual(await run(),[]);
+  f.advance(301000);assert.deepEqual(await run(),mode==='limit'?['sent']:[]);
+  assert.equal(attempts,mode==='unlink'?0:mode==='limit'?2:1);
+ }
+});
+test('a different Telegram identity cannot automatically restore a previous Mini App visit',async()=>{
+ const f=mini(),owner=await f.login();
+ await f.verify('link',owner,f.sign());
+ const same=await f.call({op:'resume',initData:f.sign()},owner,null);
+ assert.deepEqual(await same.json(),{matched:true});
+ const other=await f.call({op:'resume',initData:f.sign(1000000000,55555)},owner,null);
+ assert.equal(other.status,401);
+ assert.match(other.headers.get('set-cookie'),/Max-Age=0/);
 });

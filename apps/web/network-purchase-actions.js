@@ -40,6 +40,9 @@ function friends(s,raw,mode){
  if(!before)return {error:11};
  return {...result,before,saving:before.cents-after.cents,goods:before.goods-after.goods,delivery:before.delivery-after.delivery};
 }
+function telegramInvite(id){
+ return uuid.test(id)?'https://t.me/folkoopbot?start=buy_'+id.toLowerCase():'';
+}
 function invitation(id,href){
  if(!uuid.test(id))return '';
  const u=new URL(href);
@@ -123,6 +126,7 @@ function render(args){
  const message=link?t[28]+'\n'+link:'';
  const give=link?'<p>'+t[16]+'</p><textarea data-invite-text readonly rows="3" aria-label="'+t[1]+'">'+e(message)+'</textarea>'+
   '<div class="price-ops"><button type="button" class="button" data-price-action="copy">'+t[14]+'</button>'+
+  '<a class="button secondary" data-share-telegram target="_blank" rel="noopener noreferrer" href="https://t.me/share/url?url='+encodeURIComponent(telegramInvite(coop.id))+'">Telegram</a>'+
   (typeof globalThis.navigator?.share==='function'?'<button type="button" data-price-action="share">'+t[1]+'</button>':'')+'</div><p data-copy-status role="status"></p>':'';
  return '<aside class="price-actions" data-price-tools data-lot="'+e(coop.id)+'" data-until="'+s.until+'">'+progress+
   '<div class="price-controls">'+(watch?button('watch',w?t[21]:t[0],bell):'')+button('friends',link?t[1]:t[27],group)+'</div>'+watch+
@@ -214,5 +218,5 @@ globalThis.addEventListener?.('offline',()=>{
  const box=globalThis.document?.querySelector('#networkPanel [data-price-tools]');
  if(box&&!box.closest('.guest-demo'))box.textContent=globalThis.FolkoopPurchaseComparison.terms(document.documentElement.lang)[21];
 });
-globalThis.FolkoopPurchaseActions=Object.freeze({render,mount,inbox,incoming,dismiss,sampleWatch,invitation,words,friends,target});
+globalThis.FolkoopPurchaseActions=Object.freeze({render,mount,inbox,incoming,dismiss,sampleWatch,invitation,telegramInvite,words,friends,target});
 })();
