@@ -119,3 +119,19 @@ test('comparison, closed order and history use the same all-units rate in all su
  assert.match(J.render(x),/32 SEK \/ kg/);
  assert.match(context.FolkoopPurchaseRounds.render(x),/data-final-price><bdi>32 SEK/);
 });
+
+test('share simulator replaces my pledge, adds a guest once and uses exact tier boundaries',()=>{
+ const calc=context.FolkoopShareCalc.calculate;
+ const o={min_quantity:1,available_quantity:12,unit_price:30,delivery_fee:0,delivery_mode:'both',price_tiers:[{min_quantity:10,unit_price:25}]};
+ const a=calc(o,6000,0,'2','pickup');
+ assert.equal(a.current.cents,6000);assert.equal(a.future.cents,5000);assert.equal(a.saving,1000);assert.equal(a.gap,2000);
+ assert.equal(calc(o,8000,2000,2,'pickup').group,8000);
+ assert.equal(calc(o,6000,0,'3,999','delivery').gap,1);
+ assert.equal(calc(o,6000,0,'4','delivery').current.cents,10000);
+ assert.equal(calc(o,6000,0,'4','delivery').future,null);
+ assert.equal(calc(o,0,0,'0.5','pickup').minimum,500);
+ for(const q of ['','0','-1','1e2','6.001','0.0001'])assert.equal(calc(o,6000,0,q,'pickup'),null);
+ const delivered=calc({...o,delivery_fee:80},6000,0,2,'delivery');
+ assert.equal(delivered.current.cents,8000);assert.equal(delivered.future.cents,6600);
+ assert.equal(calc({...o,delivery_mode:'pickup'},6000,0,2,'delivery'),null);
+});

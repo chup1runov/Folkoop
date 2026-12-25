@@ -29,32 +29,90 @@ function card(root,x){
   const el=document.createElement(tag);el.textContent=value;el.dir='auto';root.append(el);
  }
 }
+function liveCard(root,o){
+ const lang=document.documentElement.lang,e=globalThis.FolkoopCore.escape;
+ const calc=globalThis.FolkoopShareCalc,V=globalThis.FolkoopVolumePrices;
+ const v=V.terms(lang),c=globalThis.FolkoopPurchaseComparison.terms(lang),n=new Intl.NumberFormat(lang);
+ const panel=document.createElement('section');panel.className='card';root.append(panel);
+ const unavailable=()=>{panel.textContent=calc.words(lang)[4];};
+ const volume=V.units(o?.volume),confirming=o?.stage==='confirming';
+ const until=Math.min(Date.now()+60000,o?.valid_until?Date.parse(o.valid_until+'T00:00:00Z')+86400000:Infinity,
+  confirming?Date.parse(o.confirmation_deadline):Infinity);
+ if(!o||volume===null||!(until>Date.now())||!V.valid(o)||!['offer_selected','confirming'].includes(o.stage)||
+   o.available_quantity!==null&&volume>V.units(o.available_quantity))return unavailable();
+ const line=(label,value)=>{const p=document.createElement('p');p.textContent=label+' · '+value;panel.append(p);};
+ const qty=q=>n.format(q/1000)+' '+o.unit,money=x=>n.format(x)+' '+o.currency;
+ line(c[confirming?2:1],qty(volume));
+ line(c[5],money(V.rate(o,Math.max(1,volume))/100)+' / '+o.unit);
+ line(c[12],qty(V.units(o.min_quantity)));
+ if(o.available_quantity!==null)line(c[13],qty(V.units(o.available_quantity)));
+ if(o.delivery_mode!=='delivery')line(c[7],money(0));
+ if(o.delivery_mode!=='pickup')line(c[6],money(o.delivery_fee));
+ line(c[18],o.valid_until?o.valid_until+' UTC':'—');
+ if(confirming)line(c[2]+' · '+c[18],new Date(o.confirmation_deadline).toLocaleString(lang));
+ const next=(o.price_tiers||[]).find(x=>V.units(x.min_quantity)>volume);
+ if(next)line(v[1],qty(V.units(next.min_quantity)-volume)+' → '+money(next.unit_price)+' / '+o.unit);
+ const schedule=V.schedule(o,o.unit,lang,e);
+ if(schedule)panel.insertAdjacentHTML('beforeend','<small>'+schedule+'</small>');
+ if(!confirming)panel.insertAdjacentHTML('beforeend',calc.render(o,volume,0,o.unit,lang,until));
+ setTimeout(()=>{if(panel.isConnected){
+  unavailable();
+  if(root.id==='publicAction'){
+   const retry=document.createElement('button');retry.type='button';retry.className='button secondary';retry.textContent=c[21];retry.onclick=load;panel.append(retry);
+  }else{
+   const box=root.closest('[data-link-id]');if(box){box.querySelector('[data-link-op="publish"]').hidden=true;delete box.dataset.preview;}
+  }
+ }},until-Date.now());
+}
 function bind(host,api){
  host.addEventListener('click',async e=>{
   const button=e.target.closest('[data-link-op]'),box=button?.closest('[data-link-id]');
   if(!box||box.inert)return;
   const op=button.dataset.linkOp,preview=box.querySelector('article'),status=box.querySelector('output');
-  const [title,body,url]=box.querySelectorAll('input,textarea');
+  const title=box.querySelector('input[required]'),body=box.querySelector('textarea'),url=box.querySelector('input[readonly]');
+  const check=box.querySelector('[data-share-live]'),live=check?.checked;
+  const args=[box.dataset.linkId,box.dataset.token||null,title.value.trim(),body.value.trim()];
   const publish=box.querySelector('[data-link-op="publish"]');
   const reset=()=>{publish.hidden=true;preview.replaceChildren();};
-  box.oninput=reset;
+  box.oninput=ev=>{if(!preview.contains(ev.target)){reset();delete box.dataset.preview;}};
+  status.textContent='';
   if(op==='preview'){
    if(!title.reportValidity()||!body.reportValidity()||title.value.trim().length<2||body.value.trim().length<2)return;
+   reset();
+   let snapshot;
+   if(live){
+    box.inert=true;status.textContent='…';
+    try{
+     snapshot=await api.sharePurchase(...args,null);
+     if(!snapshot)throw Error();
+     box.dataset.preview=JSON.stringify(snapshot);status.textContent='';
+    }catch{status.textContent=globalThis.FolkoopShareCalc.words(document.documentElement.lang)[4];return;}
+    finally{box.inert=false;}
+   }
    card(preview,{headline:title.value.trim(),invitation:body.value.trim(),kind:box.dataset.kind});
+   if(live)liveCard(preview,snapshot);
    publish.hidden=false;return;
   }
-  if(op==='publish'&&publish.hidden)return;
+  if(op==='publish'&&(publish.hidden||live&&!box.dataset.preview))return;
   box.inert=true;status.textContent='…';
   try{
-   const row=await api.manageAction(box.dataset.linkId,op,box.dataset.token||null,title.value.trim(),body.value.trim());
-   reset();box.dataset.token=row?.token||'';
+   const row=op==='publish'&&live?await api.sharePurchase(...args,JSON.parse(box.dataset.preview)):await api.manageAction(box.dataset.linkId,op,box.dataset.token||null,title.value.trim(),body.value.trim());
+   reset();delete box.dataset.preview;
+   if(check){
+    check.checked=op==='publish'&&live;
+    if(op==='read'&&row?.token){
+     const visible=await api.readAction(row.token).catch(()=>null);
+     check.checked=!!visible&&Object.hasOwn(visible,'live');
+    }
+   }
+   box.dataset.token=row?.token||'';
    title.value=row?.headline||'';body.value=row?.invitation||'';
    url.hidden=box.querySelector('[data-link-op="revoke"]').hidden=!row?.token;
    url.value=row?.token?new URL('./action.html?lang='+document.documentElement.lang+'#'+row.token,location.href).href:'';
    box.querySelector('fieldset').hidden=false;button.hidden=op!=='revoke';
    status.textContent=op==='revoke'?'✓':'';
    if(url.value){box.inert=false;url.focus();url.select();}
-  }catch{reset();status.textContent=copy()[6];box.querySelector('[data-link-op="read"]').hidden=false;}
+  }catch{reset();status.textContent=live&&op==='publish'?globalThis.FolkoopShareCalc.words(document.documentElement.lang)[4]:copy()[6];box.querySelector('[data-link-op="read"]').hidden=false;}
   finally{box.inert=false;}
  });
 }
@@ -64,6 +122,7 @@ function editor(c,ct){
  if(!uuid.test(c.id))return '';
  return '<details class="card" data-link-id="'+c.id+'" data-kind="'+c.kind+'"><summary>'+p[0]+'</summary>'+btn('read',p[0])+
  '<fieldset hidden class="editor"><p>'+w[4]+'</p><label>'+ct('title')+'<input required minlength="2" maxlength="100"></label><label>'+ct('description')+'<textarea required minlength="2" maxlength="400"></textarea></label>'+
+ (c.kind==='purchase'?'<label><input type="checkbox" data-share-live> '+globalThis.FolkoopShareCalc.words(document.documentElement.lang)[3]+'</label>':'')+
  btn('preview',p[3])+'<article></article>'+btn('publish',p[1],true)+'<input readonly hidden aria-label="URL">'+btn('revoke',w[3],true)+'</fieldset><output role="status"></output></details>';
 }
 function match(skills,title){
@@ -131,11 +190,13 @@ async function load(){
   if(n!==epoch)return;
   if(!x||!uuid.test(x.id))throw Error();
   card(root,x);
+  if(Object.hasOwn(x,'live'))liveCard(root,x.live);
   const a=document.createElement('a');a.className='button';a.textContent=words()[2];
   a.href='./?intro=0#/together';
   a.onclick=()=>{try{sessionStorage.setItem('folkoop-entry-mode-v1','account');sessionStorage.setItem(key,JSON.stringify({id:x.id,kind:x.kind,until:Date.now()+1800000}));}catch{}};
   root.append(a);
  }catch{if(n===epoch)root.textContent=copy()[5];}
 }
-for(const event of ['pageshow','hashchange','focus'])addEventListener(event,load);
+addEventListener('offline',()=>{epoch++;root.textContent=copy()[5];});
+for(const event of ['online','pageshow','hashchange','focus'])addEventListener(event,load);
 })();
