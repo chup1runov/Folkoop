@@ -8,6 +8,7 @@ test('timer signs only current time, no access with a foreign key or altered tim
  try{
   globalThis.fetch=async(url,init)=>{
    const request=new Request(url,init);
+   assert.equal(init.redirect,'manual');
    assert.equal(await verifyTimer(request,await crypto.subtle.exportKey('jwk',keys.publicKey)),true);
    assert.equal((await onRequest({request,env:{}})).status,403);
    request.headers.set('X-Timer-Time',String(Date.now()-120000));

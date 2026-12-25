@@ -9,7 +9,7 @@ export async function verifyTimer(request,key=publicKey){
 }
 async function configure(env){
  async function api(method,body={}){
-  const res=await fetch('https://api.telegram.org/bot'+env.TELEGRAM_BOT_TOKEN+'/'+method,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(6000)});
+  const res=await fetch('https://api.telegram.org/bot'+env.TELEGRAM_BOT_TOKEN+'/'+method,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'manual',signal:AbortSignal.timeout(6000)});
   const data=await res.json();
   if(!res.ok||!data.ok)throw Error('BOT_CONFIG');
   return data.result;
