@@ -34,12 +34,18 @@ async function session(uid,width){
   if(name==='fk_profiles')value=[{id:uid,name:'Synthetic',listed:true}];
   if(name==='fk_cooperations')value=items;
   if(name==='fk_cooperation_members')value=items.map(x=>({cooperation_id:x.id,user_id:owner,role:'owner'}));
+  if(name==='fk_project_budget_snapshot'){
+   const id=randomUUID(),need_id=randomUUID(),created_at=new Date().toISOString();
+   value={needs:[{id:need_id,title:'Tools',amount:100,kind:'items'}],expenses:[],
+    contributions:[{id,need_id,contributor_id:member,created_at,status:'submitted',amount:100,revision:1}],
+    events:[{id:randomUUID(),action:'submit',actor_id:member,created_at,payload:{contribution:id}}]};
+  }
   if(name==='fk_sync_cheers')value={counts:Array(6).fill(0),fresh:[],cheers:[]};
   if(name==='fk_join_cooperation')errors.push('unexpected join');
   if(name==='fk_purchase_offers')value=[{...offer,...scope,id:offerId,provider_id:member}];
   if(name==='fk_purchase_offer_choice')value=[{...scope,offer_id:offerId}];
   if(name==='fk_purchase_process')value=[{...scope,stage:'offer_selected',round_number:0}];
-  if(name==='fk_purchase_commitments')value=[{...scope,user_id:owner,quantity:6}];
+  if(name==='fk_purchase_commitments')value=[{...scope,user_id:owner,quantity:6,updated_at:new Date().toISOString()}];
   if(name==='fk_share_purchase'){
    const b=request.postDataJSON();
    if(!b.p_preview)value=offer;
@@ -81,12 +87,23 @@ try{
   const open=a.locator('[data-home=openCoop][data-id="'+x.id+'"]').first();
   await open.locator('xpath=ancestor::details[1]/summary').click();await open.click();
   const box=a.locator('[data-link-id="'+x.id+'"]');
-  await box.locator('[data-link-op=read]:enabled').waitFor({state:'attached'});await box.locator('summary').click();await box.locator('[data-link-op=read]').click();
+  await box.locator('[data-link-op=read]:enabled').waitFor({state:'attached'});
+  await a.locator('[data-attention] summary').click({timeout:5000});
+  await a.locator('[data-attention] button:visible').first().click({timeout:5000});
+  if(x.kind==='project')assert.ok(await a.locator('[data-contribution-row]').first().isVisible());
+  await a.locator('[data-history] summary').click();
+  await a.setViewportSize({width:375,height:800});
+  assert.ok(await a.locator(".contribution-log").evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  await a.setViewportSize({width:1280,height:800});
+  assert.equal(await a.locator('[data-history] li:visible').count(),x.kind==='project'?2:1);
+  await a.locator('[data-log-filter]').check();
+  assert.equal(await a.locator('[data-history] li:visible').count(),x.kind==='project'?0:1);
+  await box.locator('summary').click();await box.locator('[data-link-op=read]').click();
   await box.locator('input[required]').fill('Public '+x.kind);await box.locator('textarea').fill('Join our group');
   await box.locator('[data-link-op=preview]').click();assert.equal(pages.size,0);
   await box.locator('[data-link-op=publish]').click();
   const field=box.locator('input[readonly]');await field.waitFor();const first=await field.inputValue();
-  await b.goto(first);await b.locator('main a').waitFor();
+  await b.goto(first);await b.locator('main a').waitFor();assert.equal(await b.locator('.contribution-log').count(),0);
   assert.equal(await b.locator('[data-share-calc]').count(),0);
   if(x.kind==='purchase'){
    await box.locator('[data-share-live]').check();
@@ -101,7 +118,7 @@ try{
   await a.waitForFunction(old=>document.querySelector('[data-link-id] input[readonly]')?.value!==old,first);
   const link=await field.inputValue();assert.notEqual(first,link);
   await b.reload();await b.getByText('Страница недоступна').waitFor();
-  await b.goto(link);await b.locator('main a').waitFor();
+  await b.goto(link);await b.locator('main a').waitFor();assert.equal(await b.locator('.contribution-log').count(),0);
   assert.match(await b.innerText('main'),/Revised invitation/);
   assert.doesNotMatch(await b.innerText('body'),/Internal|Private/);
   assert.equal(await b.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
@@ -114,9 +131,9 @@ try{
    assert.equal(await b.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   }
   if(x.kind==='purchase'){
-   offer.volume=8;await b.reload();await b.locator('main a').waitFor();
+   offer.volume=8;await b.reload();await b.locator('main a').waitFor();assert.equal(await b.locator('.contribution-log').count(),0);
    assert.match(await b.innerText('main'),/8 kg/);
-   pages.get(x.id).live=null;await b.reload();await b.locator('main a').waitFor();
+   pages.get(x.id).live=null;await b.reload();await b.locator('main a').waitFor();assert.equal(await b.locator('.contribution-log').count(),0);
    assert.equal(await b.locator('[data-share-calc]').count(),0);
    assert.doesNotMatch(await b.innerText('main'),/SEK/);
   }
