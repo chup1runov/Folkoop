@@ -1495,7 +1495,8 @@ async function hydratePlanList(container, { limit = null } = {}) {
     const status=sourceFreshnessMarkup(payload.fetchedAt, payload.sourceName || 'Göteborgs Stad', {cached:payload._cached})+warning;
     const items=limit ? payload.items.slice(0,limit) : payload.items;
     if (!items.length) {
-      container.innerHTML=partial ? status : status+`<div class="plan-empty">${pt('empty')} <a href="${escapeHtml(safeGoteborgUrl(payload.sourceUrl) || 'https://goteborg.se/planochbyggprojekt')}" target="_blank" rel="noopener noreferrer">${pt('all')} ↗</a></div>`;
+      const uncertain=payload._cached || Date.now()-Date.parse(payload.fetchedAt)>86400000;
+      container.innerHTML=partial ? status : status+`<div class="plan-empty">${pt(uncertain?'error':'empty')} <a href="${escapeHtml(safeGoteborgUrl(payload.sourceUrl) || 'https://goteborg.se/planochbyggprojekt')}" target="_blank" rel="noopener noreferrer">${pt('all')} ↗</a></div>`;
       return;
     }
     container.innerHTML=status+items.map(planCardMarkup).filter(Boolean).join('');

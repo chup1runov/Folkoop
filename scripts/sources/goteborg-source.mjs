@@ -198,24 +198,37 @@ function openProjects(html) {
 
 const months = 'januari februari mars april maj juni juli augusti september oktober november december'.split(' ');
 
-function projectDeadline(html, title) {
+function projectDeadline(html, title, today) {
   requirePlan(textFromHtml(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ?? '') === title);
   const blocks = decodeEntities(html).split(/<h2\b[^>]*>\s*Öppen för synpunkter\s*<\/h2>/i);
   requirePlan(blocks.length === 2);
   // Only the written-comment period counts. Exhibitions and meetings have separate dates.
   const text = textFromHtml(blocks[1].split(/<h[12]\b/i)[0]);
-  return writtenDeadline(text);
+  // The municipality can put the actual written period under another heading.
+  // Read only explicitly labelled periods and reject conflicting deadlines.
+  const page = textFromHtml(html);
+  return writtenDeadline(page, today, /lämna skriftliga synpunkter på förslaget/i.test(text));
 }
 
-function writtenDeadline(text) {
+function writtenDeadline(text, today, marked = false) {
   const periods = text.split(/lämna skriftliga synpunkter på förslaget från (?:den )?/i).slice(1);
   const deadlines = new Set(periods.map(period => {
     const match = period.match(/^\d{1,2} [a-zåäö]+(?: \d{4})?\s*(?:till (?:och med )?(?:den )?|[–—-]\s*)(\d{1,2}) ([a-zåäö]+) -?\s*(\d{4}|\d{2})\b/i);
     requirePlan(match);
     const [, day, month, year] = match;
     const fullYear = year.length === 2 ? '20' + year : year;
-    // Accept abbreviated years only when the page also states the full end date.
-    if (year.length === 2) requirePlan(text.toLowerCase().includes(day + ' ' + month.toLowerCase() + ' ' + fullYear));
+    // A compact Swedish "-27" may stand alone on a currently marked
+    // consultation only when the printed period brackets today's local date.
+    const end = day + ' ' + month.toLowerCase() + ' ' + fullYear;
+    if (year.length === 2 && !new RegExp('(?:^|[^0-9])'+end+'(?![0-9])').test(text.toLowerCase())) {
+      requirePlan(marked && /-\d{2}$/.test(match[0]));
+      const [,d,m,y] = match[0].match(/^(\d{1,2}) ([a-zåäö]+)(?: (\d{4}))?/i);
+      const first = months.indexOf(m.toLowerCase()), last = months.indexOf(month.toLowerCase());
+      const start = [y || Number(fullYear) - Number(first > last),String(first+1).padStart(2,'0'),d.padStart(2,'0')].join('-');
+      const finish = [fullYear,String(last+1).padStart(2,'0'),day.padStart(2,'0')].join('-');
+      requirePlan(globalThis.FolkoopCityCore.dateOnly(start) && start <= today && today <= finish &&
+        Date.parse(finish)-Date.parse(start) <= 120*86400000);
+    }
     const iso = [fullYear, String(months.indexOf(month.toLowerCase()) + 1).padStart(2, '0'), day.padStart(2, '0')].join('-');
     requirePlan(globalThis.FolkoopCityCore.dateOnly(iso));
     return iso;
@@ -258,14 +271,14 @@ export async function fetchOpenPlans(send = fetchBounded, today = stockholmDate(
   for (let i = 0; i < projects.length; i += 4) {
     const batch = await Promise.allSettled(projects.slice(i, i + 4).map(async ({marked, ...project}) => {
       const html = await fetchPage(project.sourceUrl, send);
-      if (marked) return {...project, deadline: projectDeadline(html, project.title)};
+      if (marked) return {...project, deadline: projectDeadline(html, project.title, today)};
       // Closed consultations can retain their dates under "Vad händer just nu?".
       // An unmarked card is never by itself evidence that a hearing is open.
       const heading = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i);
       requirePlan(heading && textFromHtml(heading[1]) === project.title);
       const text = textFromHtml(html);
       requirePlan(!/öppen för synpunkter/i.test(text));
-      if (allUnmarked || /lämna skriftliga synpunkter/i.test(text)) requirePlan(writtenDeadline(text) < today);
+      if (allUnmarked || /lämna skriftliga synpunkter/i.test(text)) requirePlan(writtenDeadline(text, today) < today);
       return null;
     }));
     for (const result of batch) {

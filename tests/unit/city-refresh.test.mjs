@@ -68,3 +68,23 @@ test('a five-minute pause never shortens the life of the last verified response'
  assert.deepEqual(await (await read(down)).json(),previous);
  assert.equal(requests,2);
 });
+
+test('a small clock offset is allowed but not a future publication beyond five minutes',()=>{
+ const data=snapshot(0),now=Date.parse(data.fetchedAt);
+ assert.equal(validateCityFeed(data,decisions,{now:now-300000}),data);
+ assert.throws(()=>validateCityFeed(data,decisions,{now:now-300001}),/FUTURE/);
+});
+
+test('only a verified fresh empty plan list can claim no open consultations',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const {runInNewContext}=await import('node:vm');
+ const js=await readFile('apps/web/app.js','utf8');
+ const fn=js.match(/async function hydratePlanList[\s\S]*?\n}/)[0];
+ for(const [age,cached,label] of [[0,false,'empty'],[25,false,'error'],[0,true,'error']]){
+  const target={isConnected:true},payload={...snapshot(age),items:[],_cached:cached};
+  const render=runInNewContext('('+fn+')',{window:{FolkoopCityGoteborgPlans:{loadOpenPlans:async()=>payload}},
+   sourceFreshnessMarkup:()=>'',pt:k=>k,safeGoteborgUrl:()=>null,escapeHtml:x=>x});
+  await render(target);
+  assert(target.innerHTML.includes('>'+label+' <a href="https://goteborg.se/planochbyggprojekt"'));
+ }
+});

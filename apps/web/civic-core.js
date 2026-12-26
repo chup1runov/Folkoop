@@ -65,7 +65,7 @@
   function validateCityFeed(payload,source,{now=Date.now(),maxAgeMs=86400000}={}){
     feed(payload,source.id,source.hosts);
     const age=now-Date.parse(payload.fetchedAt);
-    if(age<0)throw new Error('FUTURE_PUBLISHED_SOURCE');
+    if(age< -300000)throw new Error('FUTURE_PUBLISHED_SOURCE');
     if(age>maxAgeMs)throw new Error('STALE_CITY_FEED: '+source.file);
     if(source.id==='riksdagen_open_data' && !payload.items.length)throw new Error('EMPTY_DECISION_FEED');
     if(source.id==='goteborg_open_plans'){

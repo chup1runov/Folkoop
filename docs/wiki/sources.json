@@ -102,17 +102,17 @@
       "id": "SRC-NETWORK-UI",
       "path": "apps/web/network-ui.js",
       "status": "source-cross-checked",
-      "checked_at": "2026-12-25",
-      "checked_scope": "FK-TG-008. Telegram release snapshot. Local checks, no native device acceptance.",
-      "sha256": "7d87f658a525b749eae84a5d8b8842f3d6d4fd58554ec806265c0af82761aae0"
+      "checked_at": "2026-12-26",
+      "checked_scope": "Reviewed contribution log rendering, mounting and focus routing in 07b0a2e. No live pilot verification.",
+      "sha256": "fafddadadb2fdc2c856bdc9743a24ebbab1abde871f8de7e3badf07ba8984536"
     },
     {
       "id": "SRC-MURA-CSS",
       "path": "apps/web/folkoop.css",
       "status": "source-cross-checked",
-      "checked_at": "2026-12-20",
-      "checked_scope": "Matched source in f74e2fa to local record. Prior check only — FK-WEB-027 · 66850b2 · public badge selection",
-      "sha256": "236711b4b2ec48a2a2aa4169a5ab17d8ecbfd1a9aacb7b41d6b690737bb58425"
+      "checked_at": "2026-12-26",
+      "checked_scope": "Reviewed contribution-log wrapping, buttons and visibility in 07b0a2e. No language approval.",
+      "sha256": "ddd436ab20f66869ebd962d8cf06adebb088b19bac98cd0ecaa15ef6b1d29e22"
     },
     {
       "id": "SRC-TEST-PROGRESS",
@@ -230,9 +230,9 @@
       "id": "SRC-NETWORK-CLIENT",
       "path": "apps/web/network-client.js",
       "status": "source-cross-checked",
-      "checked_at": "2026-12-25",
-      "checked_scope": "FK-TG-008. Telegram release snapshot. Local checks, no native device acceptance.",
-      "sha256": "f0ef5c4d8e2f260a206412c533d885337a78622c36abdff3ba3700a4cba86343"
+      "checked_at": "2026-12-26",
+      "checked_scope": "Checked sharePurchase RPC arguments in fc2f548. No hosted account changes.",
+      "sha256": "310fe05327b0ca84928996dd10a6b17ad87a9e95dd5fdfd3ba9b9f5bdf8bd5da"
     },
     {
       "id": "SRC-FOR-YOU-LOOP",
@@ -310,9 +310,9 @@
       "id": "SRC-CITY-PLANS",
       "path": "scripts/sources/goteborg-source.mjs",
       "status": "source-tested",
-      "checked_at": "2026-12-25",
-      "checked_scope": "FK-CI-003. All-closed consultations and explicit City outage contract.",
-      "sha256": "c84450a556fc1f34a318ba435743eb3077b555a0b25b81d3fccd76d76dba9df0"
+      "checked_at": "2026-12-26",
+      "checked_scope": "Written consultation period, compact year and fail-closed cases. Three current municipal pages.",
+      "sha256": "4c3e6ff8598c00b14be135ff77ebc3bc26bf62ad3f999b23ac6d5e53dba16820"
     },
     {
       "id": "SRC-CITY-DECISIONS",
