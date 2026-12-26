@@ -28,7 +28,7 @@ async function identity(data,token,now){
  if(!Number.isSafeInteger(user?.id)||user.id<=0||user.is_bot)reject();
  return {id:user.id,hash,ru:user.language_code?.startsWith('ru'),sv:user.language_code?.startsWith('sv')};
 }
-export async function telegram({db,env,send,body,now,row,sid,alias,digest,open,seal,read}){
+export async function telegram({db,env,send,body,now,row,sid,alias,digest,open,seal,read,oidcMatches}){
  const query=(sql,...args)=>db.prepare(sql).bind(...args);
  const op=body?.op;
  if(op==='unlink'&&row){
@@ -44,7 +44,10 @@ export async function telegram({db,env,send,body,now,row,sid,alias,digest,open,s
  const signing=await key(enc.encode(env.SESSION_KEY));
  const sign=async s=>hex(await mac(signing,'folkoop:tg:v1:'+s));
  const subject=await sign(String(id));
- if(op==='resume')return {matched:!!await query('SELECT 1 FROM telegram_links WHERE user_id=? AND subject=?',row.user_id,subject).first()};
+ if(op==='resume'){
+  const link=await query('SELECT l.user_id FROM telegram_links l JOIN sessions s ON l.sid=s.id WHERE l.subject=? AND s.expires>?',subject,now).first();
+  return {matched:link?link.user_id===row.user_id:!!(await oidcMatches?.(id))};
+ }
  if(op==='alerts')return alertSettings({db,body,row,open,seal,now,read,recipient:{subject,id}});
  const link=await query('SELECT t.sid FROM telegram_links t JOIN sessions s ON t.sid=s.id WHERE t.subject=? AND s.expires>?',subject,now).first();
  if(op==='login'?!link:link)reject();
@@ -67,7 +70,7 @@ export async function telegram({db,env,send,body,now,row,sid,alias,digest,open,s
  if(op==='link'){
   const result=await query('INSERT OR IGNORE INTO telegram_links(subject,user_id,sid) SELECT ?,user_id,id FROM sessions WHERE id=? AND expires>?',subject,sid,now).run();
   if(!result.meta.changes)reject(409);
-  return {linked:true};
+  return {linked:true,expiresAt:row.expires};
  }
  const grant=random();
  const result=await query('UPDATE telegram_links SET grant_id=? WHERE subject=? AND sid=? AND EXISTS(SELECT 1 FROM sessions WHERE id=? AND expires>?)',await digest(grant),subject,link.sid,link.sid,now).run();

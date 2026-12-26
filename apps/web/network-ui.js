@@ -223,7 +223,25 @@ const route=()=>FolkoopCore.route(location.hash);
 const currentUser=()=>guestDemo?{id:DEMO_UID}:api?.user?.();
 // Telegram proof stays in memory. Rendering never requests a code.
 const tgLaunch=globalThis.FolkoopTelegramLaunch?.();
-let tgState={};
+let tgState={},telegramLinkPopup=null;
+const telegramCopy=()=>({
+ uk:['Увійти або зареєструватися через Telegram','Вже маєш профіль? Увійди як завжди й підключи Telegram у налаштуваннях.','Підключити Telegram для входу','Вхід через Telegram підключено','Код від бота','Відкрий folkoop.pages.dev у браузері, якщо вікно не з’явилося.'],
+ es:['Entrar o registrarse con Telegram','¿Ya tienes cuenta? Entra como siempre y vincula Telegram en Ajustes.','Vincular Telegram para entrar','Acceso con Telegram vinculado','Usar código del bot','Si no se abre la ventana, abre folkoop.pages.dev en el navegador.'],
+ fi:['Kirjaudu tai rekisteröidy Telegramilla','Onko sinulla jo tili? Kirjaudu kuten ennen ja yhdistä Telegram asetuksissa.','Yhdistä Telegram kirjautumista varten','Telegram-kirjautuminen käytössä','Käytä botin koodia','Jos ikkuna ei avaudu, avaa folkoop.pages.dev selaimessa.'],
+ bs:['Prijavi se ili registruj putem Telegrama','Već imaš račun? Prijavi se kao i obično i poveži Telegram u postavkama.','Poveži Telegram za prijavu','Prijava putem Telegrama je povezana','Koristi kod bota','Ako se prozor ne otvori, otvori folkoop.pages.dev u pregledniku.'],
+ ar:['الدخول أو التسجيل عبر تيليجرام','لديك حساب؟ ادخل كالمعتاد واربط تيليجرام من الإعدادات.','ربط تيليجرام لتسجيل الدخول','تم ربط تيليجرام لتسجيل الدخول','استخدام رمز البوت','إذا لم تظهر النافذة، افتح folkoop.pages.dev في المتصفح.'],
+ fa:['ورود یا ثبت‌نام با تلگرام','حساب دارید؟ مثل قبل وارد شوید و تلگرام را در تنظیمات وصل کنید.','اتصال تلگرام برای ورود','ورود با تلگرام فعال است','استفاده از کد ربات','اگر پنجره باز نشد، folkoop.pages.dev را در مرورگر باز کنید.'],
+ ku:['Bi Telegramê têkeve an tomar bibe','Hesabê te heye? Wek berê têkeve û di mîhengan de Telegramê girê bide.','Ji bo têketinê Telegramê girê bide','Têketina bi Telegramê çalak e','Koda botê bi kar bîne','Ger pace venebe, folkoop.pages.dev di gerokê de veke.'],
+ so:['Ku gal ama iska diiwaangeli Telegram','Akoon ma leedahay? Sidii caadiga ahayd u gal oo Telegram ku xir dejimaha.','Ku xir Telegram si aad u gasho','Gelitaanka Telegram waa ku xiran yahay','Isticmaal koodhka botka','Haddii daaqaddu furmi weydo, folkoop.pages.dev ka fur biraawsarka.'],
+ ru:['Войти или создать аккаунт через Telegram','Уже входил по почте или Google? Войди как раньше и подключи Telegram в настройках, чтобы сохранить свой профиль.','Подключить Telegram для входа','Вход через Telegram подключён','Войти по коду бота','Если окно не открылось, открой folkoop.pages.dev в браузере.'],
+ sv:['Logga in eller skapa konto med Telegram','Har du redan ett konto? Logga in som vanligt och koppla Telegram i inställningarna.','Koppla Telegram för inloggning','Telegram är kopplat för inloggning','Logga in med botkod','Öppna folkoop.pages.dev i webbläsaren om fönstret inte öppnas.']
+})[lang()]||['Sign in or join with Telegram','Already use email or Google? Sign in as usual and connect Telegram in Settings to keep your profile.','Connect Telegram for sign-in','Telegram sign-in connected','Use a bot code','If the window stays closed, open folkoop.pages.dev in your browser.'];
+async function telegramIdentity(op,owner){
+ const res=await fetch('/api/network/telegram',{method:'POST',credentials:'same-origin',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(12000),
+  headers:{'Content-Type':'application/json','X-Folkoop-Account':owner},body:JSON.stringify({op})});
+ if(!res.ok||currentUser()?.id!==owner)throw Error();
+ return res.json();
+}
 async function restoreVisit(){
  if(tgLaunch&&globalThis.FolkoopNetworkConfig?.serverSession){
   const res=await fetch('/api/network/telegram',{method:'POST',credentials:'same-origin',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(12000),
@@ -240,9 +258,9 @@ function telegramPanel(u,r){
  if(tgState.owner!==owner)tgState={owner};
  const state=tgState;
  const words=({
-  ru:'Войти через Telegram|Связать Telegram|Отвязать Telegram|Проверить привязку|Введи код из чата @folkoopbot в течение 2 минут.|Подтвердить|Вход через Telegram будет доступен до выхода из этой сессии или её истечения. Код придёт в личный чат.|Telegram привязан.|Telegram не привязан. Открой FOLKOOP из @folkoopbot для привязки.|Открой приложение заново из @folkoopbot или войди по почте.|Отменить|Подтвердить отвязку',
-  sv:'Logga in med Telegram|Koppla Telegram|Koppla bort Telegram|Kontrollera koppling|Ange koden från @folkoopbot inom 2 minuter.|Bekräfta|Inloggning via Telegram gäller tills du loggar ut eller sessionen går ut. Koden skickas privat.|Telegram är kopplat.|Ingen koppling. Öppna FOLKOOP från @folkoopbot för att koppla.|Öppna appen igen från @folkoopbot eller logga in med e-post.|Avbryt|Bekräfta bortkoppling'
- })[lang()]||'Sign in with Telegram|Link Telegram|Unlink Telegram|Check link|Enter the code from @folkoopbot within 2 minutes.|Confirm|Telegram access ends when this session expires or you sign out. The code comes in a private message.|Telegram linked.|Not linked. Open FOLKOOP from @folkoopbot to link.|Reopen from @folkoopbot or sign in by email.|Cancel|Confirm unlink';
+  ru:'Войти по коду бота|Подключить бота|Отключить бота|Проверить связь с ботом|Введи код из чата @folkoopbot в течение 2 минут.|Подтвердить|Вход по коду бота доступен до выхода из этой сессии или её истечения. Код придёт в личный чат.|Бот подключён до выхода или конца сессии.|Бот не подключён. Открой FOLKOOP из @folkoopbot для привязки.|Открой приложение заново из @folkoopbot или войди по почте.|Отменить|Отключить бота и уведомления. Способ входа через Telegram сохранится',
+  sv:'Logga in med botkod|Koppla boten|Koppla bort boten|Kontrollera boten|Ange koden från @folkoopbot inom 2 minuter.|Bekräfta|Botkoden gäller tills du loggar ut eller sessionen går ut. Koden skickas privat.|Boten är kopplad tills du loggar ut eller sessionen går ut.|Boten är inte kopplad. Öppna FOLKOOP från @folkoopbot för att koppla.|Öppna appen igen från @folkoopbot eller logga in med e-post.|Avbryt|Koppla bort bot och aviseringar. Telegram-inloggningen påverkas inte'
+ })[lang()]||'Use a bot code|Link bot|Unlink bot|Check bot link|Enter the code from @folkoopbot within 2 minutes.|Confirm|Bot access ends when this session expires or you sign out. The code comes in a private message.|Bot linked until sign-out or session expiry.|Bot not linked. Open FOLKOOP from @folkoopbot to link.|Reopen from @folkoopbot or sign in by email.|Cancel|Disconnect bot and alerts. Telegram sign-in stays unchanged';
  const t=words.split('|');
  const box=document.createElement('section');
  box.dataset.telegramAccess='';
@@ -256,6 +274,22 @@ function telegramPanel(u,r){
    el.onclick=action;box.append(el);
   };
   if(state.error)note(t[9]);
+  if(u&&(api.telegramOAuthEnabled||api.telegramPilot)&&!state.challenge&&!state.confirm){
+   const copy=telegramCopy();
+   if(state.connected)note(copy[3]);
+   else if(state.connected===false&&(api.telegramLinkEnabled||api.telegramPilot))button(copy[2],async()=>{
+    const popup=window.open('about:blank','_blank','popup,width=520,height=700');
+    if(!popup){note(copy[5]);return;}
+    try{
+     const result=await telegramIdentity('oidcLink',owner);
+     if(state!==tgState||currentUser()?.id!==owner){popup.close();return;}
+     if(result.connected){popup.close();state.connected=true;draw();return;}
+     if(new URL(result.url).origin!=='https://oauth.telegram.org')throw Error();
+     telegramLinkPopup={popup,owner,state,draw};
+     popup.location.replace(result.url);
+    }catch{popup.close();note(t[9]);}
+   });
+  }
   if(state.confirm){
    button(t[11],()=>request('unlink'));
    button(t[10],()=>{state.confirm=false;draw();});
@@ -266,9 +300,9 @@ function telegramPanel(u,r){
    note(t[4]);box.append(code);
    button(t[5],()=>{if(/^\d{8}$/.test(code.value))request(u?'link':'login',code.value);else code.focus();});
    button(t[10],()=>{state.challenge=null;draw();});
-  }else if(!u)button(t[0],()=>request('login'));
+  }else if(!u)button(api.telegramOAuthEnabled?telegramCopy()[4]:t[0],()=>request('login'));
   else if(state.linked===undefined)button('Telegram · '+t[3],()=>request('status'));
-  else if(state.linked){note(t[7]);preferences();button(t[2],()=>{state.confirm=true;draw();});}
+  else if(state.linked){note(t[7]+(state.expiresAt?' · '+new Date(state.expiresAt*1000).toLocaleString(lang(),{dateStyle:'short',timeStyle:'short'}):''));preferences();button(t[2],()=>{state.confirm=true;draw();});}
   else if(tgLaunch){note(t[6]);button(t[1],()=>request('link'));}
   else note(t[8]);
  }
@@ -328,12 +362,23 @@ function telegramPanel(u,r){
     if(!await api.restore())throw Error();
     await load();render();return;
    }
-   if(typeof result.linked==='boolean'){state.linked=result.linked;state.alerts=result.alerts||null;}
+   if(typeof result.linked==='boolean'){state.linked=result.linked;state.expiresAt=result.expiresAt;state.alerts=result.alerts||null;}
    if(op==='unlink')await api.restore();
   }catch{state.challenge=null;state.error=true;}
-  finally{state.busy=false;if(state===tgState){if(box.isConnected)draw();else render();}}
+  finally{state.busy=false;if(state===tgState){state.draw();}}
  }
- draw();
+ // Refresh both independent statuses on entering Settings. Ignore late replies.
+ state.draw=draw;
+ if(u&&!state.busy&&!state.challenge&&!state.confirm){
+  if((api.telegramOAuthEnabled||api.telegramPilot)&&!state.checking){
+   state.checking=true;state.connected=undefined;
+   telegramIdentity('oidcStatus',owner).then(result=>{
+    if(state===tgState&&currentUser()?.id===owner)state.connected=result.connected===true;
+   }).catch(()=>{state.error=true;}).finally(()=>{state.checking=false;state.draw();});
+  }
+  state.linked=undefined;
+  request('status');
+ }else draw();
 }
 
 const demoLocaleCopy={
@@ -1820,6 +1865,7 @@ function render(){
   })[lang()]?.split('|'):null;
   const intro=(entryHint?'<p data-tg-intro>'+esc(entryHint[launch==='purchase'?0:1])+'</p><button type="button" class="text-button" data-tg-example>'+esc(entryHint[2])+'</button>':'')+(accountEntry?'':'<p class="pilot-login-intro">'+esc(t('invite'))+'</p>');
   const termsUrl=lang()==='sv'?api.policy.termsUrlSv:api.policy.termsUrlEn;
+  const telegramButton=api.telegramOAuthEnabled?`<button type="button" class="button secondary" data-auth="telegram">${esc(telegramCopy()[0])}</button><small>${esc(telegramCopy()[1])}</small>`:'';
   const policyBlock=`<div class="pilot-policy"><label class="checkbox policy-consent"><input type="checkbox" name="policyAccepted"${policyAccepted?' checked':''}><span>${esc(t('policyAccept'))}</span></label><p class="pilot-policy-links"><a class="text-link" target="_blank" rel="noopener noreferrer" href="${esc(termsUrl)}">${esc(t('termsLink'))}</a><span aria-hidden="true">·</span><a class="text-link" target="_blank" rel="noopener noreferrer" href="${esc(api.policy.privacyUrl)}">${esc(t('privacyLink'))}</a><span class="policy-version">v1 · 29.09.2026</span></p></div>`;
   const inviteField=`<label>${esc(t('inviteCode'))}<input name="inviteCode" autocomplete="off" minlength="0" maxlength="120" value="${esc(pilotInvite)}" aria-describedby="pilotInviteHint"></label><p id="pilotInviteHint" class="meta pilot-field-hint">${esc(fast[13])}</p>`;
   const emailStart=`<label>${esc(loginText('email'))}<input type="email" name="email" maxlength="254" autocomplete="email" required value="${esc(email)}"></label><button name="operation" value="code" class="${codeRequested?'button secondary':'button'}">${esc(linkText(0))}</button>${codeRequested?`<p role="status">${esc(linkText(1))}</p>`:''}`;
@@ -1827,8 +1873,8 @@ function render(){
   const emailFinish=`<div class="pilot-login-step"><label>${esc(t('code'))}<input name="code" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="10" value="${esc(otpCode)}"></label>${inviteField}${policyBlock}<button name="operation" value="verify" class="button">${esc(t('verify'))}</button></div>`;
   if(emailLink){
    html=`<section class="pilot-login-shell"><h2>${esc(t('login'))}</h2>${emailLinkIdentity?`<p>${esc(linkText(2))} <strong>${esc(emailLinkIdentity.email)}</strong></p><form id="netEmailLink" class="editor card">${inviteField}${policyBlock}<button class="button">${esc(t('verify'))}</button></form>`:`<p role="status">${esc(emailLink.error?linkText(3):busy?t('loading'):'')}</p>${!emailLink.error?`<button type="button" class="button" data-email-link-retry>${esc(authRecoveryText(3))}</button>`:''}`}<button type="button" class="text-button" data-email-link-cancel>${esc(emailLink.error?linkText(0):linkText(4))}</button></section>`;
-  }else if(api.googleOAuthEnabled){
-   html=`<section class="pilot-login-shell"><h2>${esc(loginText('login'))}</h2>${intro}<form id="netLogin" class="editor card pilot-login-card">${inviteField}${policyBlock}<button type="button" class="button pilot-google" data-auth="google">${esc(t('google'))}</button><details class="pilot-alt-auth"${emailOpen||codeRequested?' open':''}><summary>${esc(t('email'))}</summary><div class="pilot-alt-auth-body">${emailStart}${codeRequested?emailCodeOnly:''}</div></details></form><button type="button" class="text-button pilot-local-toggle" data-net="localGuest">${esc(loginText('localContinue'))}</button></section>`;
+  }else if(api.googleOAuthEnabled||api.telegramOAuthEnabled){
+   html=`<section class="pilot-login-shell"><h2>${esc(loginText('login'))}</h2>${intro}<form id="netLogin" class="editor card pilot-login-card">${inviteField}${policyBlock}${telegramButton}${api.googleOAuthEnabled?`<button type="button" class="button pilot-google" data-auth="google">${esc(t('google'))}</button>`:''}<details class="pilot-alt-auth"${emailOpen||codeRequested?' open':''}><summary>${esc(t('email'))}</summary><div class="pilot-alt-auth-body">${emailStart}${codeRequested?emailCodeOnly:''}</div></details></form><button type="button" class="text-button pilot-local-toggle" data-net="localGuest">${esc(loginText('localContinue'))}</button></section>`;
   }else{
    html=`<section class="pilot-login-shell"><h2>${esc(loginText('login'))}</h2>${intro}<form id="netLogin" class="editor card pilot-login-card">${emailStart}${codeRequested?emailFinish:''}</form><button type="button" class="text-button pilot-local-toggle" data-net="localGuest">${esc(loginText('localContinue'))}</button></section>`;
   }
@@ -2576,10 +2622,11 @@ host.addEventListener('click',e=>{
  [...host.querySelectorAll('['+attr+']')].find(el=>el.getAttribute(attr)===value)?.focus({preventScroll:true});
 });
 host.addEventListener('click',e=>{const db=e.target.closest('[data-demo]');if(db){window.dispatchEvent(new CustomEvent('folkoop:open-entry',{detail:{source:'guest-banner'}}));return;}const ab=e.target.closest('[data-auth]');if(ab){run(async()=>{
-  if(ab.dataset.auth!=='google'||!api.googleOAuthEnabled)return;
+  const isTelegram=ab.dataset.auth==='telegram';
+  if(isTelegram?!api.telegramOAuthEnabled:ab.dataset.auth!=='google'||!api.googleOAuthEnabled)return;
   if(!policyAccepted)throw Object.assign(new Error('POLICY_REQUIRED'),{code:'POLICY_REQUIRED'});
-  const popup=window.open(api.googleOAuthUrl(),'folkoop-google-auth','popup,width=520,height=700');
-  if(!popup){notice=t('popupBlocked');return;}
+  const popup=window.open(isTelegram?api.telegramOAuthUrl():api.googleOAuthUrl(),isTelegram?'folkoop-telegram-auth':'folkoop-google-auth','popup,width=520,height=700');
+  if(!popup){notice=isTelegram?telegramCopy()[5]:t('popupBlocked');return;}
   oauthPopup=popup;notice=t('oauthWaiting');
  });return;}const hb=e.target.closest('[data-home]');if(hb){const a=hb.dataset.home,id=hb.dataset.id;   const input=hb.closest('[data-discussion]')?.querySelector('input');
    if(input&&(!input.reportValidity()||input.value.trim().length<2))return;
@@ -2709,8 +2756,16 @@ host.addEventListener('click',e=>{const db=e.target.closest('[data-demo]');if(db
   await load();notice=a==='deleteProfile'?t('profileDeleted'):'';
  });
 });
-api?.onChange((account,reason)=>{if(!account&&guestDemo){resetProfileDraft();return;}notice=reason==='expired'?t('auth'):'';publicPageState=null;publicPageDraft=null;emailOpen=false;email='';resetProfileDraft();if(!account){clearEmailLink();window.dispatchEvent(new CustomEvent('folkoop:search-scope-changed'));}if(api?.user?.()){guestDemo=false;try{sessionStorage.setItem('folkoop-entry-mode-v1','account');}catch{}window.dispatchEvent(new CustomEvent('folkoop:account-ready'));}version++;discoveryView='options';discoveryPage=0;discoveryLimit=false;selected=null;selectedChat=null;selectedCoop=null;if(oauthPopup&&!oauthPopup.closed)oauthPopup.close();oauthPopup=null;otpCode='';pilotInvite='';policyAccepted=false;codeRequested=false;showLocalGuest=false;profileDraft=null;groupDraft={};postDrafts={};chatDraft={title:'',members:[]};directTarget='';inviteTarget='';messageDrafts={};coopDraft={kind:'need',title:'',description:'',location:'',targetQuantity:'',unit:''};coopEditDraft=null;coopUpdateDraft='';taskDraft={title:'',details:'',assignee:''};commitDraft={quantity:'',note:''};offerDraft=null;lifecycleDrafts={};economicFlowDraft={kind:'service',summary:''};economicFlowEditDrafts={};economicRoleDrafts={};economicSectionOpen=false;data={profile:{},localDrafts:[],groups:[],memberships:[],posts:[],homePosts:[],directory:[],blocks:[],chats:[],chatMembers:[],chatInvites:[],chatProfiles:[],chatMessages:[],chatInbox:[],cooperations:[],coopMembers:[],coopChats:[],coopActivity:[],activityInbox:[],assignedTasks:[],myConfirmations:[],allProcesses:[],coopUpdates:[],projectTasks:[],commitments:[],purchaseOffers:[],purchaseChoice:[],purchaseProcess:[],purchaseConfirmations:[],economicFlows:[],economicFlowRoles:[]};render();});
+api?.onChange((account,reason)=>{if(!account){tgState={};telegramLinkPopup=null;}if(!account&&guestDemo){resetProfileDraft();return;}notice=reason==='expired'?t('auth'):'';publicPageState=null;publicPageDraft=null;emailOpen=false;email='';resetProfileDraft();if(!account){clearEmailLink();window.dispatchEvent(new CustomEvent('folkoop:search-scope-changed'));}if(api?.user?.()){guestDemo=false;try{sessionStorage.setItem('folkoop-entry-mode-v1','account');}catch{}window.dispatchEvent(new CustomEvent('folkoop:account-ready'));}version++;discoveryView='options';discoveryPage=0;discoveryLimit=false;selected=null;selectedChat=null;selectedCoop=null;if(oauthPopup&&!oauthPopup.closed)oauthPopup.close();oauthPopup=null;otpCode='';pilotInvite='';policyAccepted=false;codeRequested=false;showLocalGuest=false;profileDraft=null;groupDraft={};postDrafts={};chatDraft={title:'',members:[]};directTarget='';inviteTarget='';messageDrafts={};coopDraft={kind:'need',title:'',description:'',location:'',targetQuantity:'',unit:''};coopEditDraft=null;coopUpdateDraft='';taskDraft={title:'',details:'',assignee:''};commitDraft={quantity:'',note:''};offerDraft=null;lifecycleDrafts={};economicFlowDraft={kind:'service',summary:''};economicFlowEditDrafts={};economicRoleDrafts={};economicSectionOpen=false;data={profile:{},localDrafts:[],groups:[],memberships:[],posts:[],homePosts:[],directory:[],blocks:[],chats:[],chatMembers:[],chatInvites:[],chatProfiles:[],chatMessages:[],chatInbox:[],cooperations:[],coopMembers:[],coopChats:[],coopActivity:[],activityInbox:[],assignedTasks:[],myConfirmations:[],allProcesses:[],coopUpdates:[],projectTasks:[],commitments:[],purchaseOffers:[],purchaseChoice:[],purchaseProcess:[],purchaseConfirmations:[],economicFlows:[],economicFlowRoles:[]};render();});
 window.addEventListener('message',e=>{
+ if(e.origin===location.origin&&telegramLinkPopup&&e.source===telegramLinkPopup.popup&&e.data?.type==='folkoop-oauth'){
+  const {owner,state,draw}=telegramLinkPopup;telegramLinkPopup=null;
+  if(currentUser()?.id!==owner||tgState!==state)return;
+  telegramIdentity('oidcStatus',owner).then(result=>{
+   state.connected=result.connected===true;state.error=!state.connected;
+  }).catch(()=>{state.error=true;}).finally(draw);
+  return;
+ }
  if(e.origin!==location.origin||!oauthPopup||e.source!==oauthPopup||e.data?.type!=='folkoop-oauth')return;
  const payload=e.data;oauthPopup=null;
  if(payload.ok!==true){notice=t('oauthFailed');render();return;}

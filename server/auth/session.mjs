@@ -27,6 +27,19 @@ export function createSessionHandler({fetch:send=globalThis.fetch.bind(globalThi
    const rawCookie=request.headers.get('cookie')?.split(';').map(s=>s.trim()).find(s=>s.startsWith(COOKIE+'='))?.slice(COOKIE.length+1);
    const alias=/^tg-[a-f0-9]{64}$/.test(rawCookie||'')?await digest(rawCookie.slice(3)):null;
    const sid=scheduledJob?.sid||(alias?(await db.prepare('SELECT sid FROM telegram_links WHERE grant_id=?').bind(alias).first())?.sid||null:/^[a-f0-9]{64}$/.test(rawCookie||'')?await digest(rawCookie):null);
+   const telegramEnabled=env.FOLKOOP_TELEGRAM_OIDC==='1'&&url.origin==='https://folkoop.pages.dev';
+   // The closed linking trial never enables public sign-up or a bot-code session.
+   const pilot=who=>!telegramEnabled&&!alias&&url.origin==='https://folkoop.pages.dev'&&
+    !!who.email_confirmed_at&&!!who.id&&env.FOLKOOP_TELEGRAM_PILOT_ID===who.id;
+   const pilotFlag=who=>pilot(who)?{telegramPilot:true}:{};
+   const hasTelegram=(who,launchId)=>(telegramEnabled||pilot(who))&&Array.isArray(who.identities)&&who.identities.some(i=>
+    i?.provider==='custom:telegram'&&i.user_id===who.id&&typeof i.id==='string'&&i.id.length>0&&
+    (launchId===undefined||matchesLaunch(i.identity_data,launchId)));
+   // OIDC sub is opaque. Only provider identity claims from /user are eligible.
+   function matchesLaunch(data,id){
+    const claims=[data?.id,data?.custom_claims?.id].filter(v=>v!=null);
+    return claims.length>0&&claims.every(v=>(typeof v==='string'||Number.isSafeInteger(v))&&String(v)===String(id));
+   }
    async function upstream(path,method='GET',body,token,prefer){
     const headers={apikey:env.SUPABASE_PUBLISHABLE_KEY,Accept:'application/json'};
     if(token)headers.Authorization='Bearer '+token;
@@ -47,7 +60,7 @@ export function createSessionHandler({fetch:send=globalThis.fetch.bind(globalThi
     if(typeof b.invite!=='string'||b.invite.length>120)throw error(400,'INVALID_INPUT');
     stage='identity';
     const who=await requireOK(await upstream('/auth/v1/user','GET',undefined,b.access_token));
-    if(!/^[0-9a-f-]{36}$/i.test(who.id||'')||!who.email_confirmed_at)throw error(401,'AUTH_REQUIRED');
+    if(!/^[0-9a-f-]{36}$/i.test(who.id||'')||(!who.email_confirmed_at&&!hasTelegram(who)))throw error(401,'AUTH_REQUIRED');
     stage='consent';
     await requireOK(await upstream('/rest/v1/rpc/fk_claim_pilot_invite','POST',{p_code:b.invite,p_terms_version:'2026-09-29-v1',p_accept_terms:true,p_privacy_version:'2026-09-29-v1',p_ack_privacy:true},b.access_token));
     // Exchange the supplied refresh token before storing: verifies the pair and gives a server-known expiry.
@@ -61,7 +74,7 @@ export function createSessionHandler({fetch:send=globalThis.fetch.bind(globalThi
     await db.prepare('DELETE FROM sessions WHERE expires <= ?').bind(now()).run();
     await db.prepare('INSERT INTO sessions(id,user_id,sealed,expires,refresh_after) VALUES(?,?,?,?,?)').bind(id,who.id,await seal({access:tokens.access_token,refresh:tokens.refresh_token},id),expires,now()+tokens.expires_in-60).run();
     if(sid&&!alias)await db.prepare('DELETE FROM sessions WHERE id = ?').bind(sid).run();
-    return json({id:who.id,expiresAt:expires*1000},200,{'Set-Cookie':cookie(opaque)});
+    return json({id:who.id,expiresAt:expires*1000,...pilotFlag(who)},200,{'Set-Cookie':cookie(opaque)});
    }
    // The cookie authenticates. An older tab can only narrow which account it expects.
    const expected=request.headers.get('X-Folkoop-Account');
@@ -117,19 +130,32 @@ export function createSessionHandler({fetch:send=globalThis.fetch.bind(globalThi
     return json({result:await deliver({job:scheduledJob,db,row,open,seal,now:now(),read:reader(upstream,tokens.access),send,env})});
    }
    if(tg?.op==='resume'){
-    const result=await telegram({db,env,body:tg,now:now(),row});
+    const result=await telegram({db,env,body:tg,now:now(),row,oidcMatches:async id=>{
+     if(!telegramEnabled||alias)return false;
+     const who=await requireOK(await upstream('/auth/v1/user','GET',undefined,tokens.access));
+     return who.id===row.user_id&&hasTelegram(who,id);
+    }});
     return result.matched?json(result):json({message:'AUTH_REQUIRED'},401,{'Set-Cookie':cookie('',0)});
    }
    if(tg){
     if(expected!==row.user_id)throw error(401,'AUTH_REQUIRED');
     const who=await requireOK(await upstream('/auth/v1/user','GET',undefined,tokens.access));
     if(who.id!==row.user_id)throw error(401,'AUTH_REQUIRED');
+    if(tg.op==='oidcStatus'||tg.op==='oidcLink'){
+     if(!pilot(who)&&(!telegramEnabled||(tg.op==='oidcLink'&&(env.FOLKOOP_TELEGRAM_LINK!=='1'||alias))))throw error(403,'TELEGRAM_DENIED');
+     if(tg.op==='oidcStatus'||hasTelegram(who))return json({connected:hasTelegram(who)});
+     const params=new URLSearchParams({provider:'custom:telegram',redirect_to:url.origin+'/auth-callback.html',skip_http_redirect:'true'});
+     const result=await requireOK(await upstream('/auth/v1/user/identities/authorize?'+params,'GET',undefined,tokens.access));
+     const provider=new URL(result.url);
+     if(provider.origin!=='https://oauth.telegram.org'||provider.username||provider.password)throw error(502,'INVALID_PROVIDER');
+     return json({url:provider.href});
+    }
     return json(await telegram({db,env,send,body:tg,now:now(),row,sid,alias,digest,open,seal,read:reader(upstream,tokens.access)}));
    }
    if(path==='/session'&&request.method==='GET'){
     const who=await requireOK(await upstream('/auth/v1/user','GET',undefined,tokens.access));
     if(who.id!==row.user_id)throw error(401,'AUTH_REQUIRED');
-    return json({id:who.id,expiresAt:row.expires*1000});
+    return json({id:who.id,expiresAt:row.expires*1000,...pilotFlag(who)});
    }
    // Strict API surface. User JWT still enforces existing database RLS and RPC checks.
    const read=/^\/rest\/v1\/fk_[a-z0-9_]+$/.test(path)&&request.method==='GET';
