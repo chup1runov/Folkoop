@@ -143,3 +143,13 @@ test('all unmarked projects need independent proof of expiration, including the 
  await assert.rejects(read('<h1>Exempel 2</h1>'),/OPEN_PLANS_PARSE_MISMATCH/);
  await assert.rejects(read(second),/OPEN_PLANS_PARSE_MISMATCH/);
 });
+
+test('marked city projects can place written dates in details outside the open heading',async()=>{
+ const page='<h1>Exempel 2</h1><h2>Öppen för synpunkter</h2>Du kan lämna skriftliga synpunkter på förslaget. <h2>Aktuellt</h2>'+
+ period('16 december till och med den 2 februari -27')+'Möte 19 januari 2027.';
+ const read=(page,today='2026-12-26')=>fetchOpenPlans(source({list:grid(card(2),1),page}),today);
+ assert.equal((await read(page))[0].deadline,'2027-02-02');
+ assert.equal((await read(page,'2027-02-02')).length,1);
+ for(const bad of [page.replace('16 december','32 december'),page.replace('-27','-28'),page+period('17 december till den 3 februari -27')])
+  await assert.rejects(read(bad),/MISMATCH/);
+});
