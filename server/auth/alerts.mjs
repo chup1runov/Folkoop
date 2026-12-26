@@ -60,15 +60,15 @@ const rev=()=>crypto.randomUUID();
 const aad=subject=>'alerts:v1:'+subject;
 async function decode(open,item){return open({id:aad(item.subject),sealed:item.sealed});}
 export async function alertSettings({db,body,row,open,seal,now,read,recipient}){
- const link=await db.prepare('SELECT subject FROM telegram_links WHERE user_id=?').bind(row.user_id).first();
+ const link=await db.prepare('SELECT l.subject,s.expires FROM telegram_links l JOIN sessions s ON s.id=l.sid WHERE l.user_id=?').bind(row.user_id).first();
  if(!link)return {linked:false};
- const {subject}=link;
+ const {subject,expires:expiresAt}=link;
  if(body.op==='alertsOff'){
   await db.prepare('DELETE FROM telegram_alerts WHERE subject=?').bind(subject).run();
-  return {linked:true,alerts:null};
+  return {linked:true,expiresAt,alerts:null};
  }
  const previous=await db.prepare('SELECT * FROM telegram_alerts WHERE subject=?').bind(subject).first();
- if(body.op==='status')return {linked:true,alerts:previous?(await decode(open,previous)).pref:null};
+ if(body.op==='status')return {linked:true,expiresAt,alerts:previous?(await decode(open,previous)).pref:null};
  if(!recipient||recipient.subject!==subject)invalid();
  const pref=settings(body.alerts);
  const seen=(await events(pref,row.user_id,read)).map(x=>x.key);
@@ -77,7 +77,7 @@ export async function alertSettings({db,body,row,open,seal,now,read,recipient}){
   db.prepare('UPDATE telegram_alerts SET sealed=?,revision=?,due=? WHERE subject=? AND revision=?').bind(sealed,rev(),now+300,subject,previous.revision):
   db.prepare('INSERT OR IGNORE INTO telegram_alerts(subject,revision,sealed,due) VALUES(?,?,?,?)').bind(subject,rev(),sealed,now+300);
  if(!(await op.run()).meta.changes)invalid();
- return {linked:true,alerts:pref};
+ return {linked:true,expiresAt,alerts:pref};
 }
 export function reader(upstream,access){
  return async(path,rpc=false)=>{

@@ -28,14 +28,15 @@ function configuration(value){
  if(value?.enabled!==true)return null;
  let u,r;try{u=new URL(value.url);r=new URL(value.oauthRedirectUrl||'https://invalid.example/');}catch{throw fail('CONFIG');}
  if(u.protocol!=='https:'||!/^\w{20}\.supabase\.co$/.test(u.hostname)||u.port||u.username||u.password||u.pathname!=='/'||u.search||u.hash||!/^sb_publishable_[A-Za-z0-9_-]{10,200}$/.test(value.publishableKey||''))throw fail('CONFIG');
- if(value.googleOAuthEnabled===true&&(r.protocol!=='https:'||r.username||r.password||r.search||r.hash))throw fail('CONFIG');
+ if((value.googleOAuthEnabled===true||value.telegramOAuthEnabled===true)&&(r.protocol!=='https:'||r.username||r.password||r.search||r.hash))throw fail('CONFIG');
  let emailRedirectUrl=null;
  if(value.emailRedirectUrl!==undefined){
   let e;try{e=new URL(value.emailRedirectUrl);}catch{throw fail('CONFIG');}
   if(e.protocol!=='https:'||e.username||e.password||e.port||e.search||e.hash)throw fail('CONFIG');
   emailRedirectUrl=e.href;
  }
- return {serverSession:value.serverSession===true,emailRedirectUrl,url:u.origin,key:value.publishableKey,googleOAuthEnabled:value.googleOAuthEnabled===true,oauthRedirectUrl:r.href};
+ const telegramOAuthEnabled=value.serverSession===true&&value.telegramOAuthEnabled===true&&r.href==='https://folkoop.pages.dev/auth-callback.html';
+ return {telegramOAuthEnabled,telegramLinkEnabled:telegramOAuthEnabled&&value.telegramLinkEnabled===true,serverSession:value.serverSession===true,emailRedirectUrl,url:u.origin,key:value.publishableKey,googleOAuthEnabled:value.googleOAuthEnabled===true,oauthRedirectUrl:r.href};
 }
 function client(value,{transport=globalThis.fetch?.bind(globalThis),clock=Date.now}={}){
  const cfg=configuration(value);let session=null,epoch=0,authAttempt=0;
@@ -117,7 +118,7 @@ function client(value,{transport=globalThis.fetch?.bind(globalThis),clock=Date.n
  async function establish(access,refresh,invite,acceptance,attempt){
   const result=await serverSession('POST',{access_token:access,refresh_token:refresh,invite,acceptance});
   if(attempt!==authAttempt){await serverSession('DELETE',undefined,false,id(result.id));throw fail('STALE');}
-  session={id:id(result.id),expiresAt:result.expiresAt};signalExit(true);
+  session={id:id(result.id),expiresAt:result.expiresAt,telegramPilot:result.telegramPilot===true};signalExit(true);
   analyticsIdentify(session.id);notify();return user();
  }
  async function messagePage(cid,before=null){
@@ -221,6 +222,15 @@ function client(value,{transport=globalThis.fetch?.bind(globalThis),clock=Date.n
  return Object.freeze({
   takeCoverageWarnings(){const warnings=[...coverageWarnings];coverageWarnings.clear();return warnings;},
   enabled:!!cfg,googleOAuthEnabled:!!cfg?.googleOAuthEnabled,policy:POLICY,user,onChange(fn){listeners.add(fn);return()=>listeners.delete(fn);},
+  telegramOAuthEnabled:!!cfg?.telegramOAuthEnabled,telegramLinkEnabled:!!cfg?.telegramLinkEnabled,
+  get telegramPilot(){return !!user()&&session?.telegramPilot===true;},
+  telegramOAuthUrl(){
+   if(!cfg?.telegramOAuthEnabled)throw fail('DISABLED');
+   const u=new URL(cfg.url+'/auth/v1/authorize');
+   u.searchParams.set('provider','custom:telegram');
+   u.searchParams.set('redirect_to',cfg.oauthRedirectUrl);
+   return u.href;
+  },
   googleOAuthUrl(){
    if(!cfg?.googleOAuthEnabled)throw fail('DISABLED');
    const u=new URL(cfg.url+'/auth/v1/authorize');u.searchParams.set('provider','google');u.searchParams.set('redirect_to',cfg.oauthRedirectUrl);return u.href;
@@ -260,7 +270,7 @@ function client(value,{transport=globalThis.fetch?.bind(globalThis),clock=Date.n
   },
   async restore(){
    if(!cfg?.serverSession)return null;const attempt=++authAttempt;
-   try{const result=await serverSession('GET');if(attempt!==authAttempt)throw fail('STALE');session={id:id(result.id),expiresAt:result.expiresAt};notify();return user();}
+   try{const result=await serverSession('GET');if(attempt!==authAttempt)throw fail('STALE');session={id:id(result.id),expiresAt:result.expiresAt,telegramPilot:result.telegramPilot===true};notify();return user();}
    catch(e){if(attempt!==authAttempt)throw fail('STALE');if(e.code==='AUTH_REQUIRED'){clear('expired');return null;}throw e;}
   },
   async logout({allDevices=false}={}){bool(allDevices);const token=session?.token,owner=session?.id;clear('signed-out');signalExit();if(cfg?.serverSession){await serverSession('DELETE',undefined,allDevices,owner);signalExit();return;}if(token)await request('/auth/v1/logout?scope='+(allDevices?'global':'local'),{method:'POST',auth:false,token});},

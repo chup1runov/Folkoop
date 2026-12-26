@@ -177,6 +177,9 @@ import {tick} from '../../cloudflare/telegram-cron.mjs';
 test('explicit alerts only, encrypted address, concurrent claim, cooldown, dedup and revocation',async()=>{
  const f=mini(),owner=await f.login();
  await f.verify('link',owner,f.sign());
+ const status=await (await f.call({op:'status'},owner)).json();
+ assert.equal(status.expiresAt,f.sql.prepare('select expires from sessions').get().expires);
+ assert.equal(status.alerts,null);
  const sent=[];
  let hits=[{watch_id:'first',hit_at:'now',cooperation_id:uid}];
  const options={clock:f.options.clock,fetch:async(url,params)=>{
@@ -240,4 +243,70 @@ test('a different Telegram identity cannot automatically restore a previous Mini
  const other=await f.call({op:'resume',initData:f.sign(1000000000,55555)},owner,null);
  assert.equal(other.status,401);
  assert.match(other.headers.get('set-cookie'),/Max-Age=0/);
+});
+test('OIDC no-email access requires verified provider identity, consent and pilot RPC',async()=>{
+ const f=mini(),origin='https://folkoop.pages.dev';
+ let who={id:uid,user_metadata:{provider:'custom:telegram'}};
+ const send=f.options.fetch;
+ const handle=createSessionHandler({...f.options,fetch:(url,opts)=>url.endsWith('/user')?Response.json(who):send(url,opts)});
+ const login=(accepted=true)=>handle(new Request(origin+'/api/network/session',{method:'POST',headers:{origin,'Content-Type':'application/json'},
+  body:JSON.stringify({access_token:'test-access',refresh_token:'test-refresh',invite:'',acceptance:{termsAccepted:accepted,privacyAcknowledged:true}})}),f.env);
+ f.env.FOLKOOP_TELEGRAM_OIDC='1';
+ assert.equal((await login()).status,401);
+ who.identities=[{provider:'custom:telegram',user_id:'different',id:'subject'}];
+ assert.equal((await login()).status,401);
+ who.identities[0].user_id=uid;
+ assert.equal((await login(false)).status,403);
+ f.env.FOLKOOP_TELEGRAM_OIDC='0';
+ assert.equal((await login()).status,401);
+ f.env.FOLKOOP_TELEGRAM_OIDC='1';
+ const first=await login();
+ assert.equal(first.status,200);
+ const cookie=first.headers.get('set-cookie').split(';')[0];
+ const resume=initData=>handle(new Request(origin+'/api/network/telegram',{method:'POST',headers:{origin,cookie,'Content-Type':'application/json'},body:JSON.stringify({op:'resume',initData})}),f.env);
+ const identity=who.identities[0];
+ who.user_metadata.id=1234;
+ identity.identity_data={sub:'1234'};
+ assert.equal((await resume(f.sign())).status,401);
+ identity.identity_data={sub:'opaque',custom_claims:{id:'1234'}};
+ assert.equal((await resume(f.sign())).status,200);
+ identity.identity_data={id:1234};
+ assert.equal((await resume(f.sign())).status,200);
+ assert.equal((await resume(f.sign(999999000))).status,403);
+ assert.equal((await resume(f.sign(undefined,4321))).status,401);
+ assert.equal(f.sql.prepare('select count(*) as n from telegram_links').get().n,0);
+ f.advance(8*86400000);
+ assert.equal((await resume(f.sign(1000000000+8*86400))).status,401);
+ assert.equal(f.calls.filter(c=>c.url.includes('fk_claim_pilot_invite')).length,1);
+});
+test('OIDC linking binds source account and checks redirect host',async()=>{
+ const f=fixture(),cookie=await f.login(),origin='https://folkoop.pages.dev';
+ let destination='https://unrelated.example/';
+ const send=f.options.fetch;
+ const handle=createSessionHandler({...f.options,fetch:(url,opts)=>url.includes('/identities/authorize?')?Response.json({url:destination}):send(url,opts)});
+ const link=owner=>handle(new Request(origin+'/api/network/telegram',{method:'POST',headers:{origin,cookie,'X-Folkoop-Account':owner,'Content-Type':'application/json'},body:JSON.stringify({op:'oidcLink'})}),f.env);
+ f.env.FOLKOOP_TELEGRAM_OIDC='1';
+ assert.equal((await link(uid)).status,403);
+ f.env.FOLKOOP_TELEGRAM_LINK='1';
+ assert.equal((await link('different')).status,401);
+ assert.equal((await link(uid)).status,502);
+ destination='https://oauth.telegram.org/auth';
+ assert.deepEqual(await (await link(uid)).json(),{url:destination});
+});
+
+test('closed Telegram trial is limited to the configured existing profile on Pages',async()=>{
+ const f=fixture(),cookie=await f.login(),origin='https://folkoop.pages.dev';
+ const send=f.options.fetch;
+ const handle=createSessionHandler({...f.options,fetch:(url,opts)=>url.includes('/identities/authorize?')?Response.json({url:'https://oauth.telegram.org/auth'}):send(url,opts)});
+ const call=(op,owner=uid)=>handle(new Request(origin+'/api/network/'+(op?'telegram':'session'),{method:op?'POST':'GET',headers:{origin,cookie,'X-Folkoop-Account':owner,'Content-Type':'application/json'},body:op?JSON.stringify({op}):undefined}),f.env);
+ f.env.FOLKOOP_TELEGRAM_PILOT_ID='22222222-2222-4222-8222-222222222222';
+ assert.equal((await (await call()).json()).telegramPilot,undefined);
+ assert.equal((await call('oidcLink')).status,403);
+ f.env.FOLKOOP_TELEGRAM_PILOT_ID=uid;
+ assert.equal((await (await call()).json()).telegramPilot,true);
+ assert.equal((await (await f.req('/session',{cookie})).json()).telegramPilot,undefined);
+ assert.equal((await call('oidcLink','different')).status,401);
+ assert.equal((await call('oidcLink')).status,200);
+ delete f.env.FOLKOOP_TELEGRAM_PILOT_ID;
+ assert.equal((await call('oidcLink')).status,403);
 });
