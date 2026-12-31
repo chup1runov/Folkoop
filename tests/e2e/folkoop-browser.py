@@ -111,7 +111,8 @@ async def main():
   results.append('City source can continue into FOLKOOP with its official link and cooperative routes without auto-publishing')
 
   await expect(page.locator('#workspace')).to_contain_text('Online Center · people, city and projects in one route')
-  await expect(page.locator('#workspace')).to_contain_text('No FOLKOOP venue is claimed open')
+  await expect(page.locator('#workspace')).to_contain_text('FOLKOOP does not currently run a physical meeting space.')
+  await expect(page.locator('#workspace')).to_contain_text('No FOLKOOP venue is open yet.')
   await expect(page.locator('#workspace')).to_contain_text('no FOLKOOP account or data synchronization')
   await expect(page.locator('#workspace a[href*="t.me"]')).to_have_count(1)
 

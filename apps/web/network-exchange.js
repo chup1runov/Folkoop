@@ -64,6 +64,11 @@ function compare(previous,current){
  for(const [id,r] of prior)results.push({id,title:r.title,status:'absent'});
  return results;
 }
+// Translate interface labels only. The exchange format and arbitrary user text stay intact.
+function recordKind(value){
+ const kinds={en:{need:'Request',offer:'Offer',resource:'Resource'},sv:{need:'Behov',offer:'Erbjudande',resource:'Resurs'}};
+ return kinds[document.documentElement.lang]?.[value]||value;
+}
 function comparison(items){
  if(!items?.length)return '';
  const words=labels(),keys=[null,null,2,3,4,5,6,7];
@@ -72,15 +77,15 @@ function comparison(items){
   return '<article data-file-state="'+esc(x.status)+'"><strong>'+esc(x.title)+'</strong> · '+esc(words[status])+
    (x.older?'<p role="status">'+esc(words[7])+'</p>':'')+(x.changes||[]).map(d=>
     '<p>'+(keys[d.field]!==null?'<small>'+esc(text(keys[d.field]))+'</small><br>':'')+
-    '<del><bdi>'+esc(d.before)+'</bdi></del> → <ins><bdi>'+esc(d.after)+'</bdi></ins></p>').join('')+'</article>';
+    '<del><bdi>'+esc(d.field===0?recordKind(d.before):d.before)+'</bdi></del> → <ins><bdi>'+esc(d.field===0?recordKind(d.after):d.after)+'</bdi></ins></p>').join('')+'</article>';
  }).join('')+'</section>';
 }
-function preview(packet){validate(packet);const tx=i=>esc(text(i));return `<section class="exchange-preview"><p>${tx(13)}</p><p>${tx(22)}</p><p>${tx(20)}: ${VERSION}</p>${packet.records.map(r=>`<article><h4>${esc(r.title)}</h4><p>${esc(r.type)} · ${esc(r.id)}</p><p>${r.quantity?esc(r.quantity.value+' '+r.quantity.unit):tx(17)}</p><p>${r.period?esc(r.period.from+' — '+r.period.until):tx(17)}</p><p>${esc(r.place.label||text(17))}</p><p style="white-space:pre-wrap">${esc(r.conditions)}</p><p>${tx(21)}: ${esc(r.source.updated_at||text(17))} / ${esc(r.source.observed_at)}</p></article>`).join('')}</section>`;}
+function preview(packet){validate(packet);const tx=i=>esc(text(i));return `<section class="exchange-preview"><p>${tx(13)}</p><p>${tx(22)}</p><p>${tx(20)}: ${VERSION}</p>${packet.records.map(r=>`<article><h4>${esc(r.title)}</h4><p>${esc(recordKind(r.type))} · ${esc(r.id)}</p><p>${r.quantity?esc(r.quantity.value+' '+r.quantity.unit):tx(17)}</p><p>${r.period?esc(r.period.from+' — '+r.period.until):tx(17)}</p><p>${esc(r.place.label||text(17))}</p><p style="white-space:pre-wrap">${esc(r.conditions)}</p><p>${tx(21)}: ${esc(r.source.updated_at||text(17))} / ${esc(r.source.observed_at)}</p></article>`).join('')}</section>`;}
 function render({rows=[],user,draft={selected:[],fields:{}},packet,readback,changes,hasBaseline,error,input=''}){
  const tx=i=>esc(text(i)),own=rows.filter(r=>r.owner_id===user.id&&['need','offer','resource'].includes(r.kind)&&['open','active'].includes(r.status));
  let out=`<section class="card" lang="${Object.hasOwn(copy,document.documentElement.lang)?document.documentElement.lang:'en'}" dir="${['ar','fa'].includes(document.documentElement.lang)?'rtl':'ltr'}"><h3>${tx(0)}</h3><p>${tx(1)}</p><p>${tx(18)}</p><p>${tx(19)}</p>`;
  if(error)out+=`<p role="status">${tx(error==='STALE'?15:14)}</p>`;
- if(own.length)out+=`<form id="netExchange">${own.map(r=>{const f=draft.fields[r.id]||{};return `<article><label><input type="checkbox" name="selected" value="${esc(r.id)}"${draft.selected.includes(r.id)?' checked':''}> ${esc(r.title)}</label><details><summary>${esc(r.kind)} · ${esc(r.title)}</summary>${[['quantity',2,'text'],['unit',3,'text'],['from',4,'datetime-local'],['until',5,'datetime-local'],['area',6,'text']].map(([k,i,type])=>`<label>${tx(i)}<input name="${esc(r.id+'.'+k)}" type="${type}" maxlength="${k==='area'?120:30}" value="${esc(f[k]||'')}"></label>`).join('')}<label>${tx(7)}<textarea name="${esc(r.id)}.conditions" maxlength="1000">${esc(f.conditions||'')}</textarea></label></details></article>`;}).join('')}<button class="button">${tx(8)}</button></form>`;else out+=`<p>${tx(16)}</p>`;
+ if(own.length)out+=`<form id="netExchange">${own.map(r=>{const f=draft.fields[r.id]||{};return `<article><label><input type="checkbox" name="selected" value="${esc(r.id)}"${draft.selected.includes(r.id)?' checked':''}> ${esc(r.title)}</label><details><summary>${esc(recordKind(r.kind))} · ${esc(r.title)}</summary>${[['quantity',2,'text'],['unit',3,'text'],['from',4,'datetime-local'],['until',5,'datetime-local'],['area',6,'text']].map(([k,i,type])=>`<label>${tx(i)}<input name="${esc(r.id+'.'+k)}" type="${type}" maxlength="${k==='area'?120:30}" value="${esc(f[k]||'')}"></label>`).join('')}<label>${tx(7)}<textarea name="${esc(r.id)}.conditions" maxlength="1000">${esc(f.conditions||'')}</textarea></label></details></article>`;}).join('')}<button class="button">${tx(8)}</button></form>`;else out+=`<p>${tx(16)}</p>`;
  if(packet)out+=preview(packet)+`<textarea readonly rows="12" aria-label="JSON">${esc(JSON.stringify(packet,null,2))}</textarea><button type="button" class="button" data-net="exchangeDownload">${tx(9)}</button>`;
  out+=`<details data-exchange-reader ${readback||input||error?'open':''}><summary>${tx(10)}</summary><form id="netExchangeRead"><label>${esc(labels()[0])}<input type="file" accept=".json,application/json" data-exchange-file></label><label>${tx(11)}<textarea name="json" rows="10" maxlength="${MAX}" required>${esc(input)}</textarea></label><button class="button">${tx(12)}</button></form>${hasBaseline||input?`<button type="button" class="button secondary" data-net="exchangeClear">${esc(labels()[6])}</button>`:''}${readback?comparison(changes)+preview(readback):''}</details></section>`;return out;
 }

@@ -19,7 +19,7 @@ const LANGUAGE_KEY='folkoop-language-choice-v1';
 const ENTRY_KEY='folkoop-entry-mode-v1';
 const introParam=new URL(location.href).searchParams.get('intro');
 const workshopEntry=new URL(location.href).searchParams.get('demo')==='workshop';
-if(workshopEntry){try{lang=sessionStorage.getItem('folkoop-workshop-language')||'ru';}catch{lang='ru';}if(!C.LANGS.includes(lang))lang='ru';}
+if(workshopEntry){try{lang=storage?.getItem('folkoop-language')||sessionStorage.getItem('folkoop-workshop-language')||'ru';}catch{lang='ru';}if(!C.LANGS.includes(lang))lang='ru';}
 // An explicit opt-in URL permits a side-by-side comprehension study;
 // the ordinary first-contact welcome stays unchanged for everyone else.
 const firstContactPreview=new URL(location.href).searchParams.get('first-contact')==='three-paths';
@@ -420,7 +420,7 @@ const tutorialCopy={
   people:"Here is my plant-and-seed exchange. A simple idea can gain people, tasks and a work chat instead of getting lost among unrelated messages.",
   city:"When I need someone, I am not looking for followers. I look for a practical connection — gardening, cycling, repairs or helping nearby.",
   center:"Center now connects community, people, City and projects as an online/hybrid route. Human Host and physical-place layers remain future unless explicitly operating.",
-  quick:"That's the important part. Now make your place yours: start with one real thing you need, can offer or want to do together."
+  quick:"Now it’s your turn. Start with something you need, something you can offer or something you’d like to do together."
  },
  ru:{
   welcome:"Привет! Я Мура. Давай я покажу всё на своих примерах — так быстрее понять FOLKOOP, чем читать длинную инструкцию.",
@@ -440,13 +440,13 @@ const tutorialCopy={
   people:"Här är mitt växt- och fröbyte. En enkel idé kan få deltagare, uppgifter och en arbetschatt i stället för att försvinna bland andra meddelanden.",
   city:"När jag behöver någon letar jag inte efter följare. Jag letar efter en praktisk koppling — odling, cykling, reparationer eller hjälp i närheten.",
   center:"Center kopplar nu samman gemenskaper, människor, Stad och projekt som en online/hybrid väg. Mänsklig Host och fysiska platser är framtida lager tills de faktiskt drivs.",
-  quick:"Det var det viktigaste. Nu är det din tur: börja med en verklig sak du behöver, kan erbjuda eller vill göra tillsammans."
+  quick:"Nu är det din tur. Börja med något du behöver, kan erbjuda eller vill göra tillsammans med andra."
  }
 };
 const tutorialTitles={
- en:{welcome:"Hi, I'm Mura",home:'This is my place',together:'A tool I need',projects:'What I can offer',people:'A project I started',city:'How I find people',center:'Local Center',quick:'Now make your place yours'},
+ en:{welcome:"Hi, I'm Mura",home:'This is my place',together:'A tool I need',projects:'What I can offer',people:'A project I started',city:'How I find people',center:'Local Center',quick:'Your turn'},
  ru:{welcome:'Привет, я Мура',home:'Это моё место',together:'Что мне понадобилось',projects:'Чем я могу помочь',people:'Проект, который я начала',city:'Как я нахожу людей',center:'Локальный Центр',quick:'Теперь сделай своё место своим'},
- sv:{welcome:'Hej, jag är Mura',home:'Det här är min plats',together:'Ett verktyg jag behöver',projects:'Det jag kan erbjuda',people:'Ett projekt jag startade',city:'Så hittar jag människor',center:'Lokalt Center',quick:'Gör nu din plats till din'}
+ sv:{welcome:'Hej, jag är Mura',home:'Det här är min plats',together:'Ett verktyg jag behöver',projects:'Det jag kan erbjuda',people:'Ett projekt jag startade',city:'Så hittar jag människor',center:'Lokalt Center',quick:'Nu är det din tur'}
 };
 const entryCopy={
  en:{title:"Hi, I'm Mura",body:"I'm the FOLKOOP guide. FOLKOOP helps turn “I need”, “I can offer” or “I want to do” into relevant people, resources and a concrete next step. Come visit my place and I'll show you how it works — or sign in if you're ready to make your own place.",email:'Sign in / register',guest:"Come visit Mura",guestNote:"Mura's place is a guided learning space. The people and activities you meet there are examples used to teach FOLKOOP, not claims about real participants.",language:'Choose language'},

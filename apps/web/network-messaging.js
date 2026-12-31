@@ -4,8 +4,8 @@
 'use strict';
 const labels={
  ru:['Контакты','Звонки','Чаты','Звонки пока не подключены','Здесь появятся голосовые и видеозвонки. Пока можно написать в чат.','Открыть чаты','Люди из доступных профилей и переписок. Контакты телефона не импортируются.'],
- en:['Contacts','Calls','Chats','Calls are not connected yet','Voice and video calls will appear here. For now, send a chat message.','Open chats','People from available profiles and conversations. Phone contacts are not imported.'],
- sv:['Kontakter','Samtal','Chattar','Samtal är inte anslutna ännu','Röst- och videosamtal kommer att finnas här. Tills vidare kan du skriva i chatten.','Öppna chattar','Personer från tillgängliga profiler och konversationer. Telefonkontakter importeras inte.'],
+ en:['Contacts','Calls','Chats','Calling is not available yet','For now, use the chat. We plan to add voice and video calls here.','Open chats','People from available profiles and conversations. Phone contacts are not imported.'],
+ sv:['Kontakter','Samtal','Chattar','Det går inte att ringa än','Skriv i chatten tills vidare. Vi planerar att lägga till röst- och videosamtal här.','Öppna chattar','Personer från tillgängliga profiler och konversationer. Telefonkontakter importeras inte.'],
  uk:['Контакти','Дзвінки','Чати','Дзвінки ще не підключені','Тут з’являться голосові та відеодзвінки. Поки можна написати в чат.','Відкрити чати','Люди з доступних профілів і листування. Контакти телефона не імпортуються.'],
  es:['Contactos','Llamadas','Chats','Las llamadas aún no están conectadas','Aquí habrá llamadas de voz y vídeo. Por ahora, puedes escribir en el chat.','Abrir chats','Personas de perfiles y conversaciones disponibles. No se importan contactos del teléfono.'],
  fi:['Yhteystiedot','Puhelut','Keskustelut','Puhelut eivät ole vielä käytössä','Ääni- ja videopuhelut tulevat tänne. Nyt voit lähettää viestin keskustelussa.','Avaa keskustelut','Ihmisiä saatavilla olevista profiileista ja keskusteluista. Puhelimen yhteystietoja ei tuoda.'],
