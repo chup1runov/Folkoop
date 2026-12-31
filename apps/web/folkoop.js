@@ -19,7 +19,7 @@ const LANGUAGE_KEY='folkoop-language-choice-v1';
 const ENTRY_KEY='folkoop-entry-mode-v1';
 const introParam=new URL(location.href).searchParams.get('intro');
 const workshopEntry=new URL(location.href).searchParams.get('demo')==='workshop';
-if(workshopEntry){try{lang=sessionStorage.getItem('folkoop-workshop-language')||'ru';}catch{lang='ru';}if(!C.LANGS.includes(lang))lang='ru';}
+if(workshopEntry){try{lang=storage?.getItem('folkoop-language')||sessionStorage.getItem('folkoop-workshop-language')||'ru';}catch{lang='ru';}if(!C.LANGS.includes(lang))lang='ru';}
 // An explicit opt-in URL permits a side-by-side comprehension study;
 // the ordinary first-contact welcome stays unchanged for everyone else.
 const firstContactPreview=new URL(location.href).searchParams.get('first-contact')==='three-paths';

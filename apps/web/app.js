@@ -40,7 +40,7 @@ const messages = {
     actorRoad:'Väghållaren', reasonRoad:'Nästa version ska använda NVDB för att avgöra om vägen är statlig, kommunal eller enskild.',
     demoNotVerified:'DEMO — ingen myndighetskontroll har gjorts.',
     reportTitle:'Rapportera',
-    reportHelp:'FOLKOOP ska hjälpa dig samla rätt information och sedan leda dig till rätt officiell mottagare.',
+    reportHelp:'FOLKOOP hjälper dig att samla uppgifterna och hitta rätt mottagare för din anmälan.',
     addPhoto:'Lägg till foto (demo)', place:'Plats eller adress', reportPlaceholder:'Beskriv problemet', preview:'Förhandsgranska',
     noRealReport:'Ingen riktig felanmälan skickas ännu.', earlyPrototype:'Det här är en tidig produktprototyp.',
     nearTitle:'Nära mig', nearHelp:'I piloten ska detta hämtas från öppna och officiella datakällor.',
@@ -71,7 +71,7 @@ const messages = {
     responsibilityTitle:'Who is responsible?',
     responsibilityHelp:'Describe the problem in ordinary words. In the real version, the answer must always be verified against an official source.',
     issuePlaceholder:'Example: There is a large pool of water on the road outside my home...',
-    findResponsible:'Find responsible authority',
+    findResponsible:'Find the right authority',
     actorDefault:'The municipality or road authority',
     reasonDefault:'A real assessment requires the location and responsible authority to be checked against an official source.',
     actorHealth:'The region / healthcare provider', reasonHealth:'Healthcare is normally a regional responsibility.',
@@ -80,7 +80,7 @@ const messages = {
     actorRoad:'The road authority', reasonRoad:'The next version will use NVDB to determine whether the road is state, municipal or private.',
     demoNotVerified:'DEMO — no authority check has been performed.',
     reportTitle:'Report',
-    reportHelp:'FOLKOOP will help you collect the right information and then guide you to the correct official recipient.',
+    reportHelp:'Gather the details of your report and find out where to send it.',
     addPhoto:'Add photo (demo)', place:'Location or address', reportPlaceholder:'Describe the problem', preview:'Preview',
     noRealReport:'No real fault report is submitted yet.', earlyPrototype:'This is an early product prototype.',
     nearTitle:'Near me', nearHelp:'In the pilot, this will be retrieved from open and official data sources.',
@@ -460,7 +460,7 @@ const messages = {
 
 const planMessages = {
   sv:{title:'Påverka i Göteborg just nu',intro:'Planer som just nu är öppna för synpunkter hos Göteborgs Stad.',open:'Öppen för synpunkter',deadline:'Sista dag',source:'Göteborgs Stad',empty:'Just nu hittades inga planer med en pågående synpunktsperiod.',error:'Kunde inte hämta aktuella planer just nu.',all:'Öppna hos Göteborgs Stad',area:'Område'},
-  en:{title:'Have your say in Gothenburg now',intro:'Plans currently open for public comments at the City of Gothenburg.',open:'Open for comments',deadline:'Deadline',source:'City of Gothenburg',empty:'No plans with an active comment period were found right now.',error:'Current plans could not be loaded right now.',all:'Open at City of Gothenburg',area:'Area'},
+  en:{title:'Have your say in Gothenburg now',intro:'Plans currently open for public comments at the City of Gothenburg.',open:'Open for comments',deadline:'Deadline',source:'City of Gothenburg',empty:'No plans with an active comment period were found right now.',error:'Current plans could not be loaded right now.',all:'Visit the City of Gothenburg website',area:'Area'},
   ar:{title:'شارك برأيك في غوتنبرغ الآن',intro:'خطط مفتوحة حالياً لتقديم الملاحظات لدى بلدية غوتنبرغ.',open:'مفتوح للملاحظات',deadline:'آخر موعد',source:'بلدية غوتنبرغ',empty:'لا توجد حالياً خطط ذات فترة ملاحظات مفتوحة.',error:'تعذر تحميل الخطط الحالية الآن.',all:'افتح لدى بلدية غوتنبرغ',area:'المنطقة'},
   so:{title:'Fikradaada ka dhiibo Göteborg hadda',intro:'Qorshayaal hadda u furan fikrado dadweyne oo ka socda Göteborgs Stad.',open:'U furan fikrado',deadline:'Maalinta ugu dambaysa',source:'Göteborgs Stad',empty:'Hadda lama helin qorshe leh wakhti fikrado oo furan.',error:'Qorshayaasha hadda jira lama soo qaadi karin.',all:'Ka fur Göteborgs Stad',area:'Aagga'},
   fa:{title:'همین حالا درباره طرح‌های یوتبری نظر بدهید',intro:'طرح‌هایی که اکنون در شهرداری یوتبری برای دریافت نظر عمومی باز هستند.',open:'باز برای نظر',deadline:'آخرین مهلت',source:'شهرداری یوتبری',empty:'در حال حاضر طرحی با مهلت فعال برای نظر پیدا نشد.',error:'فعلاً دریافت طرح‌های جاری ممکن نیست.',all:'باز کردن در شهرداری یوتبری',area:'منطقه'},
@@ -478,7 +478,7 @@ function pt(key) {
 
 const reportMessages = {
   sv:{liveTitle:'Väg, gata eller cykelbana',liveIntro:'Beskriv felet. FOLKOOP kontrollerar väghållaren mot NVDB och leder dig till rätt officiell mottagare.',route:'Använd min position och hitta mottagare',privacy:'Position och text används bara i webbläsaren för denna kontroll och sparas inte av FOLKOOP.',descriptionRequired:'Beskriv problemet först.',locating:'Hämtar position…',checking:'Kontrollerar väghållare…',recipient:'Rätt officiell mottagare',stateText:'Den här vägsträckan är statlig och hanteras av Trafikverket.',municipalText:'Den här vägsträckan är kommunal och hanteras av Göteborgs Stad.',privateText:'Det här är en enskild väg. Kontakta normalt vägförening, samfällighetsförening eller berörd fastighetsägare.',open:'Öppna officiell felanmälan',copyText:'Kopiera beskrivning',copyCoords:'Kopiera GPS-koordinater',copied:'Kopierat',copyFailed:'Kunde inte kopiera automatiskt.',notSent:'Inget har skickats. Du granskar och skickar själv i den officiella tjänsten.',photo:'Foto bifogar du i den officiella tjänsten efter att du öppnat den.',acuteState:'Akut fara på statlig väg: ring Trafikverket 0771-921 921.',acuteMunicipal:'Akut fara på kommunal gata eller plats: ring Göteborgs Stad 031-365 00 00.',unsupported:'FOLKOOP har ännu ingen direkt felanmälan för denna väghållare.',placeLabel:'Plats eller adress (valfritt)',descriptionLabel:'Beskriv felet'},
-  en:{liveTitle:'Road, street or cycle path',liveIntro:'Describe the problem. FOLKOOP checks the road holder against NVDB and guides you to the correct official recipient.',route:'Use my location and find recipient',privacy:'Your location and text are used only in your browser for this check and are not stored by FOLKOOP.',descriptionRequired:'Describe the problem first.',locating:'Getting location…',checking:'Checking road holder…',recipient:'Correct official recipient',stateText:'This road section is state-owned and handled by Trafikverket.',municipalText:'This road section is municipal and handled by the City of Gothenburg.',privateText:'This is a private road. Normally contact the road association, joint property association or relevant property owner.',open:'Open official fault report',copyText:'Copy description',copyCoords:'Copy GPS coordinates',copied:'Copied',copyFailed:'Could not copy automatically.',notSent:'Nothing has been sent. You review and submit it yourself in the official service.',photo:'Add photos in the official service after opening it.',acuteState:'Urgent danger on a state road: call Trafikverket 0771-921 921.',acuteMunicipal:'Urgent danger on a municipal street or place: call City of Gothenburg 031-365 00 00.',unsupported:'FOLKOOP does not yet have a direct report route for this road holder.',placeLabel:'Location or address (optional)',descriptionLabel:'Describe the problem'},
+  en:{liveTitle:'Road, street or cycle path',liveIntro:'Describe the problem. FOLKOOP checks the national road database (NVDB) to find out who maintains the road and where to send your report.',route:'Use my location and find recipient',privacy:'Your location and text are used only in your browser for this check and are not stored by FOLKOOP.',descriptionRequired:'Describe the problem first.',locating:'Getting location…',checking:'Checking road holder…',recipient:'Correct official recipient',stateText:'This road section is state-owned and handled by Trafikverket.',municipalText:'This road section is municipal and handled by the City of Gothenburg.',privateText:'This is a private road. Normally contact the road association, joint property association or relevant property owner.',open:'Open official fault report',copyText:'Copy description',copyCoords:'Copy GPS coordinates',copied:'Copied',copyFailed:'Could not copy automatically.',notSent:'Nothing has been sent. You review and submit it yourself in the official service.',photo:'Add photos in the official service after opening it.',acuteState:'Urgent danger on a state road: call Trafikverket 0771-921 921.',acuteMunicipal:'Urgent danger on a municipal street or place: call City of Gothenburg 031-365 00 00.',unsupported:'FOLKOOP does not yet have a direct report route for this road holder.',placeLabel:'Location or address (optional)',descriptionLabel:'Describe the problem'},
   ar:{liveTitle:'طريق أو شارع أو مسار دراجات',liveIntro:'صف المشكلة. يتحقق FOLKOOP من الجهة المسؤولة عبر NVDB ويوجهك إلى الجهة الرسمية الصحيحة.',route:'استخدم موقعي وحدد الجهة المستلمة',privacy:'يُستخدم موقعك ونصك فقط في المتصفح لهذا التحقق ولا يحفظهما FOLKOOP.',descriptionRequired:'صف المشكلة أولاً.',locating:'جارٍ تحديد الموقع…',checking:'جارٍ التحقق من مسؤول الطريق…',recipient:'الجهة الرسمية الصحيحة',stateText:'هذا الجزء من الطريق حكومي وتديره Trafikverket.',municipalText:'هذا الجزء من الطريق بلدي وتديره بلدية غوتنبرغ.',privateText:'هذا طريق خاص. عادةً تواصل مع جمعية الطريق أو جمعية الملكية المشتركة أو مالك العقار المعني.',open:'افتح البلاغ الرسمي',copyText:'نسخ الوصف',copyCoords:'نسخ إحداثيات GPS',copied:'تم النسخ',copyFailed:'تعذر النسخ تلقائياً.',notSent:'لم يتم إرسال أي شيء. أنت تراجع البلاغ وترسله بنفسك في الخدمة الرسمية.',photo:'أضف الصور في الخدمة الرسمية بعد فتحها.',acuteState:'خطر عاجل على طريق حكومي: اتصل بـ Trafikverket على 0771-921 921.',acuteMunicipal:'خطر عاجل في شارع أو مكان بلدي: اتصل ببلدية غوتنبرغ على 031-365 00 00.',unsupported:'لا يملك FOLKOOP بعد مسار بلاغ مباشر لهذه الجهة.',placeLabel:'المكان أو العنوان (اختياري)',descriptionLabel:'صف المشكلة'},
   so:{liveTitle:'Waddo, jid ama waddo baaskiil',liveIntro:'Sharax dhibaatada. FOLKOOP wuxuu NVDB ka hubiyaa masuulka waddada kadibna wuxuu kuu tilmaamaa qaataha rasmiga ah.',route:'Isticmaal goobtayda oo hel qaataha',privacy:'Goobtaada iyo qoraalkaaga waxaa kaliya loogu isticmaalaa browser-ka hubintan mana kaydiyo FOLKOOP.',descriptionRequired:'Marka hore sharax dhibaatada.',locating:'Goobta ayaa la helayaa…',checking:'Masuulka waddada ayaa la hubinayaa…',recipient:'Qaataha rasmiga ah ee saxda ah',stateText:'Qaybtan waddadu waa waddo qaran, Trafikverket ayaana maamula.',municipalText:'Qaybtan waddadu waa waddo degmo, Göteborgs Stad ayaana maamula.',privateText:'Tani waa waddo gaar loo leeyahay. Badanaa la xiriir ururka waddada, samfällighet ama milkiilaha guriga.',open:'Fur warbixinta rasmiga ah',copyText:'Nuqul sharaxaadda',copyCoords:'Nuqul GPS',copied:'Waa la nuqulay',copyFailed:'Si toos ah looma nuquli karin.',notSent:'Waxba lama dirin. Adiga ayaa dib u eegaya oo ku diraya adeegga rasmiga ah.',photo:'Sawirrada ku dar adeegga rasmiga ah markaad furto.',acuteState:'Khatar degdeg ah oo waddo qaran ah: wac Trafikverket 0771-921 921.',acuteMunicipal:'Khatar degdeg ah oo waddo degmo ah: wac Göteborgs Stad 031-365 00 00.',unsupported:'FOLKOOP weli ma hayo waddo warbixin toos ah oo masuulkan ah.',placeLabel:'Goob ama cinwaan (ikhtiyaari)',descriptionLabel:'Sharax dhibaatada'},
   fa:{liveTitle:'جاده، خیابان یا مسیر دوچرخه',liveIntro:'مشکل را توضیح دهید. FOLKOOP مسئول راه را با NVDB بررسی می‌کند و شما را به گیرنده رسمی درست هدایت می‌کند.',route:'از موقعیت من استفاده کن و گیرنده را پیدا کن',privacy:'موقعیت و متن فقط در مرورگر برای این بررسی استفاده می‌شوند و توسط FOLKOOP ذخیره نمی‌شوند.',descriptionRequired:'ابتدا مشکل را توضیح دهید.',locating:'در حال دریافت موقعیت…',checking:'در حال بررسی مسئول راه…',recipient:'گیرنده رسمی درست',stateText:'این بخش راه دولتی است و Trafikverket آن را مدیریت می‌کند.',municipalText:'این بخش راه شهرداری است و شهرداری یوتبری آن را مدیریت می‌کند.',privateText:'این یک راه خصوصی است. معمولاً با انجمن راه، samfällighet یا مالک مربوط تماس بگیرید.',open:'باز کردن گزارش رسمی',copyText:'کپی توضیحات',copyCoords:'کپی مختصات GPS',copied:'کپی شد',copyFailed:'کپی خودکار ممکن نبود.',notSent:'چیزی ارسال نشده است. شما خودتان آن را در سرویس رسمی بررسی و ارسال می‌کنید.',photo:'پس از باز کردن سرویس رسمی، عکس‌ها را همان‌جا اضافه کنید.',acuteState:'خطر فوری در راه دولتی: با Trafikverket به شماره 0771-921 921 تماس بگیرید.',acuteMunicipal:'خطر فوری در خیابان یا مکان شهرداری: با شهرداری یوتبری به شماره 031-365 00 00 تماس بگیرید.',unsupported:'FOLKOOP هنوز مسیر گزارش مستقیم برای این مسئول راه ندارد.',placeLabel:'مکان یا نشانی (اختیاری)',descriptionLabel:'مشکل را توضیح دهید'},
@@ -1456,6 +1456,14 @@ function formatPlanDate(value) {
   }
 }
 
+// Keep official titles unchanged for lookup. Localise only the surrounding explanation.
+function officialTitle(item,kind){
+  const title=escapeHtml(item.title);
+  if(currentLanguage!=='en')return title;
+  const label=kind==='planning'?'Planning proposal open for comments':'Parliamentary document';
+  return label+' <small>(in Swedish)</small><br><span lang="sv">'+title+'</span>';
+}
+
 function planCardMarkup(item) {
   const href=safeGoteborgUrl(item.sourceUrl);
   if (!href) return '';
@@ -1464,7 +1472,7 @@ function planCardMarkup(item) {
     <a class="plan-card" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">
       <span class="item-icon">${icon('consult')}</span>
       <span class="plan-copy">
-        <strong>${escapeHtml(item.title)}</strong>
+        <strong>${officialTitle(item,'planning')}</strong>
         ${item.area ? `<span class="plan-meta"><span>${pt('area')}: ${escapeHtml(item.area)}</span></span>` : ''}
         <span class="plan-deadline">${pt('deadline')}: ${formatPlanDate(item.deadline)}</span>
         <span class="plan-source"><span class="live-dot"></span>${pt('source')} ↗</span>
@@ -1565,7 +1573,7 @@ function liveDecisionMarkup(item) {
     <a class="item decision-live-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">
       <span class="item-icon">${icon('file')}</span>
       <span class="item-content">
-        <strong>${escapeHtml(item.title)}</strong>
+        <strong>${officialTitle(item,'decision')}</strong>
         <span class="decision-meta">${meta}</span>
         <span class="live-badge"><span class="live-dot"></span>Sveriges riksdag ↗</span>
       </span>
@@ -1606,7 +1614,7 @@ function demoListMarkup(items) {
 function decisionScreen() {
   shell(
     t('decisionsTitle'),
-    'Sveriges riksdag · Betänkanden · Originaldokument',
+    currentLanguage==='en'?'Swedish Parliament · Committee reports · Original documents':'Sveriges riksdag · Betänkanden · Originaldokument',
     `<div class="list" id="decisionList">${decisionLoadingMarkup()}</div>`
   );
   hydrateDecisionScreen(document.getElementById('decisionList'));

@@ -9,6 +9,7 @@ const POLICY=Object.freeze({
  privacyVersion:'2026-09-29-v1',
  termsUrlEn:'https://github.com/chup1runov/Folkoop/blob/main/docs/PILOT_TERMS_EN.md',
  termsUrlSv:'https://github.com/chup1runov/Folkoop/blob/main/docs/PILOT_TERMS_SV.md',
+ privacyUrlSv:'https://github.com/chup1runov/Folkoop/blob/main/docs/PILOT_PRIVACY_NOTICE_DRAFT_SV.md',
  privacyUrl:'https://github.com/chup1runov/Folkoop/blob/main/docs/PILOT_PRIVACY_NOTICE_DRAFT.md'
 });
 function analytics(){return globalThis.FolkoopAnalytics||null;}

@@ -27,6 +27,10 @@ function create({
       ? chatText('you')
       : (getProfile(e.actor_id)?.name||cooperationText('noProfile'));
     let label=e.label||'';
+    // The server prefixes task updates with the status code. Preserve the title verbatim.
+    if(e.event_type==='task_updated'&&typeof label==='string'){
+      label=label.replace(/^(todo|doing|done)(?= · )/,code=>cooperationText(code)||code);
+    }
     if(e.event_type==='purchase_stage'||e.event_type==='confirmation_changed')label=lifecycleText(label);
     if(e.event_type==='collection_changed')label=label==='collected'?lifecycleText('collected'):lifecycleText('notCollected');
     return actor+' '+(globalThis.FolkoopTaskWork?.eventLabel(e.event_type)||activityText(e.event_type||'activity'))+(label?' · '+label:'');
@@ -61,7 +65,7 @@ function create({
     const badge=documentRef.createElement('span');
     badge.className='net-count';
     badge.textContent=n>99?'99+':String(n);
-    badge.setAttribute('aria-label',n+' '+activityText('unread'));
+    badge.setAttribute('aria-label',n+' '+(documentRef.documentElement?.lang==='sv'&&n!==1?'olästa':activityText('unread')));
     element.append(badge);
   }
 
